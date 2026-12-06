@@ -256,7 +256,17 @@ function toRoster(
 
 async function staffChairsAt(branchIds: string[]) {
   const rows = await prisma.staff.findMany({
-    where: { branchId: { in: branchIds }, active: true, role: { not: "OWNER" } },
+    where: {
+      active: true,
+      OR: [
+        { branchId: { in: branchIds }, role: { not: "OWNER" } },
+        {
+          role: "OWNER",
+          chairId: { not: null },
+          chair: { branchId: { in: branchIds } },
+        },
+      ],
+    },
     select: { id: true, chairId: true },
   });
   return {

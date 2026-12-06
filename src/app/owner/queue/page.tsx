@@ -28,6 +28,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { registerWalkIn } from "@/lib/queue/actions";
 import { useAppStore } from "@/lib/store/app-store";
+import { isActingBarber } from "@/lib/auth/roles";
 import { findCustomerByPhone } from "@/lib/mock/data";
 import { assignStaffChair } from "@/lib/staff/actions";
 import type { QueueStatus, QueueTicket } from "@/lib/types";
@@ -71,11 +72,21 @@ function OwnerQueueContent() {
     string | null
   >(null);
 
+  // Services load asynchronously after this component's first render, so the
+  // initial `useState` default above can miss them — keep the picker synced
+  // once they arrive instead of leaving `serviceId` stuck empty.
+  useEffect(() => {
+    if (!serviceId && services.length > 0) setServiceId(services[0].id);
+  }, [services, serviceId]);
+
   // Coming from a customer's own CRM record ("Start a Visit") — open the
   // walk-in form pre-filled instead of making the owner retype their details.
+  // A bare `?register=1` (the dashboard's Walk-in Queue shortcut) just opens
+  // it empty.
   useEffect(() => {
     const prefillName = params.get("name");
     const prefillPhone = params.get("phone");
+    if (params.get("register") === "1") setRegisterOpen(true);
     if (!prefillName && !prefillPhone) return;
     setName(prefillName ?? "");
     setPhone(prefillPhone ?? "");
@@ -85,7 +96,7 @@ function OwnerQueueContent() {
   }, []);
 
   const barbers = staff.filter(
-    (s) => s.role === "barber" && s.branchId === branchId && s.active,
+    (s) => isActingBarber(s) && s.branchId === branchId && s.active,
   );
   const branchChairs = chairs.filter((c) => c.branchId === branchId);
   const branchQueue = queue.filter((q) => q.branchId === branchId);
@@ -210,7 +221,10 @@ function OwnerQueueContent() {
       return;
     }
     const service = services.find((s) => s.id === serviceId);
-    if (!service) return;
+    if (!service) {
+      toast.error("Pick a service first");
+      return;
+    }
 
     // Prefer the customer we already know (came from their CRM record);
     // otherwise a walk-in typed in here can still match an existing

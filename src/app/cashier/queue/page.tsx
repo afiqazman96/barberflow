@@ -27,6 +27,7 @@ import { Card } from "@/components/ui/card";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { registerWalkIn } from "@/lib/queue/actions";
 import { useAppStore } from "@/lib/store/app-store";
+import { isActingBarber } from "@/lib/auth/roles";
 import type { QueueStatus, QueueTicket } from "@/lib/types";
 import { formatTime } from "@/lib/utils";
 
@@ -81,6 +82,13 @@ function QueuePageContent() {
     if (searchParams.get("register") === "1") setRegisterOpen(true);
   }, [searchParams]);
 
+  // Services load asynchronously after this component's first render, so the
+  // initial `useState` default above can miss them — keep the picker synced
+  // once they arrive instead of leaving `serviceId` stuck empty.
+  useEffect(() => {
+    if (!serviceId && services.length > 0) setServiceId(services[0].id);
+  }, [services, serviceId]);
+
   const filtered = useMemo(
     () =>
       filter === "all" ? queue : queue.filter((q) => q.status === filter),
@@ -88,7 +96,7 @@ function QueuePageContent() {
   );
 
   const barbers = staff.filter(
-    (s) => s.role === "barber" && s.branchId === branchId && s.active,
+    (s) => isActingBarber(s) && s.branchId === branchId && s.active,
   );
 
   const waitingTickets = queue
@@ -143,7 +151,10 @@ function QueuePageContent() {
       return;
     }
     const service = services.find((s) => s.id === serviceId);
-    if (!service) return;
+    if (!service) {
+      toast.error("Pick a service first");
+      return;
+    }
     if (registering) return;
 
     // The server issues the ticket — its number comes from a per-branch

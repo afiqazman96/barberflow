@@ -3,6 +3,7 @@
 import { Prisma, type ShiftActor, type Staff } from "@/generated/prisma/client";
 import type { CommissionScope, CommissionType } from "@/generated/prisma/enums";
 import { requireRole, requireShopSession } from "@/lib/auth/session";
+import { isActingBarber } from "@/lib/auth/roles";
 import type { ActionResult } from "@/lib/auth/types";
 import { timezoneForTenant } from "@/lib/bookings/queries";
 import { isUniqueViolation } from "@/lib/customers/resolve";
@@ -58,7 +59,9 @@ async function startShiftFor(
   opts: { chairId?: string | null; by: ShiftActor; note?: string; branchId?: string },
 ): Promise<ActionResult> {
   if (!target.active) return { ok: false, error: "This account is disabled" };
-  if (target.role === "OWNER") return { ok: false, error: "Owners do not clock in" };
+  if (target.role === "OWNER" && !target.chairId) {
+    return { ok: false, error: "Owners do not clock in" };
+  }
 
   let branchId = target.branchId;
   if (opts.branchId) {
@@ -73,7 +76,7 @@ async function startShiftFor(
 
   let chairId: string | null = null;
   let chairLabel = "That chair";
-  if (target.role === "BARBER") {
+  if (isActingBarber(target)) {
     // The client already refuses to submit without one — enforced here too,
     // so calling the action directly can't clock a barber in chairless.
     chairId = opts.chairId ?? target.chairId ?? null;
@@ -149,6 +152,12 @@ async function startShiftFor(
 /**
  * Close the open shift: off duty, chair freed, and customers who asked for
  * this person become "Any Barber". Not while they are mid-service.
+ *
+ * The chair is freed for a barber (a shared seat someone else can now take)
+ * but kept for an owner — their chair is the standing opt-in that makes them
+ * an acting barber at all, not a daily pick, so clocking out for the day
+ * must not silently revoke it (they'd have to redo it in Settings each
+ * morning otherwise).
  */
 async function endShiftFor(
   target: ShiftTarget,
@@ -174,7 +183,10 @@ async function endShiftFor(
     }),
     prisma.staff.update({
       where: { id: target.id },
-      data: { status: "OFF_DUTY", chairId: null },
+      data: {
+        status: "OFF_DUTY",
+        ...(target.role === "OWNER" ? {} : { chairId: null }),
+      },
     }),
     prisma.queueTicket.updateMany({
       where: {
@@ -200,7 +212,9 @@ export async function clockIn(
 /** The signed-in barber or cashier ends their own shift. */
 export async function clockOut(): Promise<ActionResult> {
   const { staff } = await requireShopSession();
-  if (staff.role === "OWNER") return { ok: false, error: "Owners do not clock in" };
+  if (staff.role === "OWNER" && !staff.chairId) {
+    return { ok: false, error: "Owners do not clock in" };
+  }
   return endShiftFor(staff, { by: "SELF" });
 }
 

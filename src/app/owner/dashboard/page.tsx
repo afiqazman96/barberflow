@@ -13,15 +13,26 @@ import { PageTransition } from "@/components/layout/page-transition";
 import { HeroStatCard } from "@/components/domain/hero-stat-card";
 import { StatTile } from "@/components/domain/stat-tile";
 import { StaffCard } from "@/components/domain/staff-card";
+import { QuickActions } from "@/components/domain/quick-actions";
 import { SalesChart } from "@/components/domain/charts";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useSession } from "@/components/auth/session-provider";
 import { useAppStore } from "@/lib/store/app-store";
+import { isActingBarber } from "@/lib/auth/roles";
 import { topServices, weeklyTrend } from "@/lib/analytics";
 import { useNow } from "@/hooks/use-now";
 import { formatCurrency, todayIso } from "@/lib/utils";
 
+function greeting(now: Date | null) {
+  const hour = now?.getHours() ?? 12;
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
 export default function OwnerDashboardPage() {
+  const session = useSession();
   const branchId = useAppStore((s) => s.branchId);
   const branches = useAppStore((s) => s.branches);
   const staffList = useAppStore((s) => s.staff);
@@ -62,7 +73,7 @@ export default function OwnerDashboardPage() {
   const monthAgo = now ? new Date(now.getTime() - 30 * 86400000).toISOString() : "";
   const topSvc = topServices(sales.filter((s) => s.createdAt >= monthAgo));
   const barbers = staffList.filter(
-    (s) => s.role === "barber" && s.branchId === branchId && s.active,
+    (s) => isActingBarber(s) && s.branchId === branchId && s.active,
   );
   const maxServiceCount = topSvc[0]?.count ?? 1;
 
@@ -78,6 +89,18 @@ export default function OwnerDashboardPage() {
       />
       <PageTransition>
         <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <p className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+                {greeting(now)}, {session.name.split(" ")[0]}
+              </p>
+              <p className="mt-1 text-sm text-[var(--text-muted)]">
+                Here&apos;s your {branch?.name ?? "barbershop"} overview for today.
+              </p>
+            </div>
+            <QuickActions className="lg:w-[30rem] lg:shrink-0" />
+          </div>
+
           <HeroStatCard
             label="Today's sales"
             value={formatCurrency(todaySales)}

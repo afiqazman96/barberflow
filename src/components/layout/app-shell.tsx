@@ -12,11 +12,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  ChevronDown,
   LucideIcon,
   Menu,
   X,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, initials } from "@/lib/utils";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 
 type MobileNavContextValue = {
@@ -30,6 +31,14 @@ const MobileNavContext = createContext<MobileNavContextValue | null>(null);
 export function useMobileNav() {
   return useContext(MobileNavContext);
 }
+
+/**
+ * The header-right cluster (notification bell, signed-in user) — set once by
+ * the portal shell, rendered by every page's `<Topbar>` without each one
+ * having to pass it through `actions` itself.
+ */
+type TopbarExtras = { bell?: React.ReactNode; userChip?: React.ReactNode };
+const TopbarExtrasContext = createContext<TopbarExtras | null>(null);
 
 function NavLinks({
   items,
@@ -55,8 +64,8 @@ function NavLinks({
             className={cn(
               "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
               active
-                ? "bg-[var(--gold)]/10 text-[var(--gold-soft)]"
-                : "text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--text)]",
+                ? "bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] shadow-[var(--shadow-soft)]"
+                : "text-[var(--sidebar-text-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-text)]",
             )}
           >
             <Icon className="h-4.5 w-4.5" />
@@ -78,28 +87,26 @@ function SidebarBrand({
   logoUrl?: string;
 }) {
   return (
-    <div className="flex items-center gap-3 border-b border-[var(--border)] px-5 py-5">
+    <div className="flex items-center gap-3 border-b border-[var(--sidebar-border)] px-5 py-5">
       {logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={logoUrl}
           alt={title}
-          className="h-10 w-10 rounded-xl object-cover ring-1 ring-[var(--border)]"
+          className="h-10 w-10 rounded-xl object-cover ring-1 ring-[var(--sidebar-border)]"
         />
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src="/logo-mark.png"
-          alt="BarberFlow"
-          className="h-10 w-10 object-contain"
-        />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--sidebar-active-bg)]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-mark.png" alt="BarberFlow" className="h-7 w-7 object-contain" />
+        </div>
       )}
       <div className="min-w-0">
-        <p className="truncate font-display text-sm font-bold tracking-tight">
+        <p className="truncate font-display text-sm font-bold tracking-tight text-[var(--sidebar-text)]">
           {title}
         </p>
         {subtitle && (
-          <p className="text-xs text-[var(--text-faint)]">{subtitle}</p>
+          <p className="text-xs text-[var(--sidebar-text-muted)]">{subtitle}</p>
         )}
       </div>
     </div>
@@ -116,9 +123,13 @@ function SidebarFooter({
   onNavigate?: () => void;
 }) {
   return (
-    <div className="border-t border-[var(--border)] p-3">
+    <div className="border-t border-[var(--sidebar-border)] p-3">
       {bell && <div className="mb-2">{bell}</div>}
-      <SignOutButton label={footerLabel} onNavigate={onNavigate} />
+      <SignOutButton
+        label={footerLabel}
+        onNavigate={onNavigate}
+        className="w-full justify-start text-[var(--sidebar-text-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-text)]"
+      />
     </div>
   );
 }
@@ -163,7 +174,7 @@ export function Sidebar({
 
   return (
     <>
-      <aside className="hidden h-dvh w-64 shrink-0 flex-col border-r border-[var(--border)] bg-[var(--bg-elevated)] lg:flex">
+      <aside className="hidden h-dvh w-64 shrink-0 flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] lg:flex">
         <SidebarBrand title={title} subtitle={subtitle} logoUrl={logoUrl} />
         {beforeNav}
         <NavLinks items={items} />
@@ -183,7 +194,7 @@ export function Sidebar({
               onClick={close}
             />
             <motion.aside
-              className="safe-top absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col border-r border-[var(--border)] bg-[var(--bg-elevated)] shadow-[var(--shadow)]"
+              className="safe-top absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] shadow-[var(--shadow)]"
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
@@ -194,7 +205,7 @@ export function Sidebar({
                 <button
                   type="button"
                   onClick={close}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-xl p-2 text-[var(--text-faint)] hover:bg-[var(--bg-muted)] hover:text-[var(--text)]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-xl p-2 text-[var(--sidebar-text-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-text)]"
                   aria-label="Close navigation"
                 >
                   <X className="h-5 w-5" />
@@ -211,6 +222,22 @@ export function Sidebar({
   );
 }
 
+/** The signed-in user, top-right of every page — name, role, initials. */
+export function UserChip({ name, role }: { name: string; role: string }) {
+  return (
+    <div className="flex items-center gap-2.5 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] py-1.5 pl-1.5 pr-3 shadow-[var(--shadow-soft)]">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--gold)] text-xs font-bold text-[var(--on-gold)]">
+        {initials(name)}
+      </div>
+      <div className="hidden min-w-0 leading-tight sm:block">
+        <p className="truncate text-sm font-semibold">{name}</p>
+        <p className="truncate text-xs capitalize text-[var(--text-faint)]">{role}</p>
+      </div>
+      <ChevronDown className="hidden h-3.5 w-3.5 shrink-0 text-[var(--text-faint)] sm:block" />
+    </div>
+  );
+}
+
 export function Topbar({
   title,
   actions,
@@ -219,6 +246,7 @@ export function Topbar({
   actions?: React.ReactNode;
 }) {
   const mobileNav = useMobileNav();
+  const extras = useContext(TopbarExtrasContext);
 
   return (
     <header className="safe-top sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg)]/85 px-4 backdrop-blur-xl md:h-16 md:px-6">
@@ -237,7 +265,11 @@ export function Topbar({
           {title}
         </h1>
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      <div className="flex shrink-0 items-center gap-2.5">
+        {actions}
+        {extras?.bell}
+        {extras?.userChip}
+      </div>
     </header>
   );
 }
@@ -245,10 +277,14 @@ export function Topbar({
 export function AppShell({
   sidebar,
   bottomNav,
+  headerExtra,
   children,
 }: {
   sidebar: React.ReactNode;
   bottomNav?: React.ReactNode;
+  /** Rendered at the right of every page's `<Topbar>` — the bell and the
+   * signed-in user, set once here instead of by each page. */
+  headerExtra?: TopbarExtras;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -267,17 +303,19 @@ export function AppShell({
 
   return (
     <MobileNavContext.Provider value={value}>
-      <div className="app-bg flex h-dvh overflow-hidden">
-        {sidebar}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <main
-            className={cn("flex-1 overflow-y-auto", bottomNav && "pb-28 lg:pb-6")}
-          >
-            {children}
-          </main>
-          {bottomNav}
+      <TopbarExtrasContext.Provider value={headerExtra ?? null}>
+        <div className="app-bg flex h-dvh overflow-hidden">
+          {sidebar}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <main
+              className={cn("flex-1 overflow-y-auto", bottomNav && "pb-28 lg:pb-6")}
+            >
+              {children}
+            </main>
+            {bottomNav}
+          </div>
         </div>
-      </div>
+      </TopbarExtrasContext.Provider>
     </MobileNavContext.Provider>
   );
 }

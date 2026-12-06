@@ -9,11 +9,12 @@ import {
   Menu,
   HeadphonesIcon,
 } from "lucide-react";
-import { AppShell, Sidebar } from "@/components/layout/app-shell";
+import { AppShell, Sidebar, UserChip } from "@/components/layout/app-shell";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { QueueSync } from "@/components/domain/queue-sync";
 import { CashierShiftBanner } from "@/components/domain/cashier-shift";
 import { NotificationBell } from "@/components/domain/notification-bell";
+import { useSession } from "@/components/auth/session-provider";
 import { useAppStore } from "@/lib/store/app-store";
 
 const navItems = [
@@ -41,6 +42,7 @@ export function PortalShell({
   children: React.ReactNode;
 }) {
   const business = useAppStore((s) => s.businessProfile);
+  const session = useSession();
 
   return (
     <AppShell
@@ -50,10 +52,13 @@ export function PortalShell({
           subtitle="Cashier Portal"
           logoUrl={business.logoUrl}
           items={navItems}
-          bell={<NotificationBell panelPosition="up" />}
         />
       }
       bottomNav={<BottomNav items={bottomNavItems} />}
+      headerExtra={{
+        bell: <NotificationBell variant="icon" />,
+        userChip: <UserChip name={session.name} role="Cashier" />,
+      }}
     >
       <QueueSync scope="staff" bookings />
       <CashierShiftBanner />

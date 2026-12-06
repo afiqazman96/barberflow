@@ -32,6 +32,7 @@ import { PosSubnav } from "@/components/domain/pos-subnav";
 import { ReceiptEmailControl } from "@/components/domain/receipt-email";
 import { sendReceiptEmail } from "@/lib/email/receipt-client";
 import { useAppStore, calcCommission } from "@/lib/store/app-store";
+import { isActingBarber } from "@/lib/auth/roles";
 import { CASHIER_DISCOUNT_CAP_PCT, computeCharges } from "@/lib/pos-pricing";
 import { useSession } from "@/components/auth/session-provider";
 import type { PaymentMethod } from "@/lib/types";
@@ -104,7 +105,7 @@ export default function CashierPosPage() {
 
   const awaitingPayment = queue.filter((q) => q.status === "awaiting-payment");
   const barbers = staff.filter(
-    (s) => s.role === "barber" && s.branchId === branchId && s.active,
+    (s) => isActingBarber(s) && s.branchId === branchId && s.active,
   );
 
   const ticket = posTicketId

@@ -3,6 +3,7 @@
 import { create } from "zustand";
 
 import type { SessionUser } from "@/lib/auth/dto";
+import { isActingBarber } from "@/lib/auth/roles";
 import type {
   Booking,
   Branch,
@@ -358,7 +359,8 @@ function withRecordedStatuses(
 /** The status change is the signed-in person's own, so it is theirs to record. */
 function isOwnStatus(s: AppState, staffId: string): boolean {
   if (!s.session || s.session.staffId !== staffId) return false;
-  return s.staff.find((m) => m.id === staffId)?.role !== "owner";
+  const member = s.staff.find((m) => m.id === staffId);
+  return member ? member.role !== "owner" || isActingBarber(member) : false;
 }
 
 /** Everything that changes when someone clocks out, or is forced out. */
@@ -369,13 +371,20 @@ function closeShiftPatch(
   note?: string,
 ): Partial<AppState> {
   const at = new Date().toISOString();
+  // A barber's chair is a shared seat, freed when they clock out so anyone
+  // else can take it. An owner's chair is their standing opt-in into barber
+  // work — clocking out for the day shouldn't silently revoke it, or they'd
+  // have to reassign it in Settings every single morning.
+  const keepsChair = s.staff.find((m) => m.id === staffId)?.role === "owner";
   return {
     shifts: s.shifts.map((sh) =>
       sh.staffId === staffId && !sh.endedAt
         ? { ...sh, endedAt: at, endedBy: by, note: note ?? sh.note }
         : sh,
     ),
-    chairs: s.chairs.map((c) => (c.staffId === staffId ? { ...c, staffId: null } : c)),
+    chairs: keepsChair
+      ? s.chairs
+      : s.chairs.map((c) => (c.staffId === staffId ? { ...c, staffId: null } : c)),
     // Customers who asked for this barber shouldn't wait for someone who's gone.
     queue: s.queue.map((q) =>
       q.preferredStaffId === staffId && (q.status === "waiting" || q.status === "called")
@@ -384,7 +393,11 @@ function closeShiftPatch(
     ),
     staff: s.staff.map((m) =>
       m.id === staffId
-        ? { ...m, status: "off-duty" as const, chairId: null, branchId: m.homeBranchId }
+        ? {
+            ...m,
+            status: "off-duty" as const,
+            ...(keepsChair ? {} : { chairId: null, branchId: m.homeBranchId }),
+          }
         : m,
     ),
     staffStatuses: { ...s.staffStatuses, [staffId]: "off-duty" as const },
@@ -501,7 +514,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set((s) => {
       const member = s.staff.find((m) => m.id === staffId);
       const current = s.staffStatuses[staffId] ?? member?.status;
-      if (member && member.role !== "owner") {
+      if (member && (member.role !== "owner" || isActingBarber(member))) {
         // Going on duty is a clock-in and going off duty a clock-out, so
         // neither can be done by just flipping the flag.
         if (current === "off-duty" && status !== "off-duty") return {};
@@ -524,7 +537,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     const s = get();
     const m = s.staff.find((x) => x.id === staffId);
     if (!m || !m.active) return { ok: false, error: "This account is disabled" };
-    if (m.role === "owner") return { ok: false, error: "Owners do not clock in" };
+    if (m.role === "owner" && !m.chairId) {
+      return { ok: false, error: "Owners do not clock in" };
+    }
+    // `||`, not `??`: an owner's `homeBranchId` is always "" (they have no
+    // home branch), where only their chair-resolved `branchId` is real. The
+    // server has no fallback of its own for an owner, so every `pushClockIn`
+    // below sends this resolved value rather than the raw `opts?.branchId`.
+    const branchId = opts?.branchId || m.homeBranchId || m.branchId;
     if (openShiftOf(s.shifts, staffId)) {
       // The shift is open on this device but the status says otherwise — it
       // was recorded off duty elsewhere. Clocking in again puts them back.
@@ -539,13 +559,13 @@ export const useAppStore = create<AppState>((set, get) => ({
           self: get().session?.staffId === staffId,
           chairId: opts?.chairId,
           note: opts?.note,
+          branchId,
         });
       }
       return { ok: true };
     }
 
-    const branchId = opts?.branchId ?? m.homeBranchId ?? m.branchId;
-    const chairId = m.role === "barber" ? (opts?.chairId ?? m.chairId ?? null) : null;
+    const chairId = isActingBarber(m) ? (opts?.chairId ?? m.chairId ?? null) : null;
     if (chairId) {
       const chair = s.chairs.find((c) => c.id === chairId);
       if (!chair || chair.branchId !== branchId) {
@@ -578,7 +598,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       self: get().session?.staffId === staffId,
       chairId,
       note: opts?.note,
-      branchId: opts?.branchId,
+      branchId,
     });
     return { ok: true };
   },

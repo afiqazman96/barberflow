@@ -8,6 +8,7 @@ import type {
 } from "@/generated/prisma/enums";
 import { requireRole, requireShopSession } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/auth/types";
+import { isActingBarber } from "@/lib/auth/roles";
 import { timezoneForTenant } from "@/lib/bookings/queries";
 import { instantToShopTime } from "@/lib/bookings/time";
 import { prisma } from "@/lib/prisma";
@@ -144,9 +145,15 @@ async function createTicket({
       where: {
         id: input.preferredStaffId,
         tenantId,
-        branchId: input.branchId,
-        role: "BARBER",
         active: true,
+        OR: [
+          { branchId: input.branchId, role: "BARBER" },
+          {
+            role: "OWNER",
+            chairId: { not: null },
+            chair: { branchId: input.branchId },
+          },
+        ],
       },
       select: { id: true },
     });
@@ -439,7 +446,7 @@ export async function updateTicket(
     return { ok: true };
   }
 
-  if (staff.role === "BARBER") {
+  if (isActingBarber(staff)) {
     if (!barberMay(target)) {
       return { ok: false, error: "Ask the counter to do that" };
     }
@@ -498,8 +505,9 @@ async function startServiceData(
   ActionResult<{ assignedStaffId: string; chairId: string | null }>
 > {
   // A barber can only ever take a customer for themselves.
-  const barberId =
-    actor.role === "BARBER" ? actor.id : (patch.assignedStaffId ?? null);
+  const barberId = isActingBarber(actor)
+    ? actor.id
+    : (patch.assignedStaffId ?? null);
   if (!barberId) {
     return { ok: false, error: "Pick a barber to start the service" };
   }
@@ -508,9 +516,11 @@ async function startServiceData(
     where: {
       id: barberId,
       tenantId: actor.tenantId,
-      branchId,
-      role: "BARBER",
       active: true,
+      OR: [
+        { branchId, role: "BARBER" },
+        { role: "OWNER", chairId: { not: null }, chair: { branchId } },
+      ],
     },
     select: { id: true, name: true },
   });
@@ -580,7 +590,7 @@ export async function releasePreferredBarber(
   staffId: string,
 ): Promise<ActionResult> {
   const { staff } = await requireShopSession();
-  if (staff.role === "BARBER" && staff.id !== staffId) {
+  if (isActingBarber(staff) && staff.id !== staffId) {
     return { ok: false, error: "Unauthorized" };
   }
 

@@ -25,6 +25,7 @@ import { Input, Label, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { recordCommissionPayout } from "@/lib/shop/actions";
 import { useAppStore } from "@/lib/store/app-store";
+import { isActingBarber } from "@/lib/auth/roles";
 import type { CommissionRule, CommissionType, Product, Service } from "@/lib/types";
 import { formatCurrency, initials } from "@/lib/utils";
 
@@ -170,7 +171,7 @@ export default function OwnerCommissionPage() {
   }
 
   const barbers = useMemo(
-    () => staff.filter((s) => s.role === "barber" && s.branchId === activeBranchId),
+    () => staff.filter((s) => isActingBarber(s) && s.branchId === activeBranchId),
     [staff, activeBranchId],
   );
 

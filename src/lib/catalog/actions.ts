@@ -383,7 +383,11 @@ async function customerData(tenantId: string, input: CustomerInput) {
   if (input.preferredStaffId !== undefined) {
     const staff = input.preferredStaffId
       ? await prisma.staff.findFirst({
-          where: { id: input.preferredStaffId, tenantId, role: "BARBER" },
+          where: {
+            id: input.preferredStaffId,
+            tenantId,
+            OR: [{ role: "BARBER" }, { role: "OWNER", chairId: { not: null } }],
+          },
           select: { id: true },
         })
       : null;

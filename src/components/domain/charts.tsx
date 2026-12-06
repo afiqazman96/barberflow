@@ -14,11 +14,11 @@ import {
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 
 const tooltipStyle = {
-  background: "#ffffff",
-  border: "1px solid #e8e2d6",
+  background: "var(--bg-card)",
+  border: "1px solid var(--border)",
   borderRadius: 12,
   fontSize: 12,
-  color: "#1c1917",
+  color: "var(--text)",
 };
 
 export function SalesChart({
@@ -38,18 +38,18 @@ export function SalesChart({
           <AreaChart data={data}>
             <defs>
               <linearGradient id="goldFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#c5a059" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="#c5a059" stopOpacity={0} />
+                <stop offset="0%" stopColor="var(--gold)" stopOpacity={0.35} />
+                <stop offset="100%" stopColor="var(--gold)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid stroke="#e8e2d6" strokeDasharray="3 3" />
-            <XAxis dataKey="day" stroke="#a8a29e" fontSize={12} />
-            <YAxis stroke="#a8a29e" fontSize={12} />
+            <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+            <XAxis dataKey="day" stroke="var(--text-faint)" fontSize={12} />
+            <YAxis stroke="var(--text-faint)" fontSize={12} />
             <Tooltip contentStyle={tooltipStyle} />
             <Area
               type="monotone"
               dataKey="sales"
-              stroke="#c5a059"
+              stroke="var(--gold)"
               fill="url(#goldFill)"
               strokeWidth={2}
             />
@@ -73,11 +73,11 @@ export function PeakHoursChart({
       <div className="h-56 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data}>
-            <CartesianGrid stroke="#e8e2d6" strokeDasharray="3 3" />
-            <XAxis dataKey="hour" stroke="#a8a29e" fontSize={12} />
-            <YAxis stroke="#a8a29e" fontSize={12} />
+            <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+            <XAxis dataKey="hour" stroke="var(--text-faint)" fontSize={12} />
+            <YAxis stroke="var(--text-faint)" fontSize={12} />
             <Tooltip contentStyle={tooltipStyle} />
-            <Bar dataKey="count" fill="#c5a059" radius={[6, 6, 0, 0]} />
+            <Bar dataKey="count" fill="var(--gold)" radius={[6, 6, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>

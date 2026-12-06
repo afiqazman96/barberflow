@@ -23,6 +23,7 @@ import { bookAppointment } from "@/lib/bookings/actions";
 import { TIME_SLOTS } from "@/lib/mock/data";
 import { placeholderBranch } from "@/lib/branches/placeholder";
 import { useAppStore } from "@/lib/store/app-store";
+import { isActingBarber } from "@/lib/auth/roles";
 import { useNow } from "@/hooks/use-now";
 import {
   closingMins,
@@ -72,7 +73,7 @@ function BookingWizard() {
   );
   const branch = BRANCHES.find((b) => b.id === branchId) ?? placeholderBranch(branchId);
   const branchBarbers = STAFF.filter(
-    (s) => s.role === "barber" && s.branchId === branch.id && s.active,
+    (s) => isActingBarber(s) && s.branchId === branch.id && s.active,
   );
   const roster = useAppStore((s) => s.roster);
   const leaves = useAppStore((s) => s.leaves);

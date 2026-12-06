@@ -153,7 +153,14 @@ async function createBooking({
   const ordered = serviceIds.map((id) => services.find((s) => s.id === id)!);
 
   const branchBarbers = await prisma.staff.findMany({
-    where: { tenantId, branchId: input.branchId, role: "BARBER", active: true },
+    where: {
+      tenantId,
+      active: true,
+      OR: [
+        { branchId: input.branchId, role: "BARBER" },
+        { role: "OWNER", chairId: { not: null }, chair: { branchId: input.branchId } },
+      ],
+    },
     select: { id: true, name: true },
   });
   const barber = input.staffId

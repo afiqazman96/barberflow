@@ -29,6 +29,7 @@ import { Modal } from "@/components/ui/modal";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { PosSubnav } from "@/components/domain/pos-subnav";
 import { useAppStore } from "@/lib/store/app-store";
+import { isActingBarber } from "@/lib/auth/roles";
 import { ReceiptEmailControl } from "@/components/domain/receipt-email";
 import { sendReceiptEmail } from "@/lib/email/receipt-client";
 import { computeCharges } from "@/lib/pos-pricing";
@@ -106,7 +107,7 @@ export default function OwnerPosPage() {
     : null;
   const membership = upsellPlan ? upsellPlan.tier : (customer?.membership ?? "none");
   const barbers = staff.filter(
-    (s) => s.role === "barber" && s.branchId === branchId && s.active,
+    (s) => isActingBarber(s) && s.branchId === branchId && s.active,
   );
   const awaitingPayment = queue.filter((q) => q.status === "awaiting-payment");
 

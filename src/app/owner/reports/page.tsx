@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input, Label, Select } from "@/components/ui/input";
 import { useAppStore } from "@/lib/store/app-store";
+import { isActingBarber } from "@/lib/auth/roles";
 import { peakHours, topServices, weeklyTrend } from "@/lib/analytics";
 import { useNow } from "@/hooks/use-now";
 import { formatCurrency, initials, todayIso } from "@/lib/utils";
@@ -239,7 +240,7 @@ export default function OwnerReportsPage() {
       map.set(s.staffId, { total: cur.total + s.total, count: cur.count + 1 });
     });
     return staff
-      .filter((s) => s.role === "barber")
+      .filter((s) => isActingBarber(s))
       .map((member) => ({
         staff: member,
         ...(map.get(member.id) ?? { total: 0, count: 0 }),

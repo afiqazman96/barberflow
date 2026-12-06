@@ -127,7 +127,17 @@ async function branchStaffStatuses(
 ): Promise<Record<string, StaffStatus>> {
   if (branchIds.length === 0) return {};
   const rows = await prisma.staff.findMany({
-    where: { branchId: { in: branchIds }, active: true, role: { not: "OWNER" } },
+    where: {
+      active: true,
+      OR: [
+        { branchId: { in: branchIds }, role: { not: "OWNER" } },
+        {
+          role: "OWNER",
+          chairId: { not: null },
+          chair: { branchId: { in: branchIds } },
+        },
+      ],
+    },
     select: { id: true, status: true },
   });
   return Object.fromEntries(rows.map((r) => [r.id, appStatusFor(r.status)]));

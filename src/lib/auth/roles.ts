@@ -21,6 +21,26 @@ export function appRoleFor(role: StaffRole): Exclude<UserRole, "super-admin" | "
   }
 }
 
+/**
+ * A BARBER always does barber work. An OWNER does too, but only once they've
+ * opted in by taking a chair (`chairId` set via `assignStaffChair`) — the
+ * one case this flips on is a solo owner with no hired staff. An OWNER with
+ * no chair keeps today's behaviour exactly: full admin reach, zero barber
+ * capability. Accepts both Prisma casing (`"BARBER"`/`"OWNER"`) and UI
+ * casing (`"barber"`/`"owner"`) so every call site — server actions off raw
+ * Prisma rows and client code off the `StaffMember` store — can use it.
+ */
+export function isActingBarber(staff: {
+  role: StaffRole | "owner" | "cashier" | "barber";
+  chairId: string | null;
+}): boolean {
+  return (
+    staff.role === "BARBER" ||
+    staff.role === "barber" ||
+    ((staff.role === "OWNER" || staff.role === "owner") && staff.chairId !== null)
+  );
+}
+
 /** Where a signed-in user lands after login, and where a wrong-portal visit is bounced to. */
 export function homeRouteFor(role: UserRole): string {
   switch (role) {

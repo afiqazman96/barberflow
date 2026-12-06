@@ -50,7 +50,9 @@ async function sweep(tenantId: string, timeZone: string, now: Date) {
   await prisma.staff.updateMany({
     where: {
       tenantId,
-      role: { not: "OWNER" },
+      // A chairless owner never clocks in at all, so this safety net stays
+      // scoped to everyone else plus an owner who has opted in with a chair.
+      OR: [{ role: { not: "OWNER" } }, { role: "OWNER", chairId: { not: null } }],
       status: { not: "OFF_DUTY" },
       shifts: { none: { endedAt: null } },
       assignedTickets: { none: { status: "IN_SERVICE" } },
@@ -68,6 +70,7 @@ async function closeShifts(tenantId: string, timeZone: string, now: Date) {
       date: true,
       startedAt: true,
       branch: { select: { openHours: true } },
+      staff: { select: { role: true } },
     },
   });
   if (open.length === 0) return;
@@ -101,7 +104,12 @@ async function closeShifts(tenantId: string, timeZone: string, now: Date) {
       if (closed.count === 0) return;
       await tx.staff.update({
         where: { id: shift.staffId },
-        data: { status: "OFF_DUTY", chairId: null },
+        data: {
+          status: "OFF_DUTY",
+          // An owner's chair is their standing opt-in, not a shared seat —
+          // see `shop/actions.ts`'s `endShiftFor`.
+          ...(shift.staff.role === "OWNER" ? {} : { chairId: null }),
+        },
       });
       await tx.queueTicket.updateMany({
         where: {

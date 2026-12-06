@@ -11,6 +11,7 @@ import type {
   ShiftRecord,
   StaffMember,
 } from "@/lib/types";
+import { isActingBarber } from "@/lib/auth/roles";
 import { DAY_NAMES, formatDuration, formatHhmm, shiftMins } from "@/lib/roster";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import type { BuiltReport } from "@/lib/reports/export";
@@ -96,7 +97,7 @@ export function buildStaffReport(
   staff: StaffMember[],
   sales: Sale[],
 ): BuiltReport {
-  const barbers = staff.filter((s) => s.role === "barber" || s.role === "owner");
+  const barbers = staff.filter((s) => s.role === "barber" || isActingBarber(s));
   const rows = barbers.map((member) => {
     const memberSales = sales.filter((s) => s.staffId === member.id);
     const revenue = memberSales.reduce((sum, s) => sum + s.total, 0);
@@ -468,7 +469,7 @@ export function buildRosterReport(
   const rows: Record<string, string>[] = [];
 
   for (const member of staff) {
-    if (member.role === "owner") continue;
+    if (member.role === "owner" && !isActingBarber(member)) continue;
     const week = roster[member.id];
     if (!week) continue;
     week.forEach((day, i) => {

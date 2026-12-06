@@ -41,6 +41,7 @@ import {
   shiftMins,
 } from "@/lib/roster";
 import { useAppStore } from "@/lib/store/app-store";
+import { isActingBarber } from "@/lib/auth/roles";
 import type { ShiftRecord, StaffMember } from "@/lib/types";
 import { cn, formatDate, initials } from "@/lib/utils";
 
@@ -97,11 +98,16 @@ export default function OwnerRosterPage() {
   });
 
   const branch = branches.find((b) => b.id === branchId);
+  // An owner has no `homeBranchId` (always ""), so they're matched to the
+  // branch instead via their chair-resolved `branchId` — and only once
+  // they've opted in by taking a chair at all.
   const team = useMemo(
     () =>
-      allStaff.filter(
-        (s) => s.role !== "owner" && s.active && s.homeBranchId === branchId,
-      ),
+      allStaff.filter((s) => {
+        if (!s.active) return false;
+        if (s.role === "owner") return isActingBarber(s) && s.branchId === branchId;
+        return s.homeBranchId === branchId;
+      }),
     [allStaff, branchId],
   );
   const nameOf = (id: string) => allStaff.find((s) => s.id === id)?.name ?? "Unknown";
@@ -608,7 +614,7 @@ export default function OwnerRosterPage() {
                 ))}
               </Select>
             </div>
-            {override.mode === "start" && override.staff.role === "barber" && (
+            {override.mode === "start" && isActingBarber(override.staff) && (
               <div>
                 <Label htmlFor="ov-chair">Chair</Label>
                 <Select id="ov-chair" value={chairId} onChange={(e) => setChairId(e.target.value)}>
@@ -616,7 +622,8 @@ export default function OwnerRosterPage() {
                   {chairs
                     .filter(
                       (c) =>
-                        c.branchId === override.staff.homeBranchId &&
+                        // `team` already scoped `override.staff` to this branch.
+                        c.branchId === branchId &&
                         (!c.staffId || c.staffId === override.staff.id),
                     )
                     .map((c) => (

@@ -1,7 +1,8 @@
 "use client";
 
 import { useConfirm } from "@/hooks/use-confirm";
-import { useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   CheckCircle,
@@ -24,6 +25,7 @@ import { Card } from "@/components/ui/card";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { createStaffBooking } from "@/lib/bookings/actions";
 import { useAppStore } from "@/lib/store/app-store";
+import { isActingBarber } from "@/lib/auth/roles";
 import { isRosteredOn } from "@/lib/roster";
 import type { Booking } from "@/lib/types";
 import { cn, formatDate, todayIso } from "@/lib/utils";
@@ -47,8 +49,9 @@ const emptyNewBooking = () => ({
   time: "10:00",
 });
 
-export default function OwnerAppointmentPage() {
+function OwnerAppointmentContent() {
   const confirm = useConfirm();
+  const params = useSearchParams();
   const opsRules = useAppStore((s) => s.opsRules);
   const branchId = useAppStore((s) => s.branchId);
   const allBookings = useAppStore((s) => s.bookings);
@@ -62,7 +65,7 @@ export default function OwnerAppointmentPage() {
     [allBookings, branchId],
   );
   const barbers = staffList.filter(
-    (s) => s.role === "barber" && s.branchId === branchId && s.active,
+    (s) => isActingBarber(s) && s.branchId === branchId && s.active,
   );
   const roster = useAppStore((s) => s.roster);
   const leaves = useAppStore((s) => s.leaves);
@@ -75,6 +78,13 @@ export default function OwnerAppointmentPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [newBooking, setNewBooking] = useState(emptyNewBooking);
+
+  // The dashboard's New Booking shortcut (`?new=1`) opens this straight away.
+  useEffect(() => {
+    if (params.get("new") === "1") setCreateOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Only barbers actually working on the chosen date can be booked.
   const bookableBarbers = barbers.filter((b) =>
     isRosteredOn(roster, leaves, b.id, newBooking.date),
@@ -530,5 +540,13 @@ export default function OwnerAppointmentPage() {
         </form>
       </Modal>
     </>
+  );
+}
+
+export default function OwnerAppointmentPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-[var(--text-muted)]">Loading…</div>}>
+      <OwnerAppointmentContent />
+    </Suspense>
   );
 }

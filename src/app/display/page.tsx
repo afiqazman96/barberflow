@@ -7,6 +7,7 @@ import { Armchair } from "lucide-react";
 import { QueueSync } from "@/components/domain/queue-sync";
 import { placeholderBranch } from "@/lib/branches/placeholder";
 import { useAppStore } from "@/lib/store/app-store";
+import { isActingBarber } from "@/lib/auth/roles";
 import { StatusBadge } from "@/components/ui/badge";
 import { byQueueOrder, maskName } from "@/lib/utils";
 
@@ -67,7 +68,7 @@ function QueueDisplay() {
     [queue],
   );
   const barbers = staffList.filter(
-    (s) => s.role === "barber" && s.branchId === branch.id && s.active,
+    (s) => isActingBarber(s) && s.branchId === branch.id && s.active,
   );
 
   return (

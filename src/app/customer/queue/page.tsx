@@ -23,6 +23,7 @@ import { joinQueue } from "@/lib/queue/actions";
 import { QueueSync } from "@/components/domain/queue-sync";
 import { placeholderBranch } from "@/lib/branches/placeholder";
 import { useAppStore } from "@/lib/store/app-store";
+import { isActingBarber } from "@/lib/auth/roles";
 import { closingMins, minsOfDay, openingMins } from "@/lib/roster";
 import { cn, formatCurrency, initials } from "@/lib/utils";
 import { toast } from "sonner";
@@ -60,7 +61,7 @@ function QueueWizard() {
   const branch =
     branches.find((b) => b.id === branchIdParam) ?? placeholderBranch(branchIdParam);
   const branchBarbers = staff.filter(
-    (s) => s.role === "barber" && s.branchId === branch.id && s.active,
+    (s) => isActingBarber(s) && s.branchId === branch.id && s.active,
   );
   // Only barbers who've clocked in can be picked for a walk-in.
   const barbers = branchBarbers.filter((s) => s.status !== "off-duty");

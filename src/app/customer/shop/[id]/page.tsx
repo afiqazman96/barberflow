@@ -20,6 +20,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { BranchQrPanel } from "@/components/domain/branch-qr";
 import { TIME_SLOTS } from "@/lib/mock/data";
 import { useAppStore } from "@/lib/store/app-store";
+import { isActingBarber } from "@/lib/auth/roles";
 import { cn, initials } from "@/lib/utils";
 
 /** Pastel icon-chip backgrounds, matching the ones used on stat tiles
@@ -54,7 +55,7 @@ export default function ShopDetailPage({
   }
 
   const barbers = staff.filter(
-    (s) => s.role === "barber" && s.branchId === branch.id && s.active,
+    (s) => isActingBarber(s) && s.branchId === branch.id && s.active,
   );
   const availableBarbers = barbers.filter(
     (b) => staffStatuses[b.id] === "available",

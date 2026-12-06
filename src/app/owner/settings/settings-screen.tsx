@@ -278,12 +278,23 @@ export function OwnerSettingsScreen({
     [chairs, chairFilterBranchId],
   );
 
+  // A barber's home branch is fixed, so they're only ever a candidate there.
+  // An owner has no home branch — they're a candidate at every branch until
+  // they take a chair, after which (like a barber) they're only a candidate
+  // where that chair already is. This is the one place an owner opts into
+  // acting as a barber at all: picking them here for a chair is what sets
+  // `chairId`, via the same `assignStaffChair` a barber's own pick uses.
   const branchBarbers = useMemo(
     () =>
-      directory.filter(
-        (s) => s.role === "barber" && s.branchId === chairFilterBranchId && s.active,
-      ),
-    [directory, chairFilterBranchId],
+      directory.filter((s) => {
+        if (!s.active) return false;
+        if (s.role === "barber") return s.branchId === chairFilterBranchId;
+        if (s.role !== "owner") return false;
+        if (!s.chairId) return true;
+        const ownChair = chairs.find((c) => c.id === s.chairId);
+        return ownChair?.branchId === chairFilterBranchId;
+      }),
+    [directory, chairFilterBranchId, chairs],
   );
 
   function handleSaveRules(section: string, keys: (keyof typeof rules)[]) {

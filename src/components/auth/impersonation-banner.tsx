@@ -18,7 +18,7 @@ export function ImpersonationBanner({
   const tenantName = usePlatformStore((s) => s.myTenant?.name);
 
   return (
-    <div className="sticky top-0 z-[60] flex flex-wrap items-center justify-center gap-2 bg-[var(--warning)] px-4 py-2 text-center text-sm font-medium text-[#1c1917]">
+    <div className="sticky top-0 z-[60] flex flex-wrap items-center justify-center gap-2 bg-[var(--warning)] px-4 py-2 text-center text-sm font-medium text-[#241b2e]">
       <Eye className="h-4 w-4 shrink-0" />
       <span>
         Viewing <strong>{tenantName ?? "this tenant"}</strong> as support — {platformAdminName},
@@ -27,7 +27,7 @@ export function ImpersonationBanner({
       <Button
         size="sm"
         variant="outline"
-        className="h-7 border-[#1c1917]/30 bg-transparent px-2.5 text-[#1c1917] hover:bg-[#1c1917]/10"
+        className="h-7 border-[#241b2e]/30 bg-transparent px-2.5 text-[#241b2e] hover:bg-[#241b2e]/10"
         onClick={() => void endSupportSession()}
       >
         Exit

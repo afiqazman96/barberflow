@@ -22,6 +22,7 @@ import { MyShiftCard, WeekSchedule } from "@/components/domain/shift-cards";
 import { useSession } from "@/components/auth/session-provider";
 import { Badge } from "@/components/ui/badge";
 import { useAppStore } from "@/lib/store/app-store";
+import { isActingBarber } from "@/lib/auth/roles";
 import { weeklyTrend } from "@/lib/analytics";
 import { formatCurrency, formatDateCompact, todayIso } from "@/lib/utils";
 
@@ -87,7 +88,7 @@ export default function CashierDashboardPage() {
     .sort((a, b) => a.time.localeCompare(b.time))
     .slice(0, Math.max(0, 3 - liveTickets.length));
 
-  const barbers = STAFF.filter((s) => s.role === "barber");
+  const barbers = STAFF.filter((s) => isActingBarber(s));
   const firstName = session.name.split(" ")[0];
 
   return (

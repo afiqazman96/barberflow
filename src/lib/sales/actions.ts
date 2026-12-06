@@ -199,7 +199,11 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
   const creditedId = input.staffId || ticket?.assignedStaffId || ticket?.preferredStaffId || null;
   const credited = creditedId
     ? await prisma.staff.findFirst({
-        where: { id: creditedId, tenantId, role: "BARBER" },
+        where: {
+          id: creditedId,
+          tenantId,
+          OR: [{ role: "BARBER" }, { role: "OWNER", chairId: { not: null } }],
+        },
         select: { id: true, name: true },
       })
     : null;

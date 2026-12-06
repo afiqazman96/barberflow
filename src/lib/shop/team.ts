@@ -47,12 +47,37 @@ export async function teamFor(
   // currently covering here via an open shift — resolved in JS below since
   // "exclude someone whose home branch matches but who's covering
   // elsewhere today" isn't a filter Prisma can express in one query.
+  //
+  // An owner has no home branch of their own (`Staff.branchId` is always
+  // null for OWNER) — they're everywhere, unless they've opted into acting
+  // as a barber by taking a chair, in which case they're scoped to that
+  // chair's branch like anyone else. `roleFilter` and `branchFilter` each
+  // own a top-level `OR`, so they're combined via `AND` below instead of
+  // flat-spread — spreading two objects that both have an `OR` key would
+  // silently let the second clobber the first.
+  const roleFilter = opts.barbersOnly
+    ? {
+        OR: [
+          { role: "BARBER" as const },
+          { role: "OWNER" as const, chairId: { not: null } },
+        ],
+      }
+    : {};
+
   const branchFilter = opts.branchIds
     ? {
         OR: [
           { branchId: { in: opts.branchIds } },
           { shifts: { some: { endedAt: null, branchId: { in: opts.branchIds } } } },
-          ...(opts.barbersOnly ? [] : [{ role: "OWNER" as const }]),
+          ...(opts.barbersOnly
+            ? [
+                {
+                  role: "OWNER" as const,
+                  chairId: { not: null },
+                  chair: { branchId: { in: opts.branchIds } },
+                },
+              ]
+            : [{ role: "OWNER" as const }]),
         ],
       }
     : {};
@@ -60,8 +85,8 @@ export async function teamFor(
   const rows = await prisma.staff.findMany({
     where: {
       tenantId,
-      ...(opts.barbersOnly ? { role: "BARBER" as const, active: true } : {}),
-      ...branchFilter,
+      AND: [roleFilter, branchFilter],
+      ...(opts.barbersOnly ? { active: true } : {}),
       ...(opts.withContacts ? {} : { active: true }),
     },
     orderBy: [{ createdAt: "asc" }, { name: "asc" }],
@@ -87,7 +112,10 @@ export async function teamFor(
 
   return rows
     .filter((r) => {
-      if (!opts.branchIds || r.role === "OWNER") return true;
+      if (!opts.branchIds) return true;
+      // An admin owner (no chair) spans every branch, same as always. An
+      // owner acting as a barber is scoped like one, via `effective` below.
+      if (r.role === "OWNER" && !r.chairId) return true;
       const eff = effective.get(r.id) ?? null;
       // Drop a "covering-out" row: home branch matched the filter above,
       // but their open shift says they're actually somewhere else.

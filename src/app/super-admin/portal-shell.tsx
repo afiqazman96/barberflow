@@ -13,8 +13,9 @@ import {
   HeadphonesIcon,
   Menu,
 } from "lucide-react";
-import { AppShell, Sidebar } from "@/components/layout/app-shell";
+import { AppShell, Sidebar, UserChip } from "@/components/layout/app-shell";
 import { BottomNav } from "@/components/layout/bottom-nav";
+import { useSession } from "@/components/auth/session-provider";
 import { usePlatformStore } from "@/lib/store/platform-store";
 
 /**
@@ -28,14 +29,12 @@ function OpenTicketsBell() {
   return (
     <Link
       href="/super-admin/support"
-      className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-[var(--text-muted)] transition hover:bg-[var(--bg-muted)] hover:text-[var(--text)]"
+      aria-label="Open tickets"
+      className="relative flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-muted)] text-[var(--text-muted)] transition hover:text-[var(--text)]"
     >
-      <Bell className="h-4 w-4" />
-      Open tickets
+      <Bell className="h-4.5 w-4.5" />
       {openCount > 0 && (
-        <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-md bg-[var(--gold)]/20 px-1.5 text-xs text-[var(--gold-soft)]">
-          {openCount}
-        </span>
+        <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[var(--danger)]" />
       )}
     </Link>
   );
@@ -65,6 +64,7 @@ export function PortalShell({
   children: React.ReactNode;
 }) {
   const refresh = usePlatformStore((s) => s.refresh);
+  const session = useSession();
   useEffect(() => {
     void refresh();
   }, [refresh]);
@@ -77,10 +77,13 @@ export function PortalShell({
           subtitle="Platform"
           items={navItems}
           footerLabel="Sign out"
-          bell={<OpenTicketsBell />}
         />
       }
       bottomNav={<BottomNav items={bottomNavItems} />}
+      headerExtra={{
+        bell: <OpenTicketsBell />,
+        userChip: <UserChip name={session.name} role="Platform Admin" />,
+      }}
     >
       {children}
     </AppShell>

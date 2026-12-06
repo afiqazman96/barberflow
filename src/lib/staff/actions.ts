@@ -91,7 +91,7 @@ export async function setMyStatus(
   status: Extract<StaffStatus, "available" | "break">,
 ): Promise<ActionResult> {
   const { staff: me } = await requireShopSession();
-  if (me.role === "OWNER") {
+  if (me.role === "OWNER" && !me.chairId) {
     return { ok: false, error: "Owners do not clock in" };
   }
   if (status !== "available" && status !== "break") {
@@ -126,6 +126,15 @@ export async function setMyStatus(
  * constraint. Taking an occupied chair therefore moves the previous occupant
  * off it, which is what the screen's chair picker has always done.
  */
+/** Blocks freeing an owner's chair while they're clocked in — "Clock out first" applies only to OWNER; a barber has no such guard. */
+async function hasOpenShift(staffId: string): Promise<boolean> {
+  const open = await prisma.shift.findFirst({
+    where: { staffId, endedAt: null },
+    select: { id: true },
+  });
+  return open !== null;
+}
+
 export async function assignStaffChair(
   staffId: string,
   chairId: string | null,
@@ -138,6 +147,9 @@ export async function assignStaffChair(
   }
 
   if (chairId === null) {
+    if (target.role === "OWNER" && (await hasOpenShift(staffId))) {
+      return { ok: false, error: "Clock out first" };
+    }
     await prisma.staff.update({
       where: { id: staffId },
       data: { chairId: null },
@@ -146,7 +158,7 @@ export async function assignStaffChair(
     return { ok: true };
   }
 
-  if (target.role !== "BARBER") {
+  if (target.role !== "BARBER" && target.role !== "OWNER") {
     return { ok: false, error: "Only barbers are assigned a chair" };
   }
 
@@ -157,11 +169,23 @@ export async function assignStaffChair(
   if (!chair) {
     return { ok: false, error: "Chair not found" };
   }
-  if (chair.branchId !== target.branchId) {
+  if (target.role !== "OWNER" && chair.branchId !== target.branchId) {
     return {
       ok: false,
       error: `${chair.label} is at another branch`,
     };
+  }
+
+  const currentHolder = await prisma.staff.findFirst({
+    where: { chairId, tenantId: owner.tenantId },
+    select: { id: true, role: true },
+  });
+  if (
+    currentHolder &&
+    currentHolder.role === "OWNER" &&
+    (await hasOpenShift(currentHolder.id))
+  ) {
+    return { ok: false, error: "That chair's owner must clock out first" };
   }
 
   await prisma.$transaction([

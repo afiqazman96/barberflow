@@ -14,7 +14,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 const DONUT_COLORS = [
   "var(--gold)",
@@ -35,15 +37,40 @@ const tooltipStyle = {
 export function SalesChart({
   data,
   title = "Sales Trend",
+  readout,
 }: {
   data: { day: string; sales: number }[];
   title?: string;
+  /** Optional headline figure + day-over-day chip shown above the chart. */
+  readout?: { value: string; trend?: { value: string; direction: "up" | "down" } };
 }) {
   return (
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
+      {readout && (
+        <div className="-mt-2 mb-3 flex items-baseline gap-2">
+          <p className="font-display text-2xl font-bold tracking-tight">{readout.value}</p>
+          {readout.trend && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                readout.trend.direction === "up"
+                  ? "bg-[var(--success)]/12 text-[var(--success)]"
+                  : "bg-[var(--danger)]/12 text-[var(--danger)]",
+              )}
+            >
+              {readout.trend.direction === "up" ? (
+                <ArrowUpRight className="h-3 w-3" />
+              ) : (
+                <ArrowDownRight className="h-3 w-3" />
+              )}
+              {readout.trend.value} vs yesterday
+            </span>
+          )}
+        </div>
+      )}
       <div className="h-56 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data}>

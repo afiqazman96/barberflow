@@ -98,7 +98,8 @@ function SidebarBrand({
   logoUrl?: string;
 }) {
   return (
-    <div className="flex items-center gap-3 border-b border-[var(--sidebar-border)] px-5 py-5">
+    <div className="relative flex items-center gap-3 px-5 py-5">
+      <div className="absolute inset-x-5 bottom-0 h-px bg-gradient-to-r from-transparent via-[var(--sidebar-border)] to-transparent" />
       {logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img

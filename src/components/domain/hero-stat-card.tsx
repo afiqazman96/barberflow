@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { TrendingUp } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -17,6 +17,7 @@ export function HeroStatCard({
   label,
   value,
   pill,
+  trend,
   bars,
   className,
 }: {
@@ -24,6 +25,8 @@ export function HeroStatCard({
   value: string;
   /** Small trailing badge, e.g. "10 transactions". */
   pill?: string;
+  /** Day-over-day change, e.g. "+12% vs yesterday" — omit with no baseline. */
+  trend?: { value: string; direction: "up" | "down" };
   /** Oldest first; the last entry is treated as "today" and highlighted. */
   bars: { label: string; value: number }[];
   className?: string;
@@ -36,21 +39,41 @@ export function HeroStatCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
       className={cn(
-        "relative overflow-hidden rounded-3xl bg-[var(--hero-bg)] p-5 text-[var(--hero-text)] shadow-[var(--shadow)]",
+        "relative overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--hero-bg-elevated)] via-[var(--hero-bg)] to-[#1c1030] p-5 text-[var(--hero-text)] shadow-[var(--shadow)]",
         className,
       )}
     >
-      <div className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-[var(--gold)]/10 blur-2xl" />
+      <div className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-[var(--lavender)]/20 blur-2xl" />
+      <div className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-[var(--coral)]/15 blur-2xl" />
       <div className="relative flex items-start justify-between gap-3">
         <p className="text-xs font-medium uppercase tracking-wider text-[var(--hero-text-muted)]">
           {label}
         </p>
-        {pill && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-[var(--hero-text)]">
-            <TrendingUp className="h-3 w-3 text-[var(--gold)]" />
-            {pill}
-          </span>
-        )}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {trend && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                trend.direction === "up"
+                  ? "bg-[var(--success)]/15 text-[#5fe3b0]"
+                  : "bg-[var(--danger)]/15 text-[#ffb2a1]",
+              )}
+            >
+              {trend.direction === "up" ? (
+                <ArrowUpRight className="h-3 w-3" />
+              ) : (
+                <ArrowDownRight className="h-3 w-3" />
+              )}
+              {trend.value} vs yesterday
+            </span>
+          )}
+          {pill && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-[var(--hero-text)]">
+              <TrendingUp className="h-3 w-3 text-[var(--gold)]" />
+              {pill}
+            </span>
+          )}
+        </div>
       </div>
       <p className="relative mt-2 font-display text-4xl font-bold tracking-tight">
         {value}

@@ -6,12 +6,23 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+
+const DONUT_COLORS = [
+  "var(--gold)",
+  "var(--coral)",
+  "var(--lavender)",
+  "var(--chip-sky-fg)",
+  "var(--chip-amber-fg)",
+];
 
 const tooltipStyle = {
   background: "var(--bg-card)",
@@ -57,6 +68,57 @@ export function SalesChart({
         </ResponsiveContainer>
       </div>
     </Card>
+  );
+}
+
+/** A ranked service mix as a donut — the slice order is the ranking, so the
+ * legend doubles as the "what's selling" list a bar chart gave for free. */
+export function TopServicesDonut({
+  data,
+}: {
+  data: { name: string; count: number }[];
+}) {
+  const total = data.reduce((sum, d) => sum + d.count, 0);
+
+  return (
+    <div className="flex items-center gap-4">
+      <div className="h-32 w-32 shrink-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={data}
+              dataKey="count"
+              nameKey="name"
+              innerRadius="62%"
+              outerRadius="100%"
+              paddingAngle={2}
+              stroke="none"
+            >
+              {data.map((d, i) => (
+                <Cell key={d.name} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />
+              ))}
+            </Pie>
+            <Tooltip contentStyle={tooltipStyle} />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="min-w-0 flex-1 space-y-2">
+        {data.map((d, i) => (
+          <div key={d.name} className="flex items-center justify-between gap-2 text-xs">
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ background: DONUT_COLORS[i % DONUT_COLORS.length] }}
+              />
+              <span className="truncate text-[var(--text-muted)]">{d.name}</span>
+            </span>
+            <span className="shrink-0 font-semibold">
+              {total > 0 ? Math.round((d.count / total) * 100) : 0}%
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

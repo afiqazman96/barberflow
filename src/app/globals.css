@@ -116,11 +116,37 @@ h3,
 }
 
 .app-bg {
+  position: relative;
+  /* Isolates the wave's stacking so a negative z-index keeps it behind
+     normal content without having to touch every child's position —
+     touching children broke the mobile nav's own `fixed` overlay. */
+  isolation: isolate;
   background:
-    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(91, 59, 120, 0.08), transparent),
-    radial-gradient(ellipse 50% 40% at 100% 0%, rgba(242, 112, 90, 0.05), transparent),
-    var(--bg);
+    radial-gradient(ellipse 70% 45% at 8% -10%, rgba(139, 116, 201, 0.14), transparent),
+    radial-gradient(ellipse 60% 45% at 100% 0%, rgba(242, 112, 90, 0.08), transparent),
+    radial-gradient(ellipse 55% 50% at 85% 60%, rgba(174, 155, 221, 0.1), transparent),
+    radial-gradient(ellipse 60% 40% at 0% 100%, rgba(246, 147, 127, 0.07), transparent),
+    linear-gradient(170deg, #fdf8f3 0%, #fbf3f6 45%, #f7f1fb 100%);
 }
+
+/* A faint, slow-drifting wave band behind the page content — the "flowing"
+   texture the cream/lavender canvas reads flat without. Content sits in its
+   own stacking context above it; cards are opaque so it only shows at the
+   seams. */
+.app-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.5;
+  background-image:
+    radial-gradient(ellipse 140% 18% at 20% 0%, rgba(139, 116, 201, 0.1), transparent 70%),
+    radial-gradient(ellipse 120% 16% at 75% 12%, rgba(242, 112, 90, 0.08), transparent 70%),
+    radial-gradient(ellipse 130% 20% at 50% 100%, rgba(174, 155, 221, 0.09), transparent 70%);
+  mask-image: linear-gradient(180deg, black, black 60%, transparent 100%);
+}
+
 
 .card-surface {
   background: var(--bg-card);

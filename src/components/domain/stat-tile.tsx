@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import type { LucideIcon } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const CHIP_STYLES = {
@@ -24,6 +24,7 @@ export function StatTile({
   unit,
   label,
   delay = 0,
+  trend,
 }: {
   icon: LucideIcon;
   chip: keyof typeof CHIP_STYLES;
@@ -32,6 +33,8 @@ export function StatTile({
   unit?: string;
   label: string;
   delay?: number;
+  /** Day-over-day change, e.g. "+12%" — omit when there's no sane baseline to compare against. */
+  trend?: { value: string; direction: "up" | "down" };
 }) {
   return (
     <motion.div
@@ -40,13 +43,32 @@ export function StatTile({
       transition={{ delay, duration: 0.3 }}
       className="card-surface flex flex-col gap-3 p-4"
     >
-      <div
-        className={cn(
-          "flex h-9 w-9 items-center justify-center rounded-xl",
-          CHIP_STYLES[chip],
+      <div className="flex items-start justify-between">
+        <div
+          className={cn(
+            "flex h-9 w-9 items-center justify-center rounded-xl",
+            CHIP_STYLES[chip],
+          )}
+        >
+          <Icon className="h-4.5 w-4.5" />
+        </div>
+        {trend && (
+          <span
+            className={cn(
+              "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
+              trend.direction === "up"
+                ? "bg-[var(--success)]/12 text-[var(--success)]"
+                : "bg-[var(--danger)]/12 text-[var(--danger)]",
+            )}
+          >
+            {trend.direction === "up" ? (
+              <ArrowUpRight className="h-3 w-3" />
+            ) : (
+              <ArrowDownRight className="h-3 w-3" />
+            )}
+            {trend.value}
+          </span>
         )}
-      >
-        <Icon className="h-4.5 w-4.5" />
       </div>
       <div>
         <p className="font-display text-2xl font-bold leading-none tracking-tight">

@@ -123,7 +123,8 @@ function SidebarFooter({
   onNavigate?: () => void;
 }) {
   return (
-    <div className="border-t border-[var(--sidebar-border)] p-3">
+    <div className="relative p-3">
+      <div className="absolute inset-x-3 top-0 h-px bg-gradient-to-r from-transparent via-[var(--sidebar-border)] to-transparent" />
       {bell && <div className="mb-2">{bell}</div>}
       <SignOutButton
         label={footerLabel}
@@ -157,7 +158,14 @@ export function Sidebar({
   const setOpen = mobileNav?.setOpen;
   const open = mobileNav?.open ?? false;
   const pathname = usePathname();
-  const close = useCallback(() => setOpen?.(false), [setOpen]);
+  // The blurred glass look is only switched on once the slide-in settles —
+  // some mobile GPUs show a compositing seam when `backdrop-filter` is
+  // active on an element mid-transform, so it's never on during the slide.
+  const [settled, setSettled] = useState(false);
+  const close = useCallback(() => {
+    setOpen?.(false);
+    setSettled(false);
+  }, [setOpen]);
 
   useEffect(() => {
     close();
@@ -198,11 +206,15 @@ export function Sidebar({
               onClick={close}
             />
             <motion.aside
-              className="sidebar-glass safe-top absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col overflow-hidden border-r border-[var(--sidebar-border)] bg-gradient-to-b from-[var(--sidebar-bg-elevated)] via-[var(--sidebar-bg)] to-[rgba(18,10,28,0.88)] shadow-[var(--shadow)]"
+              className={cn(
+                "safe-top absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col overflow-hidden border-r border-[var(--sidebar-border)] bg-gradient-to-b from-[var(--sidebar-bg-elevated)] via-[var(--sidebar-bg)] to-[rgba(18,10,28,0.88)] shadow-[var(--shadow)]",
+                settled && "sidebar-glass",
+              )}
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ type: "spring", stiffness: 380, damping: 36 }}
+              onAnimationComplete={() => setSettled(true)}
             >
               <div className="pointer-events-none absolute -left-16 top-1/3 h-56 w-56 rounded-full bg-[var(--lavender)]/15 blur-3xl" />
               <div className="pointer-events-none absolute -right-20 bottom-0 h-64 w-64 rounded-full bg-[var(--coral)]/10 blur-3xl" />

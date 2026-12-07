@@ -174,7 +174,7 @@ export function Sidebar({
 
   return (
     <>
-      <aside className="relative hidden h-dvh w-64 shrink-0 flex-col overflow-hidden border-r border-[var(--sidebar-border)] bg-gradient-to-b from-[var(--sidebar-bg-elevated)] via-[var(--sidebar-bg)] to-[#1c1030] lg:flex">
+      <aside className="sidebar-glass relative hidden h-dvh w-64 shrink-0 flex-col overflow-hidden border-r border-[var(--sidebar-border)] bg-gradient-to-b from-[var(--sidebar-bg-elevated)] via-[var(--sidebar-bg)] to-[rgba(18,10,28,0.88)] lg:flex">
         <div className="pointer-events-none absolute -left-16 top-1/3 h-56 w-56 rounded-full bg-[var(--lavender)]/15 blur-3xl" />
         <div className="pointer-events-none absolute -right-20 bottom-0 h-64 w-64 rounded-full bg-[var(--coral)]/10 blur-3xl" />
         <div className="relative z-10 flex h-full flex-col">
@@ -198,7 +198,7 @@ export function Sidebar({
               onClick={close}
             />
             <motion.aside
-              className="safe-top absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col overflow-hidden border-r border-[var(--sidebar-border)] bg-gradient-to-b from-[var(--sidebar-bg-elevated)] via-[var(--sidebar-bg)] to-[#1c1030] shadow-[var(--shadow)]"
+              className="sidebar-glass safe-top absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col overflow-hidden border-r border-[var(--sidebar-border)] bg-gradient-to-b from-[var(--sidebar-bg-elevated)] via-[var(--sidebar-bg)] to-[rgba(18,10,28,0.88)] shadow-[var(--shadow)]"
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}

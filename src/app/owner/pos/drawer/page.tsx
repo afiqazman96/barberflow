@@ -1,7 +1,15 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, Lock, TriangleAlert, Wallet } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  ChevronDown,
+  ChevronRight,
+  Lock,
+  TriangleAlert,
+  Wallet,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
@@ -12,8 +20,15 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { StatTile } from "@/components/domain/stat-tile";
+import { useSession } from "@/components/auth/session-provider";
 import { useAppStore, drawerExpected } from "@/lib/store/app-store";
-import { DRAWER_VARIANCE_TOLERANCE, NOTE_DENOMINATIONS, COINS_KEY } from "@/lib/drawer";
+import {
+  DRAWER_VARIANCE_TOLERANCE,
+  NOTE_DENOMINATIONS,
+  COINS_KEY,
+  PAYIN_CATEGORIES,
+  PAYOUT_CATEGORIES,
+} from "@/lib/drawer";
 import type { DrawerSession } from "@/lib/types";
 import { cn, formatCurrency, formatDate, formatTime } from "@/lib/utils";
 
@@ -49,9 +64,12 @@ function statusBadge(s: DrawerSession) {
 }
 
 export default function OwnerCashDrawerPage() {
+  const session = useSession();
   const branchId = useAppStore((s) => s.branchId);
   const drawerSession = useAppStore((s) => s.drawerSession);
   const drawerHistory = useAppStore((s) => s.drawerHistory);
+  const openDrawer = useAppStore((s) => s.openDrawer);
+  const addCashMovement = useAppStore((s) => s.addCashMovement);
   const closeDrawer = useAppStore((s) => s.closeDrawer);
   const reviewDrawer = useAppStore((s) => s.reviewDrawer);
 
@@ -61,6 +79,11 @@ export default function OwnerCashDrawerPage() {
   const [ownerClose, setOwnerClose] = useState(false);
   const [ownerCount, setOwnerCount] = useState("");
   const [ownerReason, setOwnerReason] = useState("");
+  const [openFloat, setOpenFloat] = useState("");
+  const [moveType, setMoveType] = useState<"pay-in" | "pay-out" | null>(null);
+  const [moveAmount, setMoveAmount] = useState("");
+  const [moveNote, setMoveNote] = useState("");
+  const [moveCategory, setMoveCategory] = useState("");
 
   const branchHistory = useMemo(
     () => drawerHistory.filter((d) => d.closedAt && d.branchId === branchId),
@@ -111,6 +134,58 @@ export default function OwnerCashDrawerPage() {
     setOwnerReason("");
   }
 
+  async function handleOpenDrawer() {
+    const f = Number(openFloat);
+    if (openFloat === "" || Number.isNaN(f) || f < 0) {
+      toast.error("Count your opening float first");
+      return;
+    }
+    const res = await openDrawer({
+      cashierId: session.staffId ?? session.authUserId,
+      cashierName: session.name,
+      openingFloat: f,
+    });
+    if (!res.ok) {
+      toast.error("Couldn't open the drawer", { description: res.error });
+      return;
+    }
+    toast.success("Drawer open", { description: `Opening float ${formatCurrency(f)}` });
+    setOpenFloat("");
+  }
+
+  function resetMove() {
+    setMoveType(null);
+    setMoveAmount("");
+    setMoveNote("");
+    setMoveCategory("");
+  }
+
+  async function handleAddMovement() {
+    const amt = Number(moveAmount) || 0;
+    if (amt <= 0) {
+      toast.error("Enter an amount");
+      return;
+    }
+    if (!moveCategory) {
+      toast.error("Pick a reason");
+      return;
+    }
+    if (moveCategory === "Other" && !moveNote.trim()) {
+      toast.error('Add a note for "Other"');
+      return;
+    }
+    const note = moveNote.trim() ? `${moveCategory} · ${moveNote.trim()}` : moveCategory;
+    const res = await addCashMovement({ type: moveType!, amount: amt, note, category: moveCategory });
+    if (!res.ok) {
+      toast.error("Not recorded", { description: res.error });
+      return;
+    }
+    toast.success(moveType === "pay-in" ? "Cash in" : "Cash out", {
+      description: `${formatCurrency(amt)} · ${note}`,
+    });
+    resetMove();
+  }
+
   return (
     <>
       <Topbar title="Point of Sale" />
@@ -156,6 +231,34 @@ export default function OwnerCashDrawerPage() {
             />
           </div>
 
+          {!openHere && (
+            <Card className="p-5 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--gold)]/12">
+                <Wallet className="h-7 w-7 text-[var(--gold-soft)]" />
+              </div>
+              <h2 className="mt-3 font-display text-lg font-bold">Drawer is closed</h2>
+              <p className="mt-1 text-sm text-[var(--text-muted)]">
+                No cashier on shift? Count the float yourself and open it — handy for
+                running the till solo.
+              </p>
+              <div className="mt-5 text-left">
+                <Label htmlFor="owner-float">Opening float (RM)</Label>
+                <Input
+                  id="owner-float"
+                  type="number"
+                  min={0}
+                  step={10}
+                  value={openFloat}
+                  onChange={(e) => setOpenFloat(e.target.value)}
+                  placeholder="What you counted"
+                />
+              </div>
+              <Button className="mt-4 w-full" size="lg" onClick={handleOpenDrawer}>
+                Open drawer
+              </Button>
+            </Card>
+          )}
+
           {openHere && (
             <Card className="border-[var(--gold)]/30 bg-[var(--gold)]/5 p-4">
               <CardHeader className="mb-2">
@@ -188,6 +291,102 @@ export default function OwnerCashDrawerPage() {
                   {openHere.floatMismatch > 0 ? "more" : "less"} than the last close
                   counted.
                 </p>
+              )}
+
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <Button variant="secondary" onClick={() => setMoveType("pay-in")}>
+                  <ArrowDownToLine className="h-4 w-4" />
+                  Cash in
+                </Button>
+                <Button variant="secondary" onClick={() => setMoveType("pay-out")}>
+                  <ArrowUpFromLine className="h-4 w-4" />
+                  Cash out
+                </Button>
+              </div>
+
+              {moveType && (
+                <Card className="mt-3 space-y-3 p-4">
+                  <p className="text-sm font-medium">
+                    {moveType === "pay-in" ? "Add cash to the drawer" : "Take cash out"}
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <Label htmlFor="mv-cat">Reason</Label>
+                      <Select
+                        id="mv-cat"
+                        value={moveCategory}
+                        onChange={(e) => setMoveCategory(e.target.value)}
+                      >
+                        <option value="">Select…</option>
+                        {(moveType === "pay-in" ? PAYIN_CATEGORIES : PAYOUT_CATEGORIES).map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                    <div>
+                      <Label htmlFor="mv-amt">Amount (RM)</Label>
+                      <Input
+                        id="mv-amt"
+                        type="number"
+                        min={0}
+                        value={moveAmount}
+                        onChange={(e) => setMoveAmount(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="mv-note">
+                      Note {moveCategory === "Other" ? "(required)" : "(optional)"}
+                    </Label>
+                    <Input
+                      id="mv-note"
+                      value={moveNote}
+                      onChange={(e) => setMoveNote(e.target.value)}
+                      placeholder="Any detail worth keeping"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" className="flex-1" onClick={resetMove}>
+                      Cancel
+                    </Button>
+                    <Button className="flex-1" onClick={handleAddMovement}>
+                      Record
+                    </Button>
+                  </div>
+                </Card>
+              )}
+
+              {openHere.movements.length > 0 && (
+                <div className="mt-4 max-h-56 space-y-1.5 overflow-y-auto">
+                  {[...openHere.movements].reverse().map((m) => {
+                    const manual = m.type === "pay-in" || m.type === "pay-out";
+                    return (
+                      <div
+                        key={m.id}
+                        className="flex items-center justify-between gap-3 rounded-lg bg-[var(--bg-elevated)] px-3 py-2 text-sm"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-medium">{MOVEMENT_LABEL[m.type]}</p>
+                          <p className="truncate text-xs text-[var(--text-faint)]">
+                            {formatTime(m.at)} · {m.note}
+                          </p>
+                        </div>
+                        {manual && (
+                          <span
+                            className={
+                              m.amount < 0 ? "shrink-0 text-[var(--danger)]" : "shrink-0 text-[var(--success)]"
+                            }
+                          >
+                            {m.amount < 0 ? "" : "+"}
+                            {formatCurrency(m.amount)}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </Card>
           )}

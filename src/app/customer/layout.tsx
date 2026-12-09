@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarClock, Home, Ticket, User } from "lucide-react";
-import { BottomNav } from "@/components/layout/bottom-nav";
+import { FloatingNav } from "@/components/layout/floating-nav";
 import { QueueSync } from "@/components/domain/queue-sync";
 import { PageTransition } from "@/components/layout/page-transition";
 
@@ -23,7 +23,7 @@ export default function CustomerLayout({
       <main className="mx-auto max-w-lg px-4 pb-24 pt-6 safe-top">
         <PageTransition>{children}</PageTransition>
       </main>
-      <BottomNav items={navItems} />
+      <FloatingNav items={navItems} />
     </div>
   );
 }

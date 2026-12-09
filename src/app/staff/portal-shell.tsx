@@ -8,7 +8,7 @@ import {
   User,
 } from "lucide-react";
 import { QueueSync } from "@/components/domain/queue-sync";
-import { BottomNav } from "@/components/layout/bottom-nav";
+import { FloatingNav } from "@/components/layout/floating-nav";
 import { PageTransition } from "@/components/layout/page-transition";
 import { NotificationBell } from "@/components/domain/notification-bell";
 
@@ -34,7 +34,7 @@ export function PortalShell({
       <main className="mx-auto max-w-lg px-4 pb-32 pt-2">
         <PageTransition>{children}</PageTransition>
       </main>
-      <BottomNav items={navItems} hideFrom={false} />
+      <FloatingNav items={navItems} />
     </div>
   );
 }

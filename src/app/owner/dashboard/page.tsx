@@ -10,6 +10,7 @@ import {
 import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
 import { WelcomeBanner } from "@/components/domain/welcome-banner";
+import { FeatureStatCard } from "@/components/domain/feature-stat-card";
 import { StatTile } from "@/components/domain/stat-tile";
 import { QuickActions } from "@/components/domain/quick-actions";
 import { SalesChart, TopServicesDonut } from "@/components/domain/charts";
@@ -107,14 +108,7 @@ export default function OwnerDashboardPage() {
 
   return (
     <>
-      <Topbar
-        title="Dashboard"
-        actions={
-          <span className="hidden text-xs text-[var(--text-faint)] sm:block">
-            {branch?.name ?? "Owner Portal"}
-          </span>
-        }
-      />
+      <Topbar title="Dashboard" />
       <PageTransition>
         <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
@@ -122,42 +116,50 @@ export default function OwnerDashboardPage() {
               greeting={greeting(now)}
               name={session.name.split(" ")[0]}
               subtitle={`Here's your ${branch?.name ?? "barbershop"} overview for today.`}
+              dateLabel={now?.toLocaleDateString("en-GB", {
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+              })}
             />
             <QuickActions className="sm:grid-cols-4 lg:w-72 lg:grid-cols-2" />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <StatTile
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <FeatureStatCard
               icon={Wallet}
-              chip="amber"
+              tone="charcoal"
               value={formatCurrency(todaySales)}
               label={`Sales · ${todaySalesList.length} txn${todaySalesList.length === 1 ? "" : "s"}`}
               delay={0}
               trend={dayOverDay(todaySales, yesterdaySales)}
             />
-            <StatTile
+            <FeatureStatCard
               icon={CalendarDays}
-              chip="violet"
+              tone="ivory"
               value={String(todayBookings)}
               label={`Appointments · ${todayConfirmedBookings} confirmed`}
               delay={0.05}
               trend={dayOverDay(todayBookings, yesterdayBookings)}
             />
-            <StatTile
+            <FeatureStatCard
               icon={ListOrdered}
-              chip="sky"
+              tone="coral"
               value={String(waiting)}
               label={`Queue · ${queue.filter((q) => q.status === "in-service").length} in service`}
               delay={0.1}
             />
-            <StatTile
+            <FeatureStatCard
               icon={Users}
-              chip="mint"
+              tone="gold"
               value={String(uniqueCustomers)}
               label={`Customers · ${CUSTOMERS.length} in CRM`}
               delay={0.15}
               trend={dayOverDay(uniqueCustomers, uniqueCustomersOf(yesterdaySalesList))}
             />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatTile
               icon={Clock}
               chip="coral"

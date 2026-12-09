@@ -13,11 +13,14 @@ export function WelcomeBanner({
   greeting,
   name,
   subtitle,
+  dateLabel,
   className,
 }: {
   greeting: string;
   name: string;
   subtitle: string;
+  /** e.g. "Wed, 9 Dec" — shown as a small pill, top-right. */
+  dateLabel?: string;
   className?: string;
 }) {
   return (
@@ -53,6 +56,12 @@ export function WelcomeBanner({
         />
       </svg>
       <div className="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full bg-[var(--gold-soft)]/25 blur-3xl" />
+
+      {dateLabel && (
+        <span className="absolute right-4 top-4 z-10 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-medium text-[var(--hero-text)] sm:right-6 sm:top-6">
+          {dateLabel}
+        </span>
+      )}
 
       <div className="relative z-10 min-w-0 flex-1">
         <p className="font-display text-xl font-bold tracking-tight sm:text-2xl">

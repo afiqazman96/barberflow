@@ -11,10 +11,9 @@ import {
   Receipt,
   ToggleLeft,
   HeadphonesIcon,
-  Menu,
 } from "lucide-react";
-import { AppShell, Sidebar, UserChip } from "@/components/layout/app-shell";
-import { BottomNav } from "@/components/layout/bottom-nav";
+import { AppShell, UserChip } from "@/components/layout/app-shell";
+import { FloatingNav } from "@/components/layout/floating-nav";
 import { useSession } from "@/components/auth/session-provider";
 import { usePlatformStore } from "@/lib/store/platform-store";
 
@@ -50,14 +49,6 @@ const navItems = [
   { href: "/super-admin/support", label: "Support", icon: HeadphonesIcon },
 ];
 
-const bottomNavItems = [
-  { href: "/super-admin/dashboard", label: "Home", icon: LayoutDashboard },
-  { href: "/super-admin/tenant", label: "Tenants", icon: Building2 },
-  { href: "/super-admin/subscription", label: "Plans", icon: CreditCard },
-  { href: "/super-admin/support", label: "Support", icon: HeadphonesIcon },
-  { label: "Menu", icon: Menu, action: "menu" as const },
-];
-
 export function PortalShell({
   children,
 }: {
@@ -71,16 +62,14 @@ export function PortalShell({
 
   return (
     <AppShell
-      sidebar={
-        <Sidebar
-          title="BarberFlow"
-          subtitle="Platform"
-          items={navItems}
-          footerLabel="Sign out"
-        />
-      }
-      bottomNav={<BottomNav items={bottomNavItems} />}
+      floatingNav={<FloatingNav items={navItems} />}
       headerExtra={{
+        logo: (
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo-mark.png" alt="BarberFlow" className="h-5 w-5 object-contain" />
+          </div>
+        ),
         bell: <OpenTicketsBell />,
         userChip: <UserChip name={session.name} role="Platform Admin" />,
       }}

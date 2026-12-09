@@ -5,11 +5,10 @@ import {
   ListOrdered,
   CalendarDays,
   Clock,
-  Wallet,
 } from "lucide-react";
 import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
-import { WelcomeBanner } from "@/components/domain/welcome-banner";
+import { HeroStatCard } from "@/components/domain/hero-stat-card";
 import { StatTile } from "@/components/domain/stat-tile";
 import { QuickActions } from "@/components/domain/quick-actions";
 import { SalesChart, TopServicesDonut } from "@/components/domain/charts";
@@ -117,46 +116,52 @@ export default function OwnerDashboardPage() {
       />
       <PageTransition>
         <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
-            <WelcomeBanner
-              greeting={greeting(now)}
-              name={session.name.split(" ")[0]}
-              subtitle={`Here's your ${branch?.name ?? "barbershop"} overview for today.`}
-            />
-            <QuickActions className="sm:grid-cols-4 lg:w-72 lg:grid-cols-2" />
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <p className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+                {greeting(now)}, {session.name.split(" ")[0]} 👋
+              </p>
+              <p className="mt-1 text-sm text-[var(--text-muted)]">
+                Here&apos;s your {branch?.name ?? "barbershop"} overview for today.
+              </p>
+            </div>
+            <QuickActions className="lg:w-[30rem] lg:shrink-0" />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <StatTile
-              icon={Wallet}
-              chip="amber"
-              value={formatCurrency(todaySales)}
-              label={`Sales · ${todaySalesList.length} txn${todaySalesList.length === 1 ? "" : "s"}`}
-              delay={0}
-              trend={dayOverDay(todaySales, yesterdaySales)}
-            />
-            <StatTile
-              icon={CalendarDays}
-              chip="violet"
-              value={String(todayBookings)}
-              label={`Appointments · ${todayConfirmedBookings} confirmed`}
-              delay={0.05}
-              trend={dayOverDay(todayBookings, yesterdayBookings)}
-            />
-            <StatTile
-              icon={ListOrdered}
-              chip="sky"
-              value={String(waiting)}
-              label={`Queue · ${queue.filter((q) => q.status === "in-service").length} in service`}
-              delay={0.1}
-            />
+          <HeroStatCard
+            label="Today's sales"
+            value={formatCurrency(todaySales)}
+            pill={`${todaySalesList.length} transaction${todaySalesList.length === 1 ? "" : "s"}`}
+            trend={dayOverDay(todaySales, yesterdaySales)}
+            bars={trend.map((t, i) => ({
+              label: i === trend.length - 1 ? "Today" : t.day,
+              value: t.sales,
+            }))}
+          />
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatTile
               icon={Users}
               chip="mint"
               value={String(uniqueCustomers)}
               label={`Customers · ${CUSTOMERS.length} in CRM`}
-              delay={0.15}
+              delay={0}
               trend={dayOverDay(uniqueCustomers, uniqueCustomersOf(yesterdaySalesList))}
+            />
+            <StatTile
+              icon={ListOrdered}
+              chip="amber"
+              value={String(waiting)}
+              label={`Queue · ${queue.filter((q) => q.status === "in-service").length} in service`}
+              delay={0.05}
+            />
+            <StatTile
+              icon={CalendarDays}
+              chip="sky"
+              value={String(todayBookings)}
+              label={`Bookings · ${todayConfirmedBookings} confirmed`}
+              delay={0.1}
+              trend={dayOverDay(todayBookings, yesterdayBookings)}
             />
             <StatTile
               icon={Clock}
@@ -164,7 +169,7 @@ export default function OwnerDashboardPage() {
               value={String(Math.round(avgWait))}
               unit="min"
               label={waiting > 0 ? "Avg wait · live estimate" : "Avg wait · queue clear"}
-              delay={0.2}
+              delay={0.15}
             />
           </div>
 
@@ -184,14 +189,7 @@ export default function OwnerDashboardPage() {
 
           <div className="grid gap-6 lg:grid-cols-3">
             <div className="lg:col-span-1">
-              <SalesChart
-                data={trend}
-                title="Sales Performance"
-                readout={{
-                  value: formatCurrency(todaySales),
-                  trend: dayOverDay(todaySales, yesterdaySales),
-                }}
-              />
+              <SalesChart data={trend} title="Sales Performance" />
             </div>
             <Card>
               <CardHeader>

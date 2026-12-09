@@ -9,7 +9,6 @@ const CHIP_STYLES = {
   amber: "bg-[var(--chip-amber-bg)] text-[var(--chip-amber-fg)]",
   sky: "bg-[var(--chip-sky-bg)] text-[var(--chip-sky-fg)]",
   coral: "bg-[var(--chip-coral-bg)] text-[var(--chip-coral-fg)]",
-  violet: "bg-[var(--chip-violet-bg)] text-[var(--chip-violet-fg)]",
 } as const;
 
 /**
@@ -47,11 +46,11 @@ export function StatTile({
       <div className="flex items-start justify-between">
         <div
           className={cn(
-            "flex h-11 w-11 items-center justify-center rounded-full",
+            "flex h-9 w-9 items-center justify-center rounded-xl",
             CHIP_STYLES[chip],
           )}
         >
-          <Icon className="h-5 w-5" />
+          <Icon className="h-4.5 w-4.5" />
         </div>
         {trend && (
           <span

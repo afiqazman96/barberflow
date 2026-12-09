@@ -16,14 +16,11 @@ import {
   Building2,
   CalendarClock,
   HeadphonesIcon,
-  HelpCircle,
 } from "lucide-react";
-import Link from "next/link";
 import { AppShell, Sidebar, UserChip } from "@/components/layout/app-shell";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { QueueSync } from "@/components/domain/queue-sync";
 import { NotificationBell } from "@/components/domain/notification-bell";
-import { HeaderSearch } from "@/components/domain/header-search";
 import { useSession } from "@/components/auth/session-provider";
 import { useAppStore } from "@/lib/store/app-store";
 import { usePlatformStore } from "@/lib/store/platform-store";
@@ -138,16 +135,6 @@ export function PortalShell({
       }
       bottomNav={<BottomNav items={bottomNavItems} />}
       headerExtra={{
-        search: <HeaderSearch />,
-        help: (
-          <Link
-            href="/owner/support"
-            aria-label="Help & support"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] shadow-[var(--shadow-soft)] transition hover:border-[var(--gold-dim)] hover:text-[var(--gold-soft)]"
-          >
-            <HelpCircle className="h-4.5 w-4.5" />
-          </Link>
-        ),
         bell: <NotificationBell variant="icon" />,
         userChip: <UserChip name={session.name} role="Owner" />,
       }}

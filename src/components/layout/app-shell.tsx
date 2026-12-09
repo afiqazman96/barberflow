@@ -37,15 +37,7 @@ export function useMobileNav() {
  * the portal shell, rendered by every page's `<Topbar>` without each one
  * having to pass it through `actions` itself.
  */
-type TopbarExtras = {
-  bell?: React.ReactNode;
-  userChip?: React.ReactNode;
-  /** A header-centered search field — purely presentational, every portal
-   * opts in independently via `headerExtra`. */
-  search?: React.ReactNode;
-  /** A help/support shortcut rendered next to the bell. */
-  help?: React.ReactNode;
-};
+type TopbarExtras = { bell?: React.ReactNode; userChip?: React.ReactNode };
 const TopbarExtrasContext = createContext<TopbarExtras | null>(null);
 
 function NavLinks({
@@ -70,15 +62,12 @@ function NavLinks({
             href={item.href}
             onClick={onNavigate}
             className={cn(
-              "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+              "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
               active
                 ? "bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] shadow-[var(--shadow-soft)]"
                 : "text-[var(--sidebar-text-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-text)]",
             )}
           >
-            {active && (
-              <span className="absolute -left-1 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-[var(--lime)]" />
-            )}
             <Icon className="h-4.5 w-4.5" />
             {item.label}
           </Link>
@@ -98,8 +87,7 @@ function SidebarBrand({
   logoUrl?: string;
 }) {
   return (
-    <div className="relative flex items-center gap-3 px-5 py-5">
-      <div className="absolute inset-x-5 bottom-0 h-px bg-gradient-to-r from-transparent via-[var(--sidebar-border)] to-transparent" />
+    <div className="flex items-center gap-3 border-b border-[var(--sidebar-border)] px-5 py-5">
       {logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -196,7 +184,7 @@ export function Sidebar({
     <>
       <aside className="sidebar-glass relative hidden h-dvh w-64 shrink-0 flex-col overflow-hidden border-r border-[var(--sidebar-border)] bg-gradient-to-b from-[var(--sidebar-bg-elevated)] via-[var(--sidebar-bg)] to-[rgba(18,10,28,0.88)] lg:flex">
         <div className="pointer-events-none absolute -left-16 top-1/3 h-56 w-56 rounded-full bg-[var(--lavender)]/15 blur-3xl" />
-        <div className="pointer-events-none absolute -right-20 bottom-0 h-64 w-64 rounded-full bg-[var(--gold)]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -right-20 bottom-0 h-64 w-64 rounded-full bg-[var(--coral)]/10 blur-3xl" />
         <div className="relative z-10 flex h-full flex-col">
           <SidebarBrand title={title} subtitle={subtitle} logoUrl={logoUrl} />
           {beforeNav}
@@ -229,7 +217,7 @@ export function Sidebar({
               onAnimationComplete={() => setSettled(true)}
             >
               <div className="pointer-events-none absolute -left-16 top-1/3 h-56 w-56 rounded-full bg-[var(--lavender)]/15 blur-3xl" />
-              <div className="pointer-events-none absolute -right-20 bottom-0 h-64 w-64 rounded-full bg-[var(--gold)]/20 blur-3xl" />
+              <div className="pointer-events-none absolute -right-20 bottom-0 h-64 w-64 rounded-full bg-[var(--coral)]/10 blur-3xl" />
               <div className="relative z-10 flex h-full flex-col">
                 <div className="relative pr-12">
                   <SidebarBrand title={title} subtitle={subtitle} logoUrl={logoUrl} />
@@ -297,14 +285,8 @@ export function Topbar({
           {title}
         </h1>
       </div>
-      {extras?.search && (
-        <div className="hidden min-w-0 flex-1 justify-center md:flex">
-          {extras.search}
-        </div>
-      )}
       <div className="flex shrink-0 items-center gap-2.5">
         {actions}
-        {extras?.help}
         {extras?.bell}
         {extras?.userChip}
       </div>

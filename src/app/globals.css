@@ -1,28 +1,28 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #fbf7f1;
+  --bg: #fcfbf8;
   --bg-elevated: #ffffff;
   --bg-card: #ffffff;
-  --bg-muted: #f4eefb;
-  --bg-hover: #ece3f8;
-  --border: #eae1f5;
-  --border-subtle: #f2ecfa;
-  --text: #241b2e;
-  --text-muted: #7b6e88;
-  --text-faint: #b3a8c2;
-  --gold: #5b3b78;
-  --gold-soft: #7a5497;
-  --gold-dim: #42294f;
-  --gold-glow: rgba(91, 59, 120, 0.14);
+  --bg-muted: #f3efe8;
+  --bg-hover: #ebe6dc;
+  --border: #e8e2d6;
+  --border-subtle: #f0ebe3;
+  --text: #1c1917;
+  --text-muted: #78716c;
+  --text-faint: #a8a29e;
+  --gold: #c5a059;
+  --gold-soft: #b8954e;
+  --gold-dim: #9a7b3c;
+  --gold-glow: rgba(197, 160, 89, 0.14);
   --success: #10b981;
   --warning: #d97706;
-  --danger: #f2705a;
-  --info: #8b74c9;
-  --radius: 20px;
-  --shadow: 0 14px 40px rgba(36, 27, 46, 0.1);
-  --shadow-soft: 0 3px 16px rgba(36, 27, 46, 0.07);
-  --on-gold: #ffffff;
+  --danger: #e57373;
+  --info: #5b9fd4;
+  --radius: 16px;
+  --shadow: 0 10px 36px rgba(28, 25, 23, 0.08);
+  --shadow-soft: 0 2px 14px rgba(28, 25, 23, 0.06);
+  --on-gold: #1c1917;
 
   /* The reference palette's two named accents, for anything that isn't a
      stat-tile chip or a semantic badge (progress bars, highlight rails). */
@@ -42,32 +42,32 @@
   --chip-mint-fg: #2f9e6c;
   --chip-amber-bg: #faf0dd;
   --chip-amber-fg: #c9862c;
-  --chip-sky-bg: #efe8fb;
-  --chip-sky-fg: #7a54c9;
-  --chip-coral-bg: #fdeae6;
-  --chip-coral-fg: #e8573a;
+  --chip-sky-bg: #e6f0fa;
+  --chip-sky-fg: #3d7fbf;
+  --chip-coral-bg: #fbe9e6;
+  --chip-coral-fg: #d1654a;
 
   /* Dark "hero" surface for the one card per screen that leads with a single
      headline number (today's takings, etc). Never used for ordinary cards. */
-  --hero-bg: #241531;
-  --hero-bg-elevated: #2e1b40;
+  --hero-bg: #17140f;
+  --hero-bg-elevated: #221d15;
   --hero-text: #f7f3ea;
   --hero-text-muted: rgba(247, 243, 234, 0.55);
   --hero-bar: rgba(247, 243, 234, 0.12);
-  --hero-bar-active: var(--lime);
+  --hero-bar-active: var(--gold);
 
   /* The sidebar is the one surface that stays dark regardless of theme — a
-     frosted-glass plum shell around a light, cream canvas. Tinted and
-     translucent rather than flat so `backdrop-filter: blur()` actually reads
-     as glass instead of a no-op on an opaque fill. */
-  --sidebar-bg: rgba(27, 16, 38, 0.82);
-  --sidebar-bg-elevated: rgba(46, 27, 64, 0.78);
-  --sidebar-text: #f3eafb;
-  --sidebar-text-muted: rgba(243, 234, 251, 0.58);
+     frosted-glass charcoal-and-gold shell around a light, cream canvas.
+     Tinted and translucent rather than flat so `backdrop-filter: blur()`
+     actually reads as glass instead of a no-op on an opaque fill. */
+  --sidebar-bg: rgba(23, 20, 15, 0.82);
+  --sidebar-bg-elevated: rgba(34, 29, 21, 0.78);
+  --sidebar-text: #f7f3ea;
+  --sidebar-text-muted: rgba(247, 243, 234, 0.58);
   --sidebar-border: rgba(255, 255, 255, 0.1);
   --sidebar-hover-bg: rgba(255, 255, 255, 0.08);
   --sidebar-active-bg: #ffffff;
-  --sidebar-active-text: #2e1b40;
+  --sidebar-active-text: #221d15;
 
   --radius-pill: 999px;
 }

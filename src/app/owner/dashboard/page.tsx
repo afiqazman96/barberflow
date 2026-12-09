@@ -1,26 +1,17 @@
 "use client";
 
-import {
-  Users,
-  ListOrdered,
-  CalendarDays,
-  Clock,
-  Wallet,
-} from "lucide-react";
+import { Users, CalendarDays, Wallet, Sparkles } from "lucide-react";
 import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
-import { WelcomeBanner } from "@/components/domain/welcome-banner";
 import { FeatureStatCard } from "@/components/domain/feature-stat-card";
-import { StatTile } from "@/components/domain/stat-tile";
-import { QuickActions } from "@/components/domain/quick-actions";
-import { SalesChart, TopServicesDonut } from "@/components/domain/charts";
+import { SalesChart, PopularServicesBars } from "@/components/domain/charts";
+import { CustomerStatsDonut } from "@/components/domain/customer-stats-donut";
 import {
   TodaysQueueCard,
   TodaysScheduleCard,
   BarberAvailabilityCard,
   RecentTransactionsCard,
 } from "@/components/domain/dashboard-widgets";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSession } from "@/components/auth/session-provider";
 import { useAppStore } from "@/lib/store/app-store";
 import { isActingBarber } from "@/lib/auth/roles";
@@ -77,16 +68,6 @@ export default function OwnerDashboardPage() {
   const avgWait =
     queue.filter((q) => q.status === "waiting").reduce((sum, q) => sum + q.estimatedWaitMins, 0) /
       Math.max(waiting, 1);
-  // Anonymous walk-ins share one placeholder id — count each sale on its own.
-  const uniqueCustomersOf = (list: typeof todaySalesList) =>
-    new Set(
-      list.map((s) =>
-        s.customerId === "walk-in" || s.customerId === "guest" || s.customerId.startsWith("walk-")
-          ? s.id
-          : s.customerId,
-      ),
-    ).size;
-  const uniqueCustomers = uniqueCustomersOf(todaySalesList);
   const now = useNow();
   const trend = now ? weeklyTrend(sales, now) : [];
   const monthAgo = now ? new Date(now.getTime() - 30 * 86400000).toISOString() : "";
@@ -101,78 +82,108 @@ export default function OwnerDashboardPage() {
     ? localIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))
     : "";
   const yesterdaySales = trend.length >= 2 ? trend[trend.length - 2].sales : 0;
-  const yesterdaySalesList = sales.filter(
-    (s) => !s.voided && s.createdAt.slice(0, 10) === yesterdayIso,
-  );
   const yesterdayBookings = bookings.filter((b) => b.date === yesterdayIso).length;
+
+  // Customer mix — derived from fields the CRM already tracks (visits,
+  // membership), not a new segmentation concept. Buckets are mutually
+  // exclusive: a paid tier wins over "new" even on someone's first visit.
+  const memberCustomers = CUSTOMERS.filter((c) => c.membership !== "none").length;
+  const newCustomers = CUSTOMERS.filter((c) => c.membership === "none" && c.visits <= 1).length;
+  const existingCustomers = CUSTOMERS.length - newCustomers - memberCustomers;
+  const topService = topSvc[0];
 
   return (
     <>
       <Topbar title="Dashboard" />
       <PageTransition>
         <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
-            <WelcomeBanner
-              greeting={greeting(now)}
-              name={session.name.split(" ")[0]}
-              subtitle={`Here's your ${branch?.name ?? "barbershop"} overview for today.`}
-              dateLabel={now?.toLocaleDateString("en-GB", {
-                weekday: "short",
-                day: "numeric",
-                month: "short",
-              })}
-            />
-            <QuickActions className="sm:grid-cols-4 lg:w-72 lg:grid-cols-2" />
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+                {greeting(now)}, {session.name.split(" ")[0]} <span aria-hidden>👋</span>
+              </p>
+              <p className="mt-1 text-sm text-[var(--text-muted)]">
+                Here&apos;s your {branch?.name ?? "barbershop"} overview for today.
+              </p>
+            </div>
+            {now && (
+              <span className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-muted)] shadow-[var(--shadow-soft)]">
+                {now.toLocaleDateString("en-GB", {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "short",
+                })}
+              </span>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <FeatureStatCard
-              icon={Wallet}
-              tone="charcoal"
-              value={formatCurrency(todaySales)}
-              label={`Sales · ${todaySalesList.length} txn${todaySalesList.length === 1 ? "" : "s"}`}
-              delay={0}
-              trend={dayOverDay(todaySales, yesterdaySales)}
-            />
-            <FeatureStatCard
               icon={CalendarDays}
-              tone="ivory"
+              tone="charcoal"
               value={String(todayBookings)}
-              label={`Appointments · ${todayConfirmedBookings} confirmed`}
-              delay={0.05}
+              label={`Today's Bookings · ${todayConfirmedBookings} confirmed`}
+              delay={0}
               trend={dayOverDay(todayBookings, yesterdayBookings)}
             />
             <FeatureStatCard
-              icon={ListOrdered}
-              tone="coral"
-              value={String(waiting)}
-              label={`Queue · ${queue.filter((q) => q.status === "in-service").length} in service`}
-              delay={0.1}
+              icon={Users}
+              tone="ivory"
+              value={String(CUSTOMERS.length)}
+              label="Customers"
+              delay={0.05}
             />
             <FeatureStatCard
-              icon={Users}
-              tone="gold"
-              value={String(uniqueCustomers)}
-              label={`Customers · ${CUSTOMERS.length} in CRM`}
-              delay={0.15}
-              trend={dayOverDay(uniqueCustomers, uniqueCustomersOf(yesterdaySalesList))}
+              icon={Wallet}
+              tone="coral"
+              value={formatCurrency(todaySales)}
+              label={`Today's Sales · ${todaySalesList.length} txn${todaySalesList.length === 1 ? "" : "s"}`}
+              delay={0.1}
+              trend={dayOverDay(todaySales, yesterdaySales)}
             />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile
-              icon={Clock}
-              chip="coral"
-              value={String(Math.round(avgWait))}
-              unit="min"
-              label={waiting > 0 ? "Avg wait · live estimate" : "Avg wait · queue clear"}
-              delay={0.2}
+            <FeatureStatCard
+              icon={Sparkles}
+              tone="gold"
+              value={topService?.name ?? "—"}
+              label={`Most Popular · ${topService?.count ?? 0} bookings`}
+              delay={0.15}
             />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-3">
-            <TodaysQueueCard tickets={queue} />
             <TodaysScheduleCard bookings={todaysBookings} />
+            <SalesChart
+              data={trend}
+              title="Revenue Performance"
+              periodLabel="Last 7 days"
+              readout={{
+                value: formatCurrency(todaySales),
+                trend: dayOverDay(todaySales, yesterdaySales),
+              }}
+            />
+            <div className="flex flex-col gap-6">
+              <CustomerStatsDonut
+                total={CUSTOMERS.length}
+                segments={[
+                  { label: "New Customers", count: newCustomers },
+                  { label: "Existing Customers", count: existingCustomers },
+                  { label: "Members", count: memberCustomers },
+                ]}
+              />
+              <PopularServicesBars
+                data={topSvc}
+                footnote={`Based on the last 30 days · ${branch?.name ?? ""}`}
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-3">
+            <TodaysQueueCard
+              tickets={queue}
+              avgWaitLabel={
+                waiting > 0 ? `~${Math.round(avgWait)} min avg wait` : "Queue clear"
+              }
+            />
             <BarberAvailabilityCard
               barbers={barbers}
               statuses={staffStatuses}
@@ -182,34 +193,6 @@ export default function OwnerDashboardPage() {
               }
               viewAllHref="/owner/staff"
             />
-          </div>
-
-          <div className="grid gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-1">
-              <SalesChart
-                data={trend}
-                title="Sales Performance"
-                readout={{
-                  value: formatCurrency(todaySales),
-                  trend: dayOverDay(todaySales, yesterdaySales),
-                }}
-              />
-            </div>
-            <Card>
-              <CardHeader>
-                <CardTitle>Top Services</CardTitle>
-              </CardHeader>
-              {topSvc.length === 0 ? (
-                <p className="py-6 text-center text-sm text-[var(--text-muted)]">
-                  No service sales yet.
-                </p>
-              ) : (
-                <TopServicesDonut data={topSvc} />
-              )}
-              <p className="mt-4 text-xs text-[var(--text-faint)]">
-                Based on the last 30 days · {branch?.name ?? ""}
-              </p>
-            </Card>
             <RecentTransactionsCard sales={todaySalesList} viewAllHref="/owner/pos/receipts" />
           </div>
         </div>

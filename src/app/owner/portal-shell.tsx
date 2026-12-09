@@ -67,6 +67,18 @@ const navItems = [
   { href: "/owner/settings", label: "Settings", icon: Settings },
 ];
 
+// The six most-used destinations, pinned either side of the centre dock
+// button; everything else (Queue, POS, Staff, Roster, Commission, Billing,
+// Support) is still reachable through the dock's expand panel.
+const PRIMARY_NAV_HREFS = [
+  "/owner/dashboard",
+  "/owner/appointment",
+  "/owner/customer",
+  "/owner/inventory",
+  "/owner/reports",
+  "/owner/settings",
+];
+
 /**
  * An owner can have several branches; every screen underneath (Dashboard,
  * Queue, POS, Reports, Staff) is scoped to whichever one is active here.
@@ -117,7 +129,7 @@ export function PortalShell({
 
   return (
     <AppShell
-      floatingNav={<FloatingNav items={gatedNavItems} />}
+      floatingNav={<FloatingNav items={gatedNavItems} primary={PRIMARY_NAV_HREFS} />}
       headerExtra={{
         logo: (
           <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10">

@@ -46,7 +46,15 @@ function DockButton({
  * scissors button; everything else (and a duplicate of those same four, for
  * discoverability) lives behind it in the fan-out panel.
  */
-export function FloatingNav({ items }: { items: FloatingNavItem[] }) {
+export function FloatingNav({
+  items,
+  primary,
+}: {
+  items: FloatingNavItem[];
+  /** Hrefs to pin either side of the centre button, in order (split evenly
+   * left/right, up to 3 a side). Defaults to the first four items. */
+  primary?: string[];
+}) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const firstHref = items[0]?.href ?? "";
@@ -65,10 +73,16 @@ export function FloatingNav({ items }: { items: FloatingNavItem[] }) {
   }, [open]);
 
   const docked = useMemo(() => {
+    if (primary && primary.length > 0) {
+      const byHref = new Map(items.map((item) => [item.href, item]));
+      const picked = primary.map((href) => byHref.get(href)).filter((x): x is FloatingNavItem => !!x);
+      const mid = Math.ceil(picked.length / 2);
+      return { left: picked.slice(0, mid), right: picked.slice(mid) };
+    }
     const left = items.slice(0, 2);
     const right = items.slice(2, 4);
     return { left, right };
-  }, [items]);
+  }, [items, primary]);
 
   const fanned = items.length <= 6;
 

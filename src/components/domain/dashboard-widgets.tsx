@@ -13,14 +13,7 @@ import { formatCurrency, initials } from "@/lib/utils";
  * has loaded (queue, bookings, staff, sales), styled to match.
  */
 
-export function TodaysQueueCard({
-  tickets,
-  avgWaitLabel,
-}: {
-  tickets: QueueTicket[];
-  /** e.g. "~12 min avg wait" — shown next to the title. */
-  avgWaitLabel?: string;
-}) {
+export function TodaysQueueCard({ tickets }: { tickets: QueueTicket[] }) {
   const rows = tickets
     .filter((t) => t.status === "waiting" || t.status === "in-service" || t.status === "called")
     .slice(0, 5);
@@ -28,12 +21,7 @@ export function TodaysQueueCard({
   return (
     <Card className="flex flex-col">
       <CardHeader className="mb-3">
-        <div className="min-w-0">
-          <CardTitle>Today&apos;s Queue</CardTitle>
-          {avgWaitLabel && (
-            <p className="mt-0.5 text-xs text-[var(--text-faint)]">{avgWaitLabel}</p>
-          )}
-        </div>
+        <CardTitle>Today&apos;s Queue</CardTitle>
         <Badge variant="success" className="pulse-gold">
           Live
         </Badge>

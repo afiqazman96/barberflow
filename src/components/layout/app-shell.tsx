@@ -119,7 +119,7 @@ export function AppShell({
   return (
     <TopbarExtrasContext.Provider value={headerExtra ?? null}>
       <div className="app-bg flex h-dvh flex-col overflow-hidden">
-        <main className={cn("flex-1 overflow-y-auto", floatingNav && "pb-28")}>
+        <main className={cn("flex-1 overflow-y-auto", floatingNav && "pb-36")}>
           {children}
         </main>
         {floatingNav}

@@ -169,6 +169,19 @@ h3,
   box-shadow: var(--shadow-soft);
 }
 
+/* Scoped to the owner dashboard's dark canvas only — every other module
+   keeps the plain `.card-surface` above untouched. Cards read as frosted
+   glass floating over the dark page instead of flat opaque panels. */
+.dashboard-glass .card-surface {
+  background: rgba(255, 253, 248, 0.9);
+  border-color: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
 .gold-gradient {
   background: linear-gradient(135deg, #8b5fa8, var(--gold) 50%, var(--gold-dim));
 }

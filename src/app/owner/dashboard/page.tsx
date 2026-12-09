@@ -44,7 +44,7 @@ function dayOverDay(curr: number, prev: number): { value: string; direction: "up
  * service" card. Drawn, not sourced, like every other icon in this UI. */
 function BarberPoleArt() {
   return (
-    <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden>
+    <svg width="48" height="48" viewBox="0 0 72 72" aria-hidden>
       <defs>
         <clipPath id="pole-clip">
           <rect x="24" y="4" width="24" height="64" rx="12" />
@@ -118,7 +118,7 @@ export default function OwnerDashboardPage() {
     <>
       <Topbar title="Dashboard" />
       <PageTransition>
-        <div className="relative -m-4 overflow-hidden bg-gradient-to-b from-[var(--hero-bg)] to-[#0d0f16] p-4 md:-m-6 md:p-6">
+        <div className="dashboard-glass relative -m-4 overflow-hidden bg-gradient-to-b from-[var(--hero-bg)] to-[#0d0f16] p-4 md:-m-6 md:p-6">
           <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[var(--coral)]/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-[var(--gold)]/20 blur-3xl" />
 

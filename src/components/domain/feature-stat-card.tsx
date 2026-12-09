@@ -34,6 +34,15 @@ const TREND_CHIP_TONE = {
   silver: "bg-[var(--gold-soft)] text-[#3d2f10]",
 } as const;
 
+// A soft ambient glow behind each card, tinted to its own tone — the layered,
+// lit-from-within depth the flat first pass was missing.
+const GLOW_TONE = {
+  charcoal: "bg-[var(--gold)]/25",
+  ivory: "bg-white/20",
+  coral: "bg-[var(--coral)]/35",
+  silver: "bg-[var(--gold-soft)]/25",
+} as const;
+
 /**
  * The four headline cards at the top of the owner dashboard — each in a
  * different tone so the row reads as a set of distinct instruments, not
@@ -60,19 +69,26 @@ export function FeatureStatCard({
   delay?: number;
 }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay, duration: 0.3 }}
-      className={cn(
-        "relative flex flex-col gap-3 overflow-hidden rounded-[1.5rem] p-4 shadow-[var(--shadow-soft)]",
-        TONE_STYLES[tone],
-      )}
-    >
-      {artwork && (
-        <div className="pointer-events-none absolute -bottom-3 -right-3 opacity-90">{artwork}</div>
-      )}
-      <div className="relative flex items-start justify-between gap-2">
+    <div className="relative">
+      <div
+        className={cn(
+          "pointer-events-none absolute -inset-3 -z-10 rounded-[2rem] blur-2xl",
+          GLOW_TONE[tone],
+        )}
+      />
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay, duration: 0.3 }}
+        className={cn(
+          "relative flex flex-col gap-3 overflow-hidden rounded-[1.5rem] p-4 shadow-[var(--shadow)]",
+          TONE_STYLES[tone],
+        )}
+      >
+        {artwork && (
+          <div className="pointer-events-none absolute -bottom-3 -right-3 opacity-90">{artwork}</div>
+        )}
+        <div className="relative flex items-start justify-between gap-2">
         <div className={cn("flex h-10 w-10 items-center justify-center rounded-full", ICON_CHIP_TONE[tone])}>
           <Icon className="h-4.5 w-4.5" />
         </div>
@@ -95,12 +111,13 @@ export function FeatureStatCard({
           </span>
         )}
       </div>
-      <div className="relative min-w-0">
-        <p className="truncate font-display text-2xl font-bold leading-none tracking-tight">
-          {value}
-        </p>
-        <p className={cn("mt-1.5 truncate text-xs", MUTED_TONE[tone])}>{label}</p>
-      </div>
-    </motion.div>
+        <div className={cn("relative min-w-0", artwork && "pr-9")}>
+          <p className="truncate font-display text-2xl font-bold leading-none tracking-tight">
+            {value}
+          </p>
+          <p className={cn("mt-1.5 truncate text-xs", MUTED_TONE[tone])}>{label}</p>
+        </div>
+      </motion.div>
+    </div>
   );
 }

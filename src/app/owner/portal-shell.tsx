@@ -27,6 +27,7 @@ import { HeaderSearch } from "@/components/domain/header-search";
 import { useSession } from "@/components/auth/session-provider";
 import { useAppStore } from "@/lib/store/app-store";
 import { usePlatformStore } from "@/lib/store/platform-store";
+import { cn } from "@/lib/utils";
 import type { FeatureKey } from "@/lib/types";
 
 // The signed-in owner's own tenant — `<SessionProvider>` loads it
@@ -118,6 +119,30 @@ function BranchSwitcher() {
   );
 }
 
+const BRANCH_STATUS_STYLE: Record<string, { label: string; dot: string }> = {
+  open: { label: "Open", dot: "bg-[var(--success)]" },
+  busy: { label: "Busy", dot: "bg-[var(--warning)]" },
+  closed: { label: "Closed", dot: "bg-[var(--text-faint)]" },
+};
+
+/** The active branch's live open/busy/closed state, next to the branch
+ * switcher — same `Branch.status` field the customer-facing shop page and
+ * TV display already read, just surfaced here too. */
+function BranchStatusPill() {
+  const branches = useAppStore((s) => s.branches);
+  const branchId = useAppStore((s) => s.branchId);
+  const branch = branches.find((b) => b.id === branchId);
+  if (!branch) return null;
+
+  const style = BRANCH_STATUS_STYLE[branch.status] ?? BRANCH_STATUS_STYLE.open;
+  return (
+    <div className="hidden shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-[var(--hero-text-muted)] sm:flex">
+      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", style.dot)} />
+      <span>{style.label}</span>
+    </div>
+  );
+}
+
 export function PortalShell({
   children,
 }: {
@@ -142,7 +167,12 @@ export function PortalShell({
             )}
           </div>
         ),
-        branch: <BranchSwitcher />,
+        branch: (
+          <div className="flex min-w-0 items-center gap-2">
+            <BranchSwitcher />
+            <BranchStatusPill />
+          </div>
+        ),
         search: <HeaderSearch />,
         help: (
           <Link

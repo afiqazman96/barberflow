@@ -1,6 +1,6 @@
 "use client";
 
-import { Users, CalendarDays, Wallet, Sparkles } from "lucide-react";
+import { Users, CalendarDays, Wallet, Sparkles, Armchair, Scissors } from "lucide-react";
 import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
 import { FeatureStatCard } from "@/components/domain/feature-stat-card";
@@ -122,6 +122,16 @@ export default function OwnerDashboardPage() {
           <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[var(--coral)]/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-[var(--gold)]/20 blur-3xl" />
 
+          {/* A drawn stand-in for the reference's barbershop-mirror photo —
+              no real photography to source, so a softly lit corner scene
+              instead. Desktop only, tucked behind the greeting row. */}
+          <div className="pointer-events-none absolute right-0 top-0 hidden h-64 w-[26rem] overflow-hidden rounded-bl-[3rem] opacity-60 lg:block">
+            <div className="absolute inset-0 bg-gradient-to-bl from-white/10 via-transparent to-transparent" />
+            <div className="absolute right-10 top-8 h-36 w-28 rounded-2xl border-2 border-[var(--gold-soft)]/40 shadow-[0_0_40px_rgba(201,162,39,0.25)]" />
+            <Scissors className="absolute right-16 top-6 h-8 w-8 -rotate-12 text-[var(--gold-soft)]/70" strokeWidth={1.25} />
+            <Armchair className="absolute bottom-0 right-6 h-28 w-28 text-white/15" strokeWidth={1} />
+          </div>
+
           <div className="relative mx-auto max-w-7xl space-y-6">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
@@ -185,6 +195,7 @@ export default function OwnerDashboardPage() {
               data={trend}
               title="Revenue Performance"
               periodLabel="Last 7 days"
+              tint="coral"
               readout={{
                 value: formatCurrency(todaySales),
                 trend: dayOverDay(todaySales, yesterdaySales),

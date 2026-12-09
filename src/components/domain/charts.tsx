@@ -16,9 +16,9 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 const DONUT_COLORS = [
-  "var(--gold)",
   "var(--coral)",
-  "var(--lavender)",
+  "var(--gold)",
+  "var(--lavender-soft)",
   "var(--chip-sky-fg)",
   "var(--chip-amber-fg)",
 ];
@@ -36,6 +36,7 @@ export function SalesChart({
   title = "Sales Trend",
   periodLabel,
   readout,
+  tint = "gold",
 }: {
   data: { day: string; sales: number }[];
   title?: string;
@@ -43,7 +44,12 @@ export function SalesChart({
   periodLabel?: string;
   /** Optional headline figure + day-over-day chip shown above the chart. */
   readout?: { value: string; trend?: { value: string; direction: "up" | "down" } };
+  /** Line/fill color — defaults to gold everywhere except the owner
+   * dashboard, which uses coral to match its reference design. */
+  tint?: "gold" | "coral";
 }) {
+  const tintColor = tint === "coral" ? "var(--coral)" : "var(--gold)";
+  const gradientId = `${tint}Fill`;
   return (
     <Card>
       <CardHeader>
@@ -80,9 +86,9 @@ export function SalesChart({
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data}>
             <defs>
-              <linearGradient id="goldFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--gold)" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="var(--gold)" stopOpacity={0} />
+              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={tintColor} stopOpacity={0.35} />
+                <stop offset="100%" stopColor={tintColor} stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
@@ -92,8 +98,8 @@ export function SalesChart({
             <Area
               type="monotone"
               dataKey="sales"
-              stroke="var(--gold)"
-              fill="url(#goldFill)"
+              stroke={tintColor}
+              fill={`url(#${gradientId})`}
               strokeWidth={2}
             />
           </AreaChart>

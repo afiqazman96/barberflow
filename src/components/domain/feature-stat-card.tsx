@@ -85,6 +85,25 @@ export function FeatureStatCard({
           TONE_STYLES[tone],
         )}
       >
+        {tone === "charcoal" && (
+          <svg
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-full w-full"
+            viewBox="0 0 300 150"
+            preserveAspectRatio="none"
+            aria-hidden
+          >
+            <path
+              d="M0,110 C70,135 140,75 210,100 C250,114 280,95 300,100 L300,150 L0,150 Z"
+              fill="var(--gold)"
+              opacity="0.22"
+            />
+            <path
+              d="M0,125 C90,95 160,145 300,118 L300,150 L0,150 Z"
+              fill="var(--gold-soft)"
+              opacity="0.16"
+            />
+          </svg>
+        )}
         {artwork && (
           <div className="pointer-events-none absolute -bottom-3 -right-3 opacity-90">{artwork}</div>
         )}

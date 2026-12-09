@@ -118,9 +118,26 @@ export default function OwnerDashboardPage() {
     <>
       <Topbar title="Dashboard" />
       <PageTransition>
-        <div className="dashboard-glass relative -m-4 overflow-hidden bg-gradient-to-b from-[var(--hero-bg)] to-[#0d0f16] p-4 md:-m-6 md:p-6">
-          <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[var(--coral)]/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-[var(--gold)]/20 blur-3xl" />
+        <div className="dashboard-glass relative -m-4 overflow-hidden bg-gradient-to-b from-[#1c1611] via-[var(--hero-bg)] to-[#0a0806] p-4 md:-m-6 md:p-6">
+          {/* Anchored to the viewport, not the (taller, scrolling) page — the
+              reference's warm wave glow sits right behind the floating dock
+              regardless of how far the content below it scrolls. */}
+          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-0 h-56">
+            <div className="absolute -bottom-16 -left-16 h-56 w-72 rounded-full bg-[var(--coral)]/45 blur-3xl" />
+            <div className="absolute -bottom-16 -right-16 h-56 w-72 rounded-full bg-[var(--gold)]/40 blur-3xl" />
+            <svg
+              className="absolute inset-x-0 bottom-0 h-full w-full"
+              viewBox="0 0 1600 300"
+              preserveAspectRatio="none"
+              aria-hidden
+            >
+              <path
+                d="M0,160 C300,100 500,220 800,170 C1100,120 1300,200 1600,150 L1600,300 L0,300 Z"
+                fill="#0d0a08"
+                opacity="0.6"
+              />
+            </svg>
+          </div>
 
           {/* A drawn stand-in for the reference's barbershop-mirror photo —
               no real photography to source, so a softly lit corner scene

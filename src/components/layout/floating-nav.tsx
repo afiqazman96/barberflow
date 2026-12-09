@@ -24,17 +24,25 @@ function DockButton({
 }) {
   const Icon = item.icon;
   return (
-    <Link
-      href={item.href}
-      aria-label={item.label}
-      className={cn(
-        "flex h-12 w-12 items-center justify-center rounded-full border transition",
-        active
-          ? "border-transparent bg-[var(--coral)] text-white shadow-[0_6px_18px_rgba(217,69,58,0.4)]"
-          : "border-white/10 bg-white/5 text-[var(--hero-text-muted)] hover:bg-white/10 hover:text-[var(--hero-text)]",
-      )}
-    >
-      <Icon className="h-5 w-5" />
+    <Link href={item.href} aria-label={item.label} className="flex flex-col items-center gap-1">
+      <span
+        className={cn(
+          "flex h-11 w-11 items-center justify-center rounded-full border transition",
+          active
+            ? "border-transparent bg-[var(--coral)] text-white shadow-[0_6px_18px_rgba(217,69,58,0.35)]"
+            : "border-transparent text-[var(--text-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--text)]",
+        )}
+      >
+        <Icon className="h-5 w-5" />
+      </span>
+      <span
+        className={cn(
+          "text-[10px] font-semibold leading-tight text-[var(--coral)]",
+          !active && "invisible",
+        )}
+      >
+        {item.label}
+      </span>
     </Link>
   );
 }
@@ -136,12 +144,12 @@ export function FloatingNav({
                           "flex h-12 w-12 items-center justify-center rounded-full border transition",
                           active
                             ? "border-transparent bg-[var(--coral)] text-white"
-                            : "border-white/10 bg-white/5 text-[var(--hero-text)] hover:bg-white/10",
+                            : "border-[var(--sidebar-border)] bg-black/[0.02] text-[var(--text)] hover:bg-[var(--sidebar-hover-bg)]",
                         )}
                       >
                         <Icon className="h-5 w-5" />
                       </span>
-                      <span className="truncate text-[10px] font-medium leading-tight text-[var(--hero-text-muted)]">
+                      <span className="truncate text-[10px] font-medium leading-tight text-[var(--text-muted)]">
                         {item.label}
                       </span>
                     </Link>

@@ -59,14 +59,14 @@
   --hero-bar: rgba(247, 241, 231, 0.12);
   --hero-bar-active: var(--coral);
 
-  /* The floating dock's glass surface — translucent charcoal so whatever
-     sits behind it (the page's own canvas) shows through softened. */
-  --sidebar-bg: rgba(20, 23, 31, 0.8);
-  --sidebar-bg-elevated: rgba(31, 35, 48, 0.78);
-  --sidebar-text: #f7f1e7;
-  --sidebar-text-muted: rgba(247, 241, 231, 0.58);
-  --sidebar-border: rgba(255, 255, 255, 0.12);
-  --sidebar-hover-bg: rgba(255, 255, 255, 0.08);
+  /* The floating dock's glass surface — translucent warm ivory, so it reads
+     as a pane of frosted glass on top of either a light or dark page canvas. */
+  --sidebar-bg: rgba(247, 241, 231, 0.82);
+  --sidebar-bg-elevated: rgba(255, 253, 248, 0.92);
+  --sidebar-text: var(--text);
+  --sidebar-text-muted: var(--text-muted);
+  --sidebar-border: rgba(33, 29, 26, 0.08);
+  --sidebar-hover-bg: rgba(33, 29, 26, 0.06);
   --sidebar-active-bg: var(--coral);
   --sidebar-active-text: #ffffff;
 

@@ -40,6 +40,28 @@ function dayOverDay(curr: number, prev: number): { value: string; direction: "up
   };
 }
 
+/** A small decorative barber-pole mark — the flourish on the "most popular
+ * service" card. Drawn, not sourced, like every other icon in this UI. */
+function BarberPoleArt() {
+  return (
+    <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden>
+      <defs>
+        <clipPath id="pole-clip">
+          <rect x="24" y="4" width="24" height="64" rx="12" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#pole-clip)">
+        <rect x="24" y="4" width="24" height="64" fill="#f7f1e7" />
+        {Array.from({ length: 6 }).map((_, i) => (
+          <rect key={i} x={-10 + i * 16} y="4" width="8" height="76" fill="var(--coral)" transform="skewX(-20)" />
+        ))}
+      </g>
+      <rect x="24" y="2" width="24" height="7" rx="3.5" fill="#2a2a2a" />
+      <rect x="24" y="63" width="24" height="7" rx="3.5" fill="#2a2a2a" />
+    </svg>
+  );
+}
+
 export default function OwnerDashboardPage() {
   const session = useSession();
   const branchId = useAppStore((s) => s.branchId);
@@ -96,61 +118,68 @@ export default function OwnerDashboardPage() {
     <>
       <Topbar title="Dashboard" />
       <PageTransition>
-        <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <p className="font-display text-xl font-bold tracking-tight sm:text-2xl">
-                {greeting(now)}, {session.name.split(" ")[0]} <span aria-hidden>👋</span>
-              </p>
-              <p className="mt-1 text-sm text-[var(--text-muted)]">
-                Here&apos;s your {branch?.name ?? "barbershop"} overview for today.
-              </p>
+        <div className="relative -m-4 overflow-hidden bg-gradient-to-b from-[var(--hero-bg)] to-[#0d0f16] p-4 md:-m-6 md:p-6">
+          <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[var(--coral)]/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-[var(--gold)]/20 blur-3xl" />
+
+          <div className="relative mx-auto max-w-7xl space-y-6">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="font-display text-xl font-bold tracking-tight text-[var(--hero-text)] sm:text-2xl">
+                  {greeting(now)},{" "}
+                  <span className="text-[var(--coral)]">{session.name.split(" ")[0]}</span>{" "}
+                  <span aria-hidden>👋</span>
+                </p>
+                <p className="mt-1 text-sm text-[var(--hero-text-muted)]">
+                  Here&apos;s your {branch?.name ?? "barbershop"} overview for today.
+                </p>
+              </div>
+              {now && (
+                <span className="shrink-0 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-[var(--hero-text)] shadow-[var(--shadow-soft)]">
+                  {now.toLocaleDateString("en-GB", {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                  })}
+                </span>
+              )}
             </div>
-            {now && (
-              <span className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-muted)] shadow-[var(--shadow-soft)]">
-                {now.toLocaleDateString("en-GB", {
-                  weekday: "short",
-                  day: "numeric",
-                  month: "short",
-                })}
-              </span>
-            )}
-          </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <FeatureStatCard
-              icon={CalendarDays}
-              tone="charcoal"
-              value={String(todayBookings)}
-              label={`Today's Bookings · ${todayConfirmedBookings} confirmed`}
-              delay={0}
-              trend={dayOverDay(todayBookings, yesterdayBookings)}
-            />
-            <FeatureStatCard
-              icon={Users}
-              tone="ivory"
-              value={String(CUSTOMERS.length)}
-              label="Customers"
-              delay={0.05}
-            />
-            <FeatureStatCard
-              icon={Wallet}
-              tone="coral"
-              value={formatCurrency(todaySales)}
-              label={`Today's Sales · ${todaySalesList.length} txn${todaySalesList.length === 1 ? "" : "s"}`}
-              delay={0.1}
-              trend={dayOverDay(todaySales, yesterdaySales)}
-            />
-            <FeatureStatCard
-              icon={Sparkles}
-              tone="gold"
-              value={topService?.name ?? "—"}
-              label={`Most Popular · ${topService?.count ?? 0} bookings`}
-              delay={0.15}
-            />
-          </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <FeatureStatCard
+                icon={CalendarDays}
+                tone="charcoal"
+                value={String(todayBookings)}
+                label={`Today's Bookings · ${todayConfirmedBookings} confirmed`}
+                delay={0}
+                trend={dayOverDay(todayBookings, yesterdayBookings)}
+              />
+              <FeatureStatCard
+                icon={Users}
+                tone="ivory"
+                value={String(CUSTOMERS.length)}
+                label="Customers"
+                delay={0.05}
+              />
+              <FeatureStatCard
+                icon={Wallet}
+                tone="coral"
+                value={formatCurrency(todaySales)}
+                label={`Today's Sales · ${todaySalesList.length} txn${todaySalesList.length === 1 ? "" : "s"}`}
+                delay={0.1}
+                trend={dayOverDay(todaySales, yesterdaySales)}
+              />
+              <FeatureStatCard
+                icon={Sparkles}
+                tone="silver"
+                value={topService?.name ?? "—"}
+                label={`Most Popular · ${topService?.count ?? 0} bookings`}
+                artwork={<BarberPoleArt />}
+                delay={0.15}
+              />
+            </div>
 
-          <div className="grid gap-6 lg:grid-cols-3">
+            <div className="grid gap-6 lg:grid-cols-3">
             <TodaysScheduleCard bookings={todaysBookings} />
             <SalesChart
               data={trend}
@@ -194,6 +223,7 @@ export default function OwnerDashboardPage() {
               viewAllHref="/owner/staff"
             />
             <RecentTransactionsCard sales={todaySalesList} viewAllHref="/owner/pos/receipts" />
+            </div>
           </div>
         </div>
       </PageTransition>

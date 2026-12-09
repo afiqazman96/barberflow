@@ -6,24 +6,32 @@ import { cn } from "@/lib/utils";
 
 const TONE_STYLES = {
   charcoal:
-    "bg-gradient-to-br from-[var(--hero-bg-elevated)] to-[var(--hero-bg)] text-[var(--hero-text)]",
+    "border border-white/8 bg-gradient-to-br from-[var(--hero-bg-elevated)] to-[var(--hero-bg)] text-[var(--hero-text)]",
   ivory: "bg-[var(--bg-card)] text-[var(--text)] border border-[var(--border)]",
-  coral: "bg-gradient-to-br from-[#e35b4f] to-[var(--coral)] text-white",
-  gold: "bg-gradient-to-br from-[var(--gold-soft)] to-[var(--gold)] text-white",
+  coral: "border border-white/10 bg-gradient-to-br from-[#e35b4f] to-[var(--coral)] text-white",
+  silver:
+    "border border-black/5 bg-gradient-to-br from-white to-[#e7e2d8] text-[var(--text)]",
 } as const;
 
 const ICON_CHIP_TONE = {
   charcoal: "bg-white/10 text-[var(--hero-text)]",
   ivory: "bg-[var(--bg-muted)] text-[var(--text-muted)]",
   coral: "bg-white/20 text-white",
-  gold: "bg-white/20 text-white",
+  silver: "bg-black/5 text-[var(--text)]",
 } as const;
 
 const MUTED_TONE = {
   charcoal: "text-[var(--hero-text-muted)]",
   ivory: "text-[var(--text-muted)]",
   coral: "text-white/80",
-  gold: "text-white/85",
+  silver: "text-[var(--text-muted)]",
+} as const;
+
+const TREND_CHIP_TONE = {
+  charcoal: "bg-[var(--gold-soft)] text-[#3d2f10]",
+  ivory: null, // uses success/danger semantic colors instead
+  coral: "bg-white/90 text-[var(--coral)]",
+  silver: "bg-[var(--gold-soft)] text-[#3d2f10]",
 } as const;
 
 /**
@@ -38,6 +46,9 @@ export function FeatureStatCard({
   value,
   label,
   trend,
+  /** Decorative flourish anchored bottom-right, behind the content — e.g. a
+   * barber-pole icon on the "most popular service" card. Purely visual. */
+  artwork,
   delay = 0,
 }: {
   icon: LucideIcon;
@@ -45,6 +56,7 @@ export function FeatureStatCard({
   value: string;
   label: string;
   trend?: { value: string; direction: "up" | "down" };
+  artwork?: React.ReactNode;
   delay?: number;
 }) {
   return (
@@ -53,11 +65,14 @@ export function FeatureStatCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: 0.3 }}
       className={cn(
-        "flex flex-col gap-3 rounded-[1.5rem] p-4 shadow-[var(--shadow-soft)]",
+        "relative flex flex-col gap-3 overflow-hidden rounded-[1.5rem] p-4 shadow-[var(--shadow-soft)]",
         TONE_STYLES[tone],
       )}
     >
-      <div className="flex items-start justify-between gap-2">
+      {artwork && (
+        <div className="pointer-events-none absolute -bottom-3 -right-3 opacity-90">{artwork}</div>
+      )}
+      <div className="relative flex items-start justify-between gap-2">
         <div className={cn("flex h-10 w-10 items-center justify-center rounded-full", ICON_CHIP_TONE[tone])}>
           <Icon className="h-4.5 w-4.5" />
         </div>
@@ -65,11 +80,10 @@ export function FeatureStatCard({
           <span
             className={cn(
               "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
-              tone === "ivory"
-                ? trend.direction === "up"
+              TREND_CHIP_TONE[tone] ??
+                (trend.direction === "up"
                   ? "bg-[var(--success)]/12 text-[var(--success)]"
-                  : "bg-[var(--danger)]/12 text-[var(--danger)]"
-                : "bg-black/15",
+                  : "bg-[var(--danger)]/12 text-[var(--danger)]"),
             )}
           >
             {trend.direction === "up" ? (
@@ -81,8 +95,10 @@ export function FeatureStatCard({
           </span>
         )}
       </div>
-      <div>
-        <p className="font-display text-2xl font-bold leading-none tracking-tight">{value}</p>
+      <div className="relative min-w-0">
+        <p className="truncate font-display text-2xl font-bold leading-none tracking-tight">
+          {value}
+        </p>
         <p className={cn("mt-1.5 truncate text-xs", MUTED_TONE[tone])}>{label}</p>
       </div>
     </motion.div>

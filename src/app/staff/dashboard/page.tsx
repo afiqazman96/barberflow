@@ -16,6 +16,8 @@ import {
   Target,
   Armchair,
   Wallet,
+  CalendarDays,
+  ChevronDown,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -24,7 +26,8 @@ import { StatusBadge } from "@/components/ui/badge";
 import { Label, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { HeroStatCard } from "@/components/domain/hero-stat-card";
-import { StatTile } from "@/components/domain/stat-tile";
+import { FeatureStatCard } from "@/components/domain/feature-stat-card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { QueueCard } from "@/components/domain/queue-card";
 import { MyShiftCard } from "@/components/domain/shift-cards";
 import { findNextQueueTicket, useStaffPortal } from "@/hooks/use-staff-portal";
@@ -32,7 +35,7 @@ import { useNow } from "@/hooks/use-now";
 import { useAppStore } from "@/lib/store/app-store";
 import { isRosteredOn, leaveOn, localIso } from "@/lib/roster";
 import { weeklyTrend } from "@/lib/analytics";
-import { cn, formatCurrency, formatDateCompact, todayIso } from "@/lib/utils";
+import { cn, formatCurrency, todayIso } from "@/lib/utils";
 
 /** "Good morning" / "Good afternoon" / "Good evening", by the visitor's clock. */
 function greetingFor(hour: number): string {
@@ -99,8 +102,13 @@ export default function StaffDashboardPage() {
         description: "Your owner will see this as an unscheduled shift",
       });
     }
-    setSelectedBranchId(staff?.homeBranchId ?? staff?.branchId ?? "");
-    setSelectedChairId(null);
+    const homeBranchId = staff?.homeBranchId ?? staff?.branchId ?? "";
+    setSelectedBranchId(homeBranchId);
+    // Pre-select their usual chair (shown in the list as "Your usual spot")
+    // instead of always opening on no selection — otherwise the hint reads
+    // as already chosen and "Go Available" rejects it until re-clicked.
+    const usual = chairs.find((c) => c.branchId === homeBranchId && c.staffId === staffId);
+    setSelectedChairId(usual?.id ?? null);
     setChairModalOpen(true);
   }
 
@@ -196,22 +204,26 @@ export default function StaffDashboardPage() {
       <motion.header
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex items-start justify-between gap-3"
+        className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
       >
         <div>
-          <p className="text-sm text-[var(--text-muted)]">
-            {greetingFor(nowStatic.getHours())},
+          <p className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+            {greetingFor(nowStatic.getHours())}, <span className="text-[var(--gold)]">{staff.name.split(" ")[0]}</span> 👋
           </p>
-          <h1 className="font-display text-2xl font-bold tracking-tight">
-            {staff.name.split(" ")[0]}
-          </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
             {staff.specialty}
           </p>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          <span className="rounded-full bg-[var(--bg-muted)] px-3 py-1.5 text-xs font-medium text-[var(--text-muted)]">
-            {formatDateCompact(nowStatic)}
+        <div className="flex shrink-0 flex-col items-end gap-2 self-start lg:self-auto">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2 text-sm font-medium text-[var(--text)] shadow-[var(--shadow-soft)]">
+            <CalendarDays className="h-4 w-4 text-[var(--gold)]" />
+            {new Intl.DateTimeFormat("en-MY", {
+              weekday: "long",
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            }).format(nowStatic)}
+            <ChevronDown className="h-3.5 w-3.5 text-[var(--text-faint)]" />
           </span>
           <StatusBadge status={status} />
         </div>
@@ -242,30 +254,30 @@ export default function StaffDashboardPage() {
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <StatTile
+        <FeatureStatCard
           icon={Users}
-          chip="mint"
+          tone="coral"
           value={String(staff.todayCustomers)}
           label="Today's customers"
           delay={0.05}
         />
-        <StatTile
+        <FeatureStatCard
           icon={Wallet}
-          chip="amber"
+          tone="tangerine"
           value={formatCurrency(staff.todayCommission)}
           label="Today's commission"
           delay={0.1}
         />
-        <StatTile
+        <FeatureStatCard
           icon={TrendingUp}
-          chip="sky"
+          tone="sunyellow"
           value={formatCurrency(staff.monthlyCommission)}
           label="Monthly commission"
           delay={0.15}
         />
-        <StatTile
+        <FeatureStatCard
           icon={DollarSign}
-          chip="coral"
+          tone="charcoal"
           value={formatCurrency(staff.monthlySales)}
           label="Monthly sales"
           delay={0.2}
@@ -368,10 +380,12 @@ export default function StaffDashboardPage() {
             return next ? (
               <QueueCard ticket={next} />
             ) : (
-              <Card className="py-8 text-center">
-                <p className="text-sm text-[var(--text-muted)]">
-                  Queue is clear — enjoy the breather
-                </p>
+              <Card>
+                <EmptyState
+                  icon={Coffee}
+                  title="Queue is clear"
+                  description="Enjoy the breather — your next customer will show up here."
+                />
               </Card>
             );
           })()}
@@ -403,33 +417,47 @@ export default function StaffDashboardPage() {
             </Select>
           </div>
         )}
-        <div className="space-y-2">
-          {availableChairs.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setSelectedChairId(c.id)}
-              className={cn(
-                "flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition",
-                selectedChairId === c.id
-                  ? "border-[var(--gold)]/50 bg-[var(--gold)]/10"
-                  : "border-[var(--border)] bg-[var(--bg-muted)] hover:border-[var(--gold-dim)]",
-              )}
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--gold)]/15">
-                <Armchair className="h-5 w-5 text-[var(--gold-soft)]" />
-              </div>
-              <div>
-                <p className="font-medium">{c.label}</p>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Chair {c.number}
-                  {c.staffId === staffId && " · Your usual spot"}
-                </p>
-              </div>
-            </button>
-          ))}
-        </div>
-        <Button className="mt-5 w-full" size="lg" onClick={confirmStartShift}>
+        {availableChairs.length === 0 ? (
+          <EmptyState
+            icon={Armchair}
+            title="No free chairs at this branch"
+            description="Every chair is already taken by another barber. Ask your owner to free one up, or pick a different branch above."
+            className="py-6"
+          />
+        ) : (
+          <div className="space-y-2">
+            {availableChairs.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setSelectedChairId(c.id)}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition",
+                  selectedChairId === c.id
+                    ? "border-[var(--gold)]/50 bg-[var(--gold)]/10"
+                    : "border-[var(--border)] bg-[var(--bg-muted)] hover:border-[var(--gold-dim)]",
+                )}
+              >
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--gold)]/15">
+                  <Armchair className="h-5 w-5 text-[var(--gold-soft)]" />
+                </div>
+                <div>
+                  <p className="font-medium">{c.label}</p>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Chair {c.number}
+                    {c.staffId === staffId && " · Your usual spot"}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+        <Button
+          className="mt-5 w-full"
+          size="lg"
+          onClick={confirmStartShift}
+          disabled={availableChairs.length === 0}
+        >
           Go Available
         </Button>
       </Modal>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { forwardRef, useTransition, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 
@@ -16,25 +16,31 @@ import { useAppStore } from "@/lib/store/app-store";
  * `replace` rather than `push` so Back cannot return to the portal — the guard
  * would bounce them out again, but only after briefly rendering the shell.
  */
-export function SignOutButton({
-  label = "Sign out",
-  onNavigate,
-  variant = "ghost",
-  size = "sm",
-  className = "w-full justify-start",
-  onBeforeSignOut,
-}: {
-  label?: string;
-  onNavigate?: () => void;
-  variant?: React.ComponentProps<typeof Button>["variant"];
-  size?: React.ComponentProps<typeof Button>["size"];
-  className?: string;
-  /**
-   * Return false to block the sign-out (e.g. a barber mid-service) — show
-   * the user why before returning, since nothing else will.
-   */
-  onBeforeSignOut?: () => boolean;
-}) {
+export const SignOutButton = forwardRef<
+  HTMLButtonElement,
+  {
+    label?: string;
+    onNavigate?: () => void;
+    variant?: ComponentProps<typeof Button>["variant"];
+    size?: ComponentProps<typeof Button>["size"];
+    className?: string;
+    /**
+     * Return false to block the sign-out (e.g. a barber mid-service) — show
+     * the user why before returning, since nothing else will.
+     */
+    onBeforeSignOut?: () => boolean;
+  }
+>(function SignOutButton(
+  {
+    label = "Sign out",
+    onNavigate,
+    variant = "ghost",
+    size = "sm",
+    className = "w-full justify-start",
+    onBeforeSignOut,
+  },
+  ref,
+) {
   const router = useRouter();
   const setSession = useAppStore((s) => s.setSession);
   const [pending, startTransition] = useTransition();
@@ -51,6 +57,7 @@ export function SignOutButton({
 
   return (
     <Button
+      ref={ref}
       variant={variant}
       className={className}
       size={size}
@@ -61,4 +68,4 @@ export function SignOutButton({
       {pending ? "Signing out…" : label}
     </Button>
   );
-}
+});

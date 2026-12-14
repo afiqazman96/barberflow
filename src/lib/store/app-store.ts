@@ -1096,9 +1096,11 @@ export const useAppStore = create<AppState>((set, get) => ({
             ),
           ]
         : s.staff;
-      const nextChairs = chairs
-        ? [...chairs, ...s.chairs.filter((c) => !covered.has(c.branchId))]
-        : s.chairs;
+      // Every branch's chairs come back on every snapshot (so the clock-in
+      // branch picker can show seats before the staff member has clocked in
+      // there) — a straight replace, not a per-branch merge, or re-polling
+      // would re-append the same uncovered branches' chairs each time.
+      const nextChairs = chairs ?? s.chairs;
       // An owner looking at a branch that no longer exists moves to the first.
       const branchId =
         branches?.length && !branches.some((b) => b.id === s.branchId) && s.session?.role === "owner"

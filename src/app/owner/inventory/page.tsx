@@ -17,13 +17,14 @@ import {
 import { toast } from "sonner";
 import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
-import { Input, Label } from "@/components/ui/input";
+import { Input, Label, Select } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { ImageUpload } from "@/components/ui/image-upload";
-import { StatTile } from "@/components/domain/stat-tile";
+import { FeatureStatCard } from "@/components/domain/feature-stat-card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useConfirm } from "@/hooks/use-confirm";
 import { useAppStore } from "@/lib/store/app-store";
 import { formatCurrency } from "@/lib/utils";
@@ -181,30 +182,30 @@ export default function OwnerInventoryPage() {
       <PageTransition>
         <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile
+            <FeatureStatCard
               icon={Package}
-              chip="mint"
+              tone="coral"
               value={String(products.length)}
               label="SKUs"
               delay={0}
             />
-            <StatTile
+            <FeatureStatCard
               icon={Layers}
-              chip="sky"
+              tone="tangerine"
               value={String(totalUnits)}
               label="Total units"
               delay={0.05}
             />
-            <StatTile
+            <FeatureStatCard
               icon={Coins}
-              chip="amber"
+              tone="sunyellow"
               value={formatCurrency(totalValue)}
               label="Retail value"
               delay={0.1}
             />
-            <StatTile
+            <FeatureStatCard
               icon={AlertTriangle}
-              chip="coral"
+              tone="charcoal"
               value={String(lowStock.length)}
               label="Low stock alerts"
               delay={0.15}
@@ -249,10 +250,10 @@ export default function OwnerInventoryPage() {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <select
+            <Select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="h-11 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm"
+              className="sm:w-auto"
             >
               <option value="all">All Categories</option>
               {categories.map((c) => (
@@ -260,7 +261,7 @@ export default function OwnerInventoryPage() {
                   {c}
                 </option>
               ))}
-            </select>
+            </Select>
             <button
               onClick={() => setShowLowOnly(!showLowOnly)}
               className={`rounded-xl px-4 py-2.5 text-sm font-medium transition ${
@@ -406,8 +407,12 @@ export default function OwnerInventoryPage() {
           </div>
 
           {filtered.length === 0 && (
-            <Card className="py-12 text-center text-[var(--text-muted)]">
-              No products match your filters.
+            <Card className="py-4">
+              <EmptyState
+                icon={Package}
+                title="No products match your filters"
+                description="Try a different search or category, or add a new product."
+              />
             </Card>
           )}
         </div>

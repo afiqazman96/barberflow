@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
-import { StatTile } from "@/components/domain/stat-tile";
+import { FeatureStatCard } from "@/components/domain/feature-stat-card";
 import { SalesChart } from "@/components/domain/charts";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
@@ -94,23 +94,23 @@ export default function SuperAdminDashboardPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile
+            <FeatureStatCard
               icon={Building2}
-              chip="mint"
+              tone="coral"
               value={String(liveTenants.length)}
               label={`Tenants · ${activeTenants} active`}
               delay={0}
             />
-            <StatTile
+            <FeatureStatCard
               icon={DollarSign}
-              chip="amber"
+              tone="tangerine"
               value={formatCurrency(mrr)}
               label={`MRR · avg ${formatCurrency(avgMrr)}/tenant`}
               delay={0.05}
             />
-            <StatTile
+            <FeatureStatCard
               icon={FlaskConical}
-              chip="sky"
+              tone="sunyellow"
               value={String(trials)}
               label={
                 expiredTrials > 0
@@ -119,9 +119,9 @@ export default function SuperAdminDashboardPage() {
               }
               delay={0.1}
             />
-            <StatTile
+            <FeatureStatCard
               icon={HeadphonesIcon}
-              chip="coral"
+              tone="charcoal"
               value={String(openTickets)}
               label="Open tickets · needs attention"
               delay={0.15}

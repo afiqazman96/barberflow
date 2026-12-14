@@ -4,7 +4,7 @@ import { Clock, User } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/badge";
 import type { QueueTicket } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, queueSourceLabel } from "@/lib/utils";
 
 export function QueueCard({
   ticket,
@@ -52,7 +52,7 @@ export function QueueCard({
           </span>
         )}
         <span className="rounded-md bg-[var(--bg-muted)] px-1.5 py-0.5 uppercase tracking-wide">
-          {ticket.source}
+          {queueSourceLabel(ticket.source)}
         </span>
       </div>
     </Card>

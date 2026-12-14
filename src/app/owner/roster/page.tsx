@@ -23,7 +23,8 @@ import { Card } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { PillTabs } from "@/components/ui/pill-tabs";
-import { StatTile } from "@/components/domain/stat-tile";
+import { FeatureStatCard } from "@/components/domain/feature-stat-card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useNow } from "@/hooks/use-now";
 import {
   DAY_NAMES,
@@ -71,7 +72,6 @@ export default function OwnerRosterPage() {
   const confirm = useConfirm();
   const now = useNow();
   const branchId = useAppStore((s) => s.branchId);
-  const branches = useAppStore((s) => s.branches);
   const allStaff = useAppStore((s) => s.staff);
   const chairs = useAppStore((s) => s.chairs);
   const shifts = useAppStore((s) => s.shifts);
@@ -97,7 +97,6 @@ export default function OwnerRosterPage() {
     reason: LEAVE_REASONS[0],
   });
 
-  const branch = branches.find((b) => b.id === branchId);
   // An owner has no `homeBranchId` (always ""), so they're matched to the
   // branch instead via their chair-resolved `branchId` — and only once
   // they've opted in by taking a chair at all.
@@ -204,14 +203,7 @@ export default function OwnerRosterPage() {
   return (
     <>
       {confirm.node}
-      <Topbar
-        title="Roster & Attendance"
-        actions={
-          <span className="hidden text-xs text-[var(--text-faint)] sm:block">
-            {branch?.name}
-          </span>
-        }
-      />
+      <Topbar title="Roster & Attendance" />
       <PageTransition>
         <div className="mx-auto max-w-7xl space-y-5 p-4 md:p-6">
           <PillTabs
@@ -223,31 +215,30 @@ export default function OwnerRosterPage() {
           {tab === "today" && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <StatTile
+                <FeatureStatCard
                   icon={UserCheck}
-                  chip="mint"
-                  value={now ? String(onShift) : "–"}
-                  unit={`/ ${team.length}`}
+                  tone="coral"
+                  value={`${now ? String(onShift) : "–"} / ${team.length}`}
                   label="On shift"
                   delay={0}
                 />
-                <StatTile
+                <FeatureStatCard
                   icon={UserX}
-                  chip="coral"
+                  tone="tangerine"
                   value={now ? String(problems) : "–"}
                   label="Late or not in"
                   delay={0.05}
                 />
-                <StatTile
+                <FeatureStatCard
                   icon={CalendarOff}
-                  chip="sky"
+                  tone="sunyellow"
                   value={now ? String(away) : "–"}
                   label="Rest day or leave"
                   delay={0.1}
                 />
-                <StatTile
+                <FeatureStatCard
                   icon={Clock}
-                  chip="amber"
+                  tone="charcoal"
                   value={now ? String(unscheduled) : "–"}
                   label="Unscheduled today"
                   delay={0.15}
@@ -256,8 +247,12 @@ export default function OwnerRosterPage() {
 
               {!now && <Card className="h-40 animate-pulse" />}
               {now && team.length === 0 && (
-                <Card className="py-10 text-center text-sm text-[var(--text-muted)]">
-                  No barbers or cashiers at this branch yet.
+                <Card className="py-4">
+                  <EmptyState
+                    icon={UserCheck}
+                    title="No barbers or cashiers at this branch yet"
+                    description="Attendance will show up here once staff are added."
+                  />
                 </Card>
               )}
               <div className="space-y-3">
@@ -464,9 +459,11 @@ export default function OwnerRosterPage() {
               <Card className="p-4">
                 <p className="mb-3 font-display text-sm font-semibold">Leave calendar</p>
                 {branchLeaves.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-[var(--text-muted)]">
-                    No leave recorded.
-                  </p>
+                  <EmptyState
+                    icon={CalendarOff}
+                    title="No leave recorded"
+                    description="Approved leave will show up here."
+                  />
                 ) : (
                   <div className="divide-y divide-[var(--border)]">
                     {branchLeaves.map((l) => (
@@ -568,8 +565,12 @@ export default function OwnerRosterPage() {
                     })}
                     {log.length === 0 && (
                       <tr>
-                        <td colSpan={6} className="py-10 text-center text-[var(--text-muted)]">
-                          No shifts recorded.
+                        <td colSpan={6} className="py-4">
+                          <EmptyState
+                            icon={ClipboardList}
+                            title="No shifts recorded"
+                            description="Clock-ins and clock-outs will show up here."
+                          />
                         </td>
                       </tr>
                     )}

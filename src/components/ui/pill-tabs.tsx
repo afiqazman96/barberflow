@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export interface PillTab {
@@ -26,10 +27,29 @@ export function PillTabs({
   onChange: (value: string) => void;
   className?: string;
 }) {
+  // The edge fade is only a "there's more, scroll to see it" hint — applying
+  // it unconditionally fades/clips the first and last pill even when every
+  // tab already fits, which reads as a rendering glitch, not a hint.
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [overflowing, setOverflowing] = useState(false);
+
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const check = () => setOverflowing(el.scrollWidth > el.clientWidth + 1);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [tabs.length]);
+
   return (
     <div
+      ref={scrollerRef}
       className={cn(
         "flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        overflowing &&
+          "[mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%-24px),transparent)]",
         className,
       )}
     >
@@ -44,7 +64,7 @@ export function PillTabs({
             className={cn(
               "shrink-0 rounded-full px-4 py-2 text-sm font-medium transition",
               active
-                ? "bg-[var(--text)] text-[var(--bg)] shadow-[var(--shadow-soft)]"
+                ? "bg-[var(--gold)] text-white shadow-[var(--shadow-soft)]"
                 : "bg-[var(--bg-muted)] text-[var(--text-muted)] hover:text-[var(--text)]",
             )}
           >

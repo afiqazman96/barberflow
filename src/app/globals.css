@@ -1,73 +1,73 @@
 @import "tailwindcss";
 
+/* BarberFlow "Premium Barber" design system — Coral Red x Tangerine x
+   Champagne x Soft Cream. A future rollback request should read this
+   comment rather than re-derive the direction from scratch. */
 :root {
-  --bg: #fcfbf8;
-  --bg-elevated: #ffffff;
-  --bg-card: #ffffff;
-  --bg-muted: #f3efe8;
-  --bg-hover: #ebe6dc;
-  --border: #e8e2d6;
-  --border-subtle: #f0ebe3;
-  --text: #1c1917;
-  --text-muted: #78716c;
-  --text-faint: #a8a29e;
-  --gold: #c5a059;
-  --gold-soft: #b8954e;
-  --gold-dim: #9a7b3c;
-  --gold-glow: rgba(197, 160, 89, 0.14);
-  --success: #10b981;
-  --warning: #d97706;
-  --danger: #e57373;
-  --info: #5b9fd4;
+  --bg: #fff4e8;
+  --bg-elevated: #fffefc;
+  --bg-card: #fffefc;
+  --bg-muted: #f7e5d0;
+  --bg-hover: #f2dcc0;
+  --border: #f0dcc4;
+  --border-subtle: #f7eadc;
+  --text: #1f1f1f;
+  --text-muted: #6b6158;
+  --text-faint: #a69a8c;
+  --gold: #f04438;
+  --gold-soft: #f2705a;
+  --gold-dim: #c91f2c;
+  --gold-glow: rgba(240, 68, 56, 0.16);
+  --success: #6fa287;
+  --warning: #e0932b;
+  --danger: #e2574a;
+  --info: #8c8478;
   --radius: 16px;
-  --shadow: 0 10px 36px rgba(28, 25, 23, 0.08);
-  --shadow-soft: 0 2px 14px rgba(28, 25, 23, 0.06);
-  --on-gold: #1c1917;
+  --shadow: 0 10px 36px rgba(31, 31, 31, 0.1);
+  --shadow-soft: 0 2px 14px rgba(31, 31, 31, 0.07);
+  --on-gold: #ffffff;
 
   /* The reference palette's two named accents, for anything that isn't a
      stat-tile chip or a semantic badge (progress bars, highlight rails). */
-  --coral: #f2705a;
-  --coral-soft: #f6937f;
-  --lavender: #8b74c9;
-  --lavender-soft: #ae9bdd;
-  /* Electric lime — spent in exactly one place (the primary dashboard
-     shortcut) by design; it loses its "electric" quality the moment it's
-     everywhere. */
-  --lime: #d7ff4d;
-  --lime-text: #1b2b05;
+  --coral: #f04438;
+  --coral-soft: #f2705a;
+  --tangerine: #ff8a00;
+  --sun-yellow: #ffbb00;
+  --champagne: #f7e5d0;
 
   /* Pastel icon-chip pairs for stat tiles — one hue per metric family, kept
      soft (15% tint) so a row of them reads as one set, not four accents. */
   --chip-mint-bg: #e3f3ea;
   --chip-mint-fg: #2f9e6c;
-  --chip-amber-bg: #faf0dd;
-  --chip-amber-fg: #c9862c;
-  --chip-sky-bg: #e6f0fa;
-  --chip-sky-fg: #3d7fbf;
-  --chip-coral-bg: #fbe9e6;
-  --chip-coral-fg: #d1654a;
+  --chip-amber-bg: #fdeeda;
+  --chip-amber-fg: #e0932b;
+  --chip-sky-bg: #fff1e0;
+  --chip-sky-fg: #ff8a00;
+  --chip-coral-bg: #fde7e3;
+  --chip-coral-fg: #f04438;
 
   /* Dark "hero" surface for the one card per screen that leads with a single
-     headline number (today's takings, etc). Never used for ordinary cards. */
-  --hero-bg: #17140f;
-  --hero-bg-elevated: #221d15;
-  --hero-text: #f7f3ea;
-  --hero-text-muted: rgba(247, 243, 234, 0.55);
-  --hero-bar: rgba(247, 243, 234, 0.12);
+     headline number (today's takings, etc), and now the floating nav dock.
+     Never used for ordinary cards. */
+  --hero-bg: #1f1f1f;
+  --hero-bg-elevated: #303030;
+  --hero-text: #fff4e8;
+  --hero-text-muted: rgba(255, 244, 232, 0.6);
+  --hero-bar: rgba(255, 244, 232, 0.28);
   --hero-bar-active: var(--gold);
 
-  /* The sidebar is the one surface that stays dark regardless of theme — a
-     frosted-glass charcoal-and-gold shell around a light, cream canvas.
+  /* The floating nav dock is the one surface that stays dark regardless of
+     theme — a frosted-glass charcoal shell around a light, cream canvas.
      Tinted and translucent rather than flat so `backdrop-filter: blur()`
      actually reads as glass instead of a no-op on an opaque fill. */
-  --sidebar-bg: rgba(23, 20, 15, 0.82);
-  --sidebar-bg-elevated: rgba(34, 29, 21, 0.78);
-  --sidebar-text: #f7f3ea;
-  --sidebar-text-muted: rgba(247, 243, 234, 0.58);
-  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-bg: rgba(31, 31, 31, 0.85);
+  --sidebar-bg-elevated: rgba(48, 48, 48, 0.82);
+  --sidebar-text: #fff4e8;
+  --sidebar-text-muted: rgba(255, 244, 232, 0.6);
+  --sidebar-border: rgba(255, 255, 255, 0.12);
   --sidebar-hover-bg: rgba(255, 255, 255, 0.08);
-  --sidebar-active-bg: #ffffff;
-  --sidebar-active-text: #221d15;
+  --sidebar-active-bg: var(--gold);
+  --sidebar-active-text: #ffffff;
 
   --radius-pill: 999px;
 }
@@ -124,16 +124,17 @@ h3,
      touching children broke the mobile nav's own `fixed` overlay. */
   isolation: isolate;
   background:
-    radial-gradient(ellipse 70% 45% at 8% -10%, rgba(139, 116, 201, 0.14), transparent),
-    radial-gradient(ellipse 60% 45% at 100% 0%, rgba(242, 112, 90, 0.08), transparent),
-    radial-gradient(ellipse 55% 50% at 85% 60%, rgba(174, 155, 221, 0.1), transparent),
-    radial-gradient(ellipse 60% 40% at 0% 100%, rgba(246, 147, 127, 0.07), transparent),
-    linear-gradient(170deg, #fdf8f3 0%, #fbf3f6 45%, #f7f1fb 100%);
+    radial-gradient(ellipse 65% 40% at 6% -12%, rgba(255, 138, 0, 0.22), transparent),
+    radial-gradient(ellipse 55% 40% at 102% -4%, rgba(240, 68, 56, 0.2), transparent),
+    radial-gradient(ellipse 50% 45% at 88% 55%, rgba(255, 187, 0, 0.16), transparent),
+    radial-gradient(ellipse 55% 38% at -4% 96%, rgba(242, 112, 90, 0.16), transparent),
+    radial-gradient(ellipse 40% 30% at 45% 30%, rgba(255, 187, 0, 0.08), transparent),
+    linear-gradient(170deg, #fffefc 0%, #fff8ef 45%, #fff2e3 100%);
 }
 
 /* A faint, slow-drifting wave band behind the page content — the "flowing"
-   texture the cream/lavender canvas reads flat without. Content sits in its
-   own stacking context above it; cards are opaque so it only shows at the
+   texture the cream canvas reads flat without. Content sits in its own
+   stacking context above it; cards are opaque so it only shows at the
    seams. */
 .app-bg::before {
   content: "";
@@ -141,11 +142,11 @@ h3,
   inset: 0;
   pointer-events: none;
   z-index: -1;
-  opacity: 0.5;
+  opacity: 0.75;
   background-image:
-    radial-gradient(ellipse 140% 18% at 20% 0%, rgba(139, 116, 201, 0.1), transparent 70%),
-    radial-gradient(ellipse 120% 16% at 75% 12%, rgba(242, 112, 90, 0.08), transparent 70%),
-    radial-gradient(ellipse 130% 20% at 50% 100%, rgba(174, 155, 221, 0.09), transparent 70%);
+    radial-gradient(ellipse 140% 20% at 20% 0%, rgba(255, 138, 0, 0.16), transparent 70%),
+    radial-gradient(ellipse 120% 18% at 75% 10%, rgba(240, 68, 56, 0.15), transparent 70%),
+    radial-gradient(ellipse 130% 22% at 50% 100%, rgba(255, 187, 0, 0.14), transparent 70%);
   mask-image: linear-gradient(180deg, black, black 60%, transparent 100%);
 }
 
@@ -182,11 +183,11 @@ h3,
 }
 
 .gold-gradient {
-  background: linear-gradient(135deg, #8b5fa8, var(--gold) 50%, var(--gold-dim));
+  background: linear-gradient(135deg, var(--tangerine), var(--gold) 50%, var(--gold-dim));
 }
 
 .gold-text {
-  background: linear-gradient(135deg, #8b5fa8, var(--gold));
+  background: linear-gradient(135deg, var(--tangerine), var(--gold));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -202,6 +203,39 @@ h3,
 ::-webkit-scrollbar-thumb {
   background: var(--border);
   border-radius: 99px;
+}
+
+/* Native form controls otherwise keep the OS's own chrome (grey select
+   arrows, a default calendar-picker icon) no matter what border/background
+   utility classes are applied — this is the one place that chrome gets
+   replaced, app-wide, instead of per-instance. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9a227' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+  padding-right: 2.25rem !important;
+}
+select:focus-visible {
+  border-color: var(--gold-dim);
+  box-shadow: 0 0 0 2px rgba(240, 68, 56, 0.2);
+  outline: none;
+}
+
+input[type="date"],
+input[type="time"] {
+  appearance: none;
+}
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(60%) sepia(80%) saturate(900%) hue-rotate(325deg) brightness(95%);
+  cursor: pointer;
+  opacity: 0.85;
+}
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="time"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
 }
 
 .safe-bottom {
@@ -229,10 +263,62 @@ h3,
 }
 
 @keyframes pulse-gold {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(91, 59, 120, 0.35); }
-  50% { box-shadow: 0 0 0 8px rgba(91, 59, 120, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(240, 68, 56, 0.35); }
+  50% { box-shadow: 0 0 0 8px rgba(240, 68, 56, 0); }
 }
 
 .pulse-gold {
   animation: pulse-gold 2s ease-in-out infinite;
+}
+
+/* A faint, screen-blended grain over the whole page canvas — the one thing
+   a flat vector gradient can't give on its own, a matte, tactile finish
+   instead of a glassy-smooth one. Generated (feTurbulence), not an asset. */
+.app-bg-grain {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.035;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Slow vertical "breathing" drift for the wave bands — three different
+   periods/phases so the layers don't move in lockstep, the detail that
+   reads as "alive" instead of merely decorated. Each path's own fill
+   already bleeds past the viewBox's bottom edge so this never opens a gap. */
+@keyframes wave-breathe-a {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes wave-breathe-b {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+@keyframes wave-breathe-c {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.wave-layer-a { animation: wave-breathe-a 10s ease-in-out infinite; }
+.wave-layer-b { animation: wave-breathe-b 13s ease-in-out infinite; }
+.wave-layer-c { animation: wave-breathe-c 8.5s ease-in-out infinite; }
+
+/* The ambient top-corner glows get the same slow pulse as the KPI cards'
+   own glow — ties the whole canvas to one "lit from within" language. */
+@keyframes orb-breathe {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+.orb-breathe {
+  animation: orb-breathe 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave-layer-a,
+  .wave-layer-b,
+  .wave-layer-c,
+  .orb-breathe {
+    animation: none;
+  }
 }

@@ -15,6 +15,7 @@ import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/ca
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Input, Label } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { EmptyState } from "@/components/ui/empty-state";
 import { requestMembershipInterest } from "@/lib/catalog/actions";
 import { useAppStore } from "@/lib/store/app-store";
 import type { Customer, MembershipPlan } from "@/lib/types";
@@ -241,9 +242,12 @@ export default function ProfilePage() {
             Recent Visits
           </h2>
         </div>
-        <Card className="p-4 text-sm text-[var(--text-muted)]">
-          Your visit history will show here once you can sign in with your
-          phone number. Until then, ask at the front desk for past receipts.
+        <Card className="p-4">
+          <EmptyState
+            icon={History}
+            title="No visit history yet"
+            description="Sign in with your phone number to see your visits — until then, ask at the front desk for past receipts."
+          />
         </Card>
       </section>
 
@@ -283,7 +287,7 @@ export default function ProfilePage() {
               className="w-full"
               size="lg"
               onClick={handleConfirmUpgrade}
-              disabled={activating}
+              loading={activating}
             >
               {activating ? "Sending…" : "I'm Interested"}
             </Button>

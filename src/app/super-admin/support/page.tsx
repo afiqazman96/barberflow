@@ -196,7 +196,7 @@ export default function SuperAdminSupportPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs text-[var(--text-faint)]">
-                        {ticket.id.toUpperCase()}
+                        #{ticket.id.slice(-6).toUpperCase()}
                       </span>
                       <StatusBadge status={ticket.priority} />
                       <StatusBadge status={ticket.status} />

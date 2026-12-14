@@ -43,7 +43,7 @@ export function HeroStatCard({
         className,
       )}
     >
-      <div className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-[var(--lavender)]/20 blur-2xl" />
+      <div className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-[var(--tangerine)]/20 blur-2xl" />
       <div className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-[var(--coral)]/15 blur-2xl" />
       <div className="relative flex items-start justify-between gap-3">
         <p className="text-xs font-medium uppercase tracking-wider text-[var(--hero-text-muted)]">

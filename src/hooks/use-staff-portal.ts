@@ -27,31 +27,36 @@ export function useStaffPortal() {
 
   // Until the shop snapshot lands, "me" is who the session says — never
   // somebody else from the list.
-  const staff: StaffMember = useMemo(
-    () =>
-      staffList.find((s) => s.id === staffId) ?? {
-        id: staffId,
-        branchId: session.branchId ?? "",
-        homeBranchId: session.branchId ?? "",
-        name: session.name,
-        role: "barber",
-        phone: "",
-        email: "",
-        password: "",
-        active: true,
-        status: "off-duty",
-        chairId: null,
-        specialty: "",
-        todaySales: 0,
-        todayCommission: 0,
-        todayCustomers: 0,
-        monthlySales: 0,
-        monthlyCommission: 0,
-        monthlyTarget: 0,
-        rating: 0,
-      },
-    [staffId, staffList, session.branchId, session.name],
-  );
+  const staff: StaffMember = useMemo(() => {
+    const found = staffList.find((s) => s.id === staffId);
+    if (found) {
+      // The team snapshot withholds contacts from non-owners for everyone
+      // else's privacy, but that also blanks a barber's own email — they
+      // signed in with it, so the session already has it.
+      return found.email ? found : { ...found, email: session.email };
+    }
+    return {
+      id: staffId,
+      branchId: session.branchId ?? "",
+      homeBranchId: session.branchId ?? "",
+      name: session.name,
+      role: "barber",
+      phone: "",
+      email: session.email,
+      password: "",
+      active: true,
+      status: "off-duty",
+      chairId: null,
+      specialty: "",
+      todaySales: 0,
+      todayCommission: 0,
+      todayCustomers: 0,
+      monthlySales: 0,
+      monthlyCommission: 0,
+      monthlyTarget: 0,
+      rating: 0,
+    };
+  }, [staffId, staffList, session.branchId, session.name, session.email]);
 
   const status: StaffStatus = staffStatuses[staffId] ?? staff?.status ?? "off-duty";
 

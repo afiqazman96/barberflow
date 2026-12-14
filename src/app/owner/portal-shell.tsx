@@ -1,29 +1,33 @@
 "use client";
 
 import {
-  LayoutDashboard,
+  Home,
   ListOrdered,
   CalendarDays,
+  CalendarPlus,
   ShoppingCart,
-  UserCircle,
+  UserCog,
+  UserPlus,
   Users,
   Percent,
   Package,
   BarChart3,
   CreditCard,
   Settings,
-  Menu,
   Building2,
   CalendarClock,
   HeadphonesIcon,
 } from "lucide-react";
-import { AppShell, Sidebar, UserChip } from "@/components/layout/app-shell";
-import { BottomNav } from "@/components/layout/bottom-nav";
+import { AppShell, BrandMark, UserChip } from "@/components/layout/app-shell";
+import { Select } from "@/components/ui/input";
+import { FloatingNav } from "@/components/layout/floating-nav";
 import { QueueSync } from "@/components/domain/queue-sync";
 import { NotificationBell } from "@/components/domain/notification-bell";
+import { HeaderSearch } from "@/components/domain/header-search";
 import { useSession } from "@/components/auth/session-provider";
 import { useAppStore } from "@/lib/store/app-store";
 import { usePlatformStore } from "@/lib/store/platform-store";
+import { cn } from "@/lib/utils";
 import type { FeatureKey } from "@/lib/types";
 
 // The signed-in owner's own tenant — `<SessionProvider>` loads it
@@ -46,15 +50,15 @@ function useGatedNavItems(items: typeof navItems) {
 }
 
 const navItems = [
-  { href: "/owner/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/owner/dashboard", label: "Dashboard", icon: Home },
   { href: "/owner/queue", label: "Queue", icon: ListOrdered },
-  { href: "/owner/appointment", label: "Appointment", icon: CalendarDays },
+  { href: "/owner/appointment", label: "Booking", icon: CalendarDays },
   // Sell, Sales & Receipts and Cash Drawer are one POS workflow — grouped
   // under this single entry as tabs (see PosSubnav) instead of three
   // separate sidebar items.
-  { href: "/owner/pos", label: "Point of Sale", icon: ShoppingCart },
-  { href: "/owner/customer", label: "Customer", icon: UserCircle },
-  { href: "/owner/staff", label: "Staff", icon: Users },
+  { href: "/owner/pos", label: "POS Sale", icon: ShoppingCart },
+  { href: "/owner/customer", label: "Customers", icon: Users },
+  { href: "/owner/staff", label: "Staff", icon: UserCog },
   { href: "/owner/roster", label: "Roster", icon: CalendarClock },
   { href: "/owner/commission", label: "Commission", icon: Percent },
   { href: "/owner/inventory", label: "Inventory", icon: Package },
@@ -64,51 +68,77 @@ const navItems = [
   { href: "/owner/settings", label: "Settings", icon: Settings },
 ];
 
-const bottomNavItems = [
-  { href: "/owner/dashboard", label: "Home", icon: LayoutDashboard },
-  { href: "/owner/queue", label: "Queue", icon: ListOrdered },
-  { href: "/owner/appointment", label: "Appt", icon: CalendarDays },
-  { href: "/owner/pos", label: "POS", icon: ShoppingCart },
-  { label: "Menu", icon: Menu, action: "menu" as const },
+// The dock's six primary destinations, either side of the centre button —
+// Dashboard/Booking/Pelanggan to the left, Inventori/Laporan/Tetapan to the
+// right. Queue, POS, and the rest live behind the centre button's radial
+// fan ("Lagi" in there opens the rest), same as the reference layout.
+const PRIMARY_NAV_HREFS = [
+  "/owner/dashboard",
+  "/owner/appointment",
+  "/owner/customer",
+  "/owner/inventory",
+  "/owner/reports",
+  "/owner/settings",
 ];
+
+// The radial fan's quick actions — shortcuts that do something (open a
+// create modal, or jump straight to a frequent workflow) rather than plain
+// module navigation (that's what the dock itself and "Lagi" are for).
+const quickActions = [
+  { href: "/owner/appointment?new=1", label: "New Booking", icon: CalendarPlus },
+  { href: "/owner/queue?register=1", label: "Walk-in", icon: UserPlus },
+  { href: "/owner/pos", label: "POS Sale", icon: ShoppingCart },
+  { href: "/owner/queue", label: "Queue", icon: ListOrdered },
+];
+
+const BRANCH_STATUS_STYLE: Record<string, { label: string; fill: string }> = {
+  open: { label: "Open", fill: "bg-[var(--gold)] text-white" },
+  busy: { label: "Busy", fill: "bg-[var(--warning)] text-white" },
+  closed: { label: "Closed", fill: "bg-[var(--text-faint)] text-white" },
+};
 
 /**
  * An owner can have several branches; every screen underneath (Dashboard,
- * Queue, POS, Reports, Staff) is scoped to whichever one is active here.
- * With only one branch this collapses to a disabled label instead of an
- * empty dropdown.
+ * Queue, POS, Reports, Staff) is scoped to whichever one is active here. Now
+ * a header pill (the sidebar it used to live in is gone) with the branch's
+ * live open/busy/closed status — the same `Branch.status` field the
+ * customer-facing shop page and TV display already read.
  */
 function BranchSwitcher() {
   const branches = useAppStore((s) => s.branches);
   const branchId = useAppStore((s) => s.branchId);
   const setBranchId = useAppStore((s) => s.setBranchId);
-
-  if (branches.length <= 1) {
-    return (
-      <div className="mx-3 mb-2 flex items-center gap-2 rounded-xl bg-[var(--sidebar-hover-bg)] px-3 py-2 text-xs text-[var(--sidebar-text-muted)]">
-        <Building2 className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate">{branches[0]?.name ?? "Branch"}</span>
-      </div>
-    );
-  }
+  const branch = branches.find((b) => b.id === branchId);
+  const style = BRANCH_STATUS_STYLE[branch?.status ?? "open"] ?? BRANCH_STATUS_STYLE.open;
 
   return (
-    <div className="mx-3 mb-2">
-      <label className="mb-1 flex items-center gap-1.5 px-0.5 text-[10px] font-medium uppercase tracking-wide text-[var(--sidebar-text-muted)]">
-        <Building2 className="h-3 w-3" />
-        Viewing branch
-      </label>
-      <select
-        value={branchId}
-        onChange={(e) => setBranchId(e.target.value)}
-        className="w-full truncate rounded-xl border border-[var(--sidebar-border)] bg-[var(--sidebar-hover-bg)] px-3 py-2 text-sm font-medium text-[var(--sidebar-text)]"
-      >
-        {branches.map((b) => (
-          <option key={b.id} value={b.id} className="text-[var(--text)]">
-            {b.name}
-          </option>
-        ))}
-      </select>
+    <div className="hidden min-w-0 shrink-0 items-center gap-2 sm:flex">
+      {branches.length > 1 ? (
+        <div className="flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] py-1.5 pl-3 pr-2 text-sm font-medium text-[var(--text)] shadow-[var(--shadow-soft)]">
+          <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--text-faint)]" />
+          <Select
+            value={branchId}
+            onChange={(e) => setBranchId(e.target.value)}
+            className="h-auto w-auto max-w-[9rem] gap-1 truncate border-0 bg-transparent p-0 text-sm font-medium text-[var(--text)] focus:ring-0"
+            aria-label="Switch branch"
+          >
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+      ) : (
+        <div className="flex items-center gap-1.5 truncate rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-sm font-medium text-[var(--text)] shadow-[var(--shadow-soft)]">
+          <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--text-faint)]" />
+          <span className="truncate">{branch?.name ?? "Branch"}</span>
+        </div>
+      )}
+      <span className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold", style.fill)}>
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white" />
+        {style.label}
+      </span>
     </div>
   );
 }
@@ -124,19 +154,18 @@ export function PortalShell({
 
   return (
     <AppShell
-      sidebar={
-        <Sidebar
-          title={business.name}
-          subtitle="Owner"
-          logoUrl={business.logoUrl}
-          items={gatedNavItems}
-          beforeNav={<BranchSwitcher />}
-        />
+      sidebar={null}
+      bottomNav={
+        <FloatingNav items={gatedNavItems} primary={PRIMARY_NAV_HREFS} quickActions={quickActions} />
       }
-      bottomNav={<BottomNav items={bottomNavItems} />}
       headerExtra={{
+        brand: (
+          <BrandMark title={business.name} subtitle="Barber Shop Management" logoUrl={business.logoUrl} />
+        ),
+        search: <HeaderSearch />,
+        branch: <BranchSwitcher />,
         bell: <NotificationBell variant="icon" />,
-        userChip: <UserChip name={session.name} role="Owner" />,
+        userChip: <UserChip name={session.name} role="Owner" settingsHref="/owner/settings" />,
       }}
     >
       <QueueSync scope="staff" bookings />

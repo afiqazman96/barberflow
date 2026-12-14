@@ -4,8 +4,8 @@
   "description": "Premium barber & salon management SaaS",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0c0b09",
-  "theme_color": "#0c0b09",
+  "background_color": "#fff4e8",
+  "theme_color": "#f04438",
   "orientation": "any",
   "categories": ["business", "productivity"],
   "icons": [

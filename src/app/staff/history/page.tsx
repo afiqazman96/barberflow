@@ -5,9 +5,10 @@ import { motion } from "framer-motion";
 import { History, Receipt, Scissors } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/badge";
-import { StatTile } from "@/components/domain/stat-tile";
+import { FeatureStatCard } from "@/components/domain/feature-stat-card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useStaffPortal } from "@/hooks/use-staff-portal";
-import { formatCurrency, formatDateTime } from "@/lib/utils";
+import { formatCurrency, formatDateTime, queueSourceLabel } from "@/lib/utils";
 
 type HistoryEntry =
   | { kind: "sale"; id: string; at: string; node: React.ReactNode }
@@ -83,7 +84,7 @@ export default function StaffHistoryPage() {
                 {ticket.serviceNames.join(" · ")}
               </p>
               <p className="mt-1 text-[10px] text-[var(--text-faint)]">
-                Queue {ticket.number} · {ticket.source}
+                Queue {ticket.number} · {queueSourceLabel(ticket.source)}
               </p>
             </div>
           </div>
@@ -114,15 +115,15 @@ export default function StaffHistoryPage() {
       </motion.header>
 
       <div className="grid grid-cols-2 gap-3">
-        <StatTile
+        <FeatureStatCard
           icon={Scissors}
-          chip="mint"
+          tone="coral"
           value={String(historyTickets.filter((t) => t.status === "completed").length)}
           label="Completed services"
         />
-        <StatTile
+        <FeatureStatCard
           icon={Receipt}
-          chip="amber"
+          tone="tangerine"
           value={String(staffSales.length)}
           label="Sales recorded"
         />
@@ -136,9 +137,11 @@ export default function StaffHistoryPage() {
           </CardTitle>
         </CardHeader>
         {timeline.length === 0 ? (
-          <p className="py-8 text-center text-sm text-[var(--text-muted)]">
-            No history yet — your completed work will show here
-          </p>
+          <EmptyState
+            icon={History}
+            title="No history yet"
+            description="Your completed services and sales will show up here."
+          />
         ) : (
           <div className="relative space-y-0">
             <div className="absolute bottom-2 left-[11px] top-2 w-px bg-[var(--border)]" />

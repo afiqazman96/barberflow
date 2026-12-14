@@ -3,6 +3,7 @@
 import { CalendarClock, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useNow } from "@/hooks/use-now";
 import { useAppStore } from "@/lib/store/app-store";
 import {
@@ -151,7 +152,11 @@ export function RecentShifts({ staffId, limit = 6 }: { staffId: string; limit?: 
         </CardTitle>
       </CardHeader>
       {rows.length === 0 ? (
-        <p className="py-4 text-center text-sm text-[var(--text-muted)]">No shifts yet.</p>
+        <EmptyState
+          icon={Clock}
+          title="No shifts yet"
+          description="Finished shifts will show up here."
+        />
       ) : (
         <div className="divide-y divide-[var(--border)]">
           {rows.map((r) => (

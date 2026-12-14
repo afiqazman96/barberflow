@@ -15,11 +15,30 @@ import type { FeatureKey, Package, SupportTicket, Tenant } from "@/lib/types";
 import {
   BILLING_TO_PRISMA,
   FEATURE_TO_PRISMA,
+  pickOwnerStaff,
   PRIORITY_TO_PRISMA,
   tenantDto,
   TICKET_STATUS_TO_PRISMA,
 } from "./dto";
 import { tenantByIdDto } from "./queries";
+
+/**
+ * The tenant's one authoritative owner — a tenant can have more than one
+ * OWNER-role staff row (a promoted co-owner, a leftover test account), so a
+ * bare `findFirst` would pick whichever Postgres happens to return first.
+ */
+async function authoritativeOwner(tenantId: string) {
+  const tenant = await prisma.tenant.findUnique({
+    where: { id: tenantId },
+    select: { ownerEmail: true },
+  });
+  if (!tenant) return null;
+  const owners = await prisma.staff.findMany({
+    where: { tenantId, role: "OWNER" },
+    select: { id: true, email: true, authUserId: true, createdAt: true },
+  });
+  return pickOwnerStaff(owners, tenant.ownerEmail);
+}
 
 /**
  * Super Admin's writes. `createTenant` is the one exception to "platform
@@ -228,16 +247,16 @@ export async function updateTenant(
   }
 
   try {
+    // Resolved against the tenant's pre-update owner email, so the right
+    // owner is picked even when more than one OWNER-role staff row exists.
+    const owner = email ? await authoritativeOwner(tenantId) : null;
+
     const updated = await prisma.tenant.updateMany({ where: { id: tenantId }, data });
     if (updated.count === 0) return { ok: false, error: "Tenant not found" };
 
     // The owner signs in with this address, so the login and the record
     // shown here never drift apart.
     if (email) {
-      const owner = await prisma.staff.findFirst({
-        where: { tenantId, role: "OWNER" },
-        select: { id: true, authUserId: true },
-      });
       if (owner?.authUserId) {
         const admin = createAdminClient();
         const { error } = await admin.auth.admin.updateUserById(owner.authUserId, { email });
@@ -259,10 +278,7 @@ export async function resetOwnerPassword(
 ): Promise<ActionResult<{ tenant: Tenant; tempPassword: string }>> {
   await requirePlatformSession();
 
-  const owner = await prisma.staff.findFirst({
-    where: { tenantId, role: "OWNER" },
-    select: { id: true, authUserId: true },
-  });
+  const owner = await authoritativeOwner(tenantId);
   if (!owner?.authUserId) return { ok: false, error: "Owner account not found" };
 
   const tempPassword = generateTempPassword();

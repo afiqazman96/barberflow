@@ -11,10 +11,9 @@ import {
   Receipt,
   ToggleLeft,
   HeadphonesIcon,
-  Menu,
 } from "lucide-react";
-import { AppShell, Sidebar, UserChip } from "@/components/layout/app-shell";
-import { BottomNav } from "@/components/layout/bottom-nav";
+import { AppShell, BrandMark, UserChip } from "@/components/layout/app-shell";
+import { FloatingNav } from "@/components/layout/floating-nav";
 import { useSession } from "@/components/auth/session-provider";
 import { usePlatformStore } from "@/lib/store/platform-store";
 
@@ -50,12 +49,15 @@ const navItems = [
   { href: "/super-admin/support", label: "Support", icon: HeadphonesIcon },
 ];
 
-const bottomNavItems = [
-  { href: "/super-admin/dashboard", label: "Home", icon: LayoutDashboard },
-  { href: "/super-admin/tenant", label: "Tenants", icon: Building2 },
-  { href: "/super-admin/subscription", label: "Plans", icon: CreditCard },
-  { href: "/super-admin/support", label: "Support", icon: HeadphonesIcon },
-  { label: "Menu", icon: Menu, action: "menu" as const },
+// Features doesn't fit the six-slot dock — it's reachable via the centre
+// button's "Lagi" overflow instead (built from whatever isn't in this list).
+const PRIMARY_NAV_HREFS = [
+  "/super-admin/dashboard",
+  "/super-admin/tenant",
+  "/super-admin/subscription",
+  "/super-admin/invoices",
+  "/super-admin/packages",
+  "/super-admin/support",
 ];
 
 export function PortalShell({
@@ -71,16 +73,10 @@ export function PortalShell({
 
   return (
     <AppShell
-      sidebar={
-        <Sidebar
-          title="BarberFlow"
-          subtitle="Platform"
-          items={navItems}
-          footerLabel="Sign out"
-        />
-      }
-      bottomNav={<BottomNav items={bottomNavItems} />}
+      sidebar={null}
+      bottomNav={<FloatingNav items={navItems} primary={PRIMARY_NAV_HREFS} />}
       headerExtra={{
+        brand: <BrandMark title="BarberFlow" subtitle="Platform" />,
         bell: <OpenTicketsBell />,
         userChip: <UserChip name={session.name} role="Platform Admin" />,
       }}

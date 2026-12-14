@@ -13,6 +13,7 @@ import { PillTabs } from "@/components/ui/pill-tabs";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TenantCredentials } from "@/components/domain/tenant-credentials";
+import { EmptyState } from "@/components/ui/empty-state";
 import { downloadInvoicePdf } from "@/lib/billing/invoice-pdf";
 import { usePlatformStore } from "@/lib/store/platform-store";
 import { sendTenantWelcomeEmail } from "@/lib/email/tenant-client";
@@ -598,11 +599,12 @@ export default function SuperAdminTenantPage() {
                   ))}
                   {filtered.length === 0 && (
                     <tr>
-                      <td
-                        colSpan={7}
-                        className="py-12 text-center text-[var(--text-muted)]"
-                      >
-                        No tenants match your filters.
+                      <td colSpan={7} className="py-4">
+                        <EmptyState
+                          icon={Building2}
+                          title="No tenants match your filters"
+                          description="Try a different search, plan or status filter."
+                        />
                       </td>
                     </tr>
                   )}
@@ -913,7 +915,11 @@ export default function SuperAdminTenantPage() {
                     </div>
                   ))}
                 {invoices.filter((i) => i.tenantId === selected.id).length === 0 && (
-                  <p className="text-sm text-[var(--text-muted)]">No invoices yet.</p>
+                  <EmptyState
+                    icon={Receipt}
+                    title="No invoices yet"
+                    description="Invoices will show up here once this tenant is billed."
+                  />
                 )}
               </div>
             </div>

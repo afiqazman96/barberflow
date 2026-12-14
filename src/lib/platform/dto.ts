@@ -114,6 +114,24 @@ type OwnerStaffRow = {
   createdAt: Date;
 };
 
+/**
+ * A tenant can end up with more than one OWNER-role staff row (a promoted
+ * co-owner, a leftover test account), so picking one needs a tiebreaker —
+ * `Tenant.ownerEmail` is the field everything else (billing, support,
+ * welcome emails) treats as the authoritative owner, so match that first,
+ * falling back to the oldest row rather than an arbitrary one.
+ */
+export function pickOwnerStaff<T extends { email: string; createdAt: Date }>(
+  staff: T[],
+  tenantOwnerEmail: string,
+): T | null {
+  if (staff.length === 0) return null;
+  const key = tenantOwnerEmail.toLowerCase();
+  const matched = staff.find((s) => s.email.toLowerCase() === key);
+  if (matched) return matched;
+  return [...staff].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())[0];
+}
+
 function ownerAccountFor(owner: OwnerStaffRow | null): OwnerAccount | undefined {
   if (!owner) return undefined;
   return {

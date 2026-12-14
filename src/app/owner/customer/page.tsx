@@ -1,7 +1,7 @@
 "use client";
 
 import { useConfirm } from "@/hooks/use-confirm";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -30,7 +30,8 @@ import { StatusBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PillTabs } from "@/components/ui/pill-tabs";
-import { StatTile } from "@/components/domain/stat-tile";
+import { FeatureStatCard } from "@/components/domain/feature-stat-card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useAppStore } from "@/lib/store/app-store";
 import type { Customer } from "@/lib/types";
 import { formatCurrency, formatDate, initials, todayIso } from "@/lib/utils";
@@ -60,13 +61,21 @@ export default function OwnerCustomerPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<"table" | "cards">("table");
   const [addOpen, setAddOpen] = useState(false);
-  // A second tap while the first save is in flight must not save twice.
-  const saving = useRef(false);
+  // A second tap while the first save is in flight must not save twice —
+  // also drives the submit button's loading state, since a real backend
+  // round-trip is no longer instant like the old mock store was.
+  const [saving, setSaving] = useState(false);
   const [newCustomer, setNewCustomer] = useState(emptyNewCustomer);
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState(emptyNewCustomer);
   const [mergeOpen, setMergeOpen] = useState(false);
   const [mergeSearch, setMergeSearch] = useState("");
+
+  // The header search's `?q=` seeds this page's own name/phone filter.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setSearch(q);
+  }, []);
 
   const selected = selectedId
     ? (CUSTOMERS.find((c) => c.id === selectedId) ?? null)
@@ -211,12 +220,12 @@ export default function OwnerCustomerPage() {
 
   async function handleAddCustomer(e: React.FormEvent) {
     e.preventDefault();
-    if (saving.current) return;
+    if (saving) return;
     if (!newCustomer.name.trim() || !newCustomer.phone.trim()) {
       toast.error("Name and phone are required");
       return;
     }
-    saving.current = true;
+    setSaving(true);
     const result = await addCustomer({
       name: newCustomer.name.trim(),
       phone: newCustomer.phone.trim(),
@@ -225,7 +234,7 @@ export default function OwnerCustomerPage() {
       lastVisit: "",
       notes: newCustomer.notes.trim() || undefined,
     });
-    saving.current = false;
+    setSaving(false);
     if (!result.ok) {
       // The form stays open so the details can be corrected.
       toast.error("Couldn't add the customer", { description: result.error });
@@ -249,12 +258,12 @@ export default function OwnerCustomerPage() {
 
   async function handleSaveEdit(e: React.FormEvent) {
     e.preventDefault();
-    if (!selected || saving.current) return;
+    if (!selected || saving) return;
     if (!editForm.name.trim() || !editForm.phone.trim()) {
       toast.error("Name and phone are required");
       return;
     }
-    saving.current = true;
+    setSaving(true);
     const result = await updateCustomer(selected.id, {
       name: editForm.name.trim(),
       phone: editForm.phone.trim(),
@@ -262,7 +271,7 @@ export default function OwnerCustomerPage() {
       membership: editForm.membership,
       notes: editForm.notes.trim() || undefined,
     });
-    saving.current = false;
+    setSaving(false);
     if (!result.ok) {
       toast.error("Couldn't save the customer", { description: result.error });
       return;
@@ -292,30 +301,30 @@ export default function OwnerCustomerPage() {
       <PageTransition>
         <div className="mx-auto max-w-7xl space-y-5 p-4 md:p-6">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile
+            <FeatureStatCard
               icon={Users}
-              chip="mint"
+              tone="coral"
               value={String(stats.total)}
               label="Total customers"
               delay={0}
             />
-            <StatTile
+            <FeatureStatCard
               icon={Star}
-              chip="amber"
+              tone="tangerine"
               value={String(stats.members)}
               label="Members"
               delay={0.05}
             />
-            <StatTile
+            <FeatureStatCard
               icon={Crown}
-              chip="sky"
+              tone="sunyellow"
               value={String(stats.platinum)}
               label="Platinum"
               delay={0.1}
             />
-            <StatTile
+            <FeatureStatCard
               icon={DollarSign}
-              chip="coral"
+              tone="charcoal"
               value={formatCurrency(stats.avgSpend)}
               label="Avg lifetime value"
               delay={0.15}
@@ -332,26 +341,26 @@ export default function OwnerCustomerPage() {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <select
+            <Select
               value={membershipFilter}
               onChange={(e) => setMembershipFilter(e.target.value)}
-              className="h-11 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm"
+              className="sm:w-auto"
             >
               <option value="all">All Memberships</option>
               <option value="none">Walk-in</option>
               <option value="silver">Silver</option>
               <option value="gold">Gold</option>
               <option value="platinum">Platinum</option>
-            </select>
-            <select
+            </Select>
+            <Select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              className="h-11 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm"
+              className="sm:w-auto"
             >
               <option value="visits">Sort by Visits</option>
               <option value="spent">Sort by Spend</option>
               <option value="name">Sort by Name</option>
-            </select>
+            </Select>
             <PillTabs
               tabs={[
                 { value: "table", label: "Table" },
@@ -364,7 +373,7 @@ export default function OwnerCustomerPage() {
           </div>
 
           {view === "table" ? (
-            <div className="overflow-hidden rounded-2xl border border-[var(--border)]">
+            <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-[var(--shadow-soft)]">
               <div className="hidden grid-cols-[1fr_auto_auto_auto_auto] gap-4 border-b border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--text-faint)] lg:grid">
                 <span>Customer</span>
                 <span className="w-24 text-center">Membership</span>
@@ -453,8 +462,12 @@ export default function OwnerCustomerPage() {
           )}
 
           {filtered.length === 0 && (
-            <Card className="py-12 text-center text-[var(--text-muted)]">
-              No customers found.
+            <Card className="py-4">
+              <EmptyState
+                icon={Users}
+                title="No customers found"
+                description="Try a different search or filter, or add your first customer."
+              />
             </Card>
           )}
 
@@ -640,11 +653,12 @@ export default function OwnerCustomerPage() {
                 variant="ghost"
                 className="flex-1"
                 onClick={() => setEditing(false)}
+                disabled={saving}
               >
                 Cancel
               </Button>
-              <Button type="submit" className="flex-1">
-                Save Changes
+              <Button type="submit" className="flex-1" loading={saving}>
+                {saving ? "Saving…" : "Save Changes"}
               </Button>
             </div>
           </form>
@@ -722,8 +736,8 @@ export default function OwnerCustomerPage() {
               }
             />
           </div>
-          <Button type="submit" className="w-full" size="lg">
-            Add Customer
+          <Button type="submit" className="w-full" size="lg" loading={saving}>
+            {saving ? "Adding…" : "Add Customer"}
           </Button>
         </form>
       </Modal>

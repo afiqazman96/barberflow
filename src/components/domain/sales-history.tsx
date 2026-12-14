@@ -139,7 +139,7 @@ export function SalesHistory() {
           </p>
         </Card>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[var(--border)]">
+        <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-[var(--shadow-soft)]">
           <div className="hidden grid-cols-[auto_1fr_auto_auto_auto] gap-4 border-b border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--text-faint)] md:grid">
             <span className="w-24">Receipt</span>
             <span>Customer</span>
@@ -329,8 +329,8 @@ export function SalesHistory() {
                   </p>
                 )}
               </div>
-              <div className="flex gap-2">
-                <ReceiptEmailControl sale={selected} className="flex-1" />
+              <div className="flex flex-wrap gap-2 [&>*]:min-w-[8rem] [&>*]:flex-1">
+                <ReceiptEmailControl sale={selected} />
                 {isOwner && !selected.voided && (
                   <Button
                     variant="danger"

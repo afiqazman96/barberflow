@@ -468,10 +468,10 @@ export default function OwnerPosPage() {
               <div className="mb-3 grid gap-3 sm:grid-cols-2">
                 <div>
                   <Label>Customer (optional)</Label>
-                  <select
+                  <Select
                     value={posCustomerId ?? ""}
                     onChange={(e) => handleSelectCustomer(e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm"
+                    className="mt-1"
                   >
                     <option value="">Walk-in</option>
                     {CUSTOMERS.slice(0, 20).map((c) => (
@@ -479,14 +479,14 @@ export default function OwnerPosPage() {
                         {c.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <Label>Barber {!needsBarber && "(optional)"}</Label>
-                  <select
+                  <Select
                     value={posStaffId ?? ""}
                     onChange={(e) => setPosStaffId(e.target.value || null)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm"
+                    className="mt-1"
                   >
                     <option value="">
                       {needsBarber ? "Select…" : "No barber (retail)"}
@@ -496,7 +496,7 @@ export default function OwnerPosPage() {
                         {b.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -520,10 +520,10 @@ export default function OwnerPosPage() {
                     · sell a plan on this visit
                   </span>
                 </Label>
-                <select
+                <Select
                   value={posMembershipPlanId ?? ""}
                   onChange={(e) => setPosMembershipPlan(e.target.value || null)}
-                  className="mt-1 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm"
+                  className="mt-1"
                 >
                   <option value="">No membership</option>
                   {membershipPlans.map((p) => (
@@ -531,7 +531,7 @@ export default function OwnerPosPage() {
                       {p.name} · {formatCurrency(p.price)}/mo
                     </option>
                   ))}
-                </select>
+                </Select>
                 {upsellPlan ? (
                   <p className="mt-1.5 text-xs text-[var(--gold-soft)]">
                     {upsellPlan.name} added to this sale · {formatCurrency(upsellPlan.price)}
@@ -866,7 +866,8 @@ export default function OwnerPosPage() {
                 className="w-full"
                 size="lg"
                 onClick={handlePay}
-                disabled={!method || processing}
+                disabled={!method}
+                loading={processing}
               >
                 {processing ? "Processing…" : `Confirm · ${formatCurrency(total)}`}
               </Button>
@@ -903,11 +904,9 @@ export default function OwnerPosPage() {
                   </p>
                 </div>
               )}
-              <div className="flex gap-2">
-                {lastReceipt && (
-                  <ReceiptEmailControl sale={lastReceipt} className="flex-1" label="Email" />
-                )}
-                <Button className="flex-1" onClick={handleClosePayment}>
+              <div className="space-y-2">
+                {lastReceipt && <ReceiptEmailControl sale={lastReceipt} label="Email" />}
+                <Button className="w-full" onClick={handleClosePayment}>
                   Done
                 </Button>
               </div>

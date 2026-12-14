@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
-import { StatTile } from "@/components/domain/stat-tile";
+import { FeatureStatCard } from "@/components/domain/feature-stat-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, StatusBadge } from "@/components/ui/badge";
@@ -177,30 +177,30 @@ export default function SuperAdminSubscriptionPage() {
           </Card>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile
+            <FeatureStatCard
               icon={CreditCard}
-              chip="mint"
+              tone="coral"
               value={formatCurrency(mrr)}
               label={`Total MRR · ${activeCount} paying`}
               delay={0}
             />
-            <StatTile
+            <FeatureStatCard
               icon={Users}
-              chip="amber"
+              tone="tangerine"
               value={String(activeCount)}
               label={`Active subs · ${trials} on trial`}
               delay={0.05}
             />
-            <StatTile
+            <FeatureStatCard
               icon={FlaskConical}
-              chip="sky"
+              tone="sunyellow"
               value={String(trials)}
               label="Active trials · pre-conversion"
               delay={0.1}
             />
-            <StatTile
+            <FeatureStatCard
               icon={Ban}
-              chip="coral"
+              tone="charcoal"
               value={String(suspendedCount)}
               label="Suspended · no MRR counted"
               delay={0.15}

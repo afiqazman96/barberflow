@@ -24,7 +24,8 @@ import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
 import Link from "next/link";
 import { StaffCard } from "@/components/domain/staff-card";
-import { StatTile } from "@/components/domain/stat-tile";
+import { FeatureStatCard } from "@/components/domain/feature-stat-card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useNow } from "@/hooks/use-now";
 import { attendanceFor, openShiftOf } from "@/lib/roster";
 import { Input, Label, Select } from "@/components/ui/input";
@@ -618,30 +619,30 @@ export function OwnerStaffScreen({
       <PageTransition>
         <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile
+            <FeatureStatCard
               icon={Users}
-              chip="mint"
+              tone="coral"
               value={String(staff.length)}
               label="Total staff"
               delay={0}
             />
-            <StatTile
+            <FeatureStatCard
               icon={ShieldCheck}
-              chip="sky"
+              tone="tangerine"
               value={String(barbers.filter((b) => statusOf(b) === "available").length)}
               label="Available now"
               delay={0.05}
             />
-            <StatTile
+            <FeatureStatCard
               icon={Scissors}
-              chip="amber"
+              tone="sunyellow"
               value={String(barbers.filter((b) => statusOf(b) === "busy").length)}
               label="In service"
               delay={0.1}
             />
-            <StatTile
+            <FeatureStatCard
               icon={DollarSign}
-              chip="coral"
+              tone="charcoal"
               value={formatCurrency(totalTodaySales)}
               label="Team sales today"
               delay={0.15}
@@ -672,10 +673,12 @@ export function OwnerStaffScreen({
           </div>
 
           {filtered.length === 0 && (
-            <Card className="py-12 text-center">
-              <p className="text-sm text-[var(--text-muted)]">
-                No staff match your search.
-              </p>
+            <Card className="py-4">
+              <EmptyState
+                icon={Users}
+                title="No staff match your search"
+                description="Try a different search or role filter."
+              />
             </Card>
           )}
 
@@ -1043,7 +1046,7 @@ export function OwnerStaffScreen({
             <Button type="button" variant="ghost" onClick={() => setAddOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button type="submit" loading={isSubmitting}>
               {isSubmitting ? "Creating…" : "Add Staff"}
             </Button>
           </div>
@@ -1178,7 +1181,7 @@ export function OwnerStaffScreen({
                     type="submit"
                     size="sm"
                     className="w-full"
-                    disabled={isSubmitting}
+                    loading={isSubmitting}
                   >
                     {isSubmitting ? "Saving…" : "Save changes"}
                   </Button>
@@ -1239,7 +1242,7 @@ export function OwnerStaffScreen({
                 type="button"
                 variant={(selected.active ?? true) ? "outline" : "default"}
                 size="sm"
-                disabled={isSubmitting}
+                loading={isSubmitting}
                 onClick={handleToggleActive}
               >
                 {(selected.active ?? true) ? (
@@ -1285,7 +1288,7 @@ export function OwnerStaffScreen({
                     required
                   />
                 </div>
-                <Button type="submit" size="sm" className="w-full" disabled={isSubmitting}>
+                <Button type="submit" size="sm" className="w-full" loading={isSubmitting}>
                   Reset & require change on login
                 </Button>
               </form>

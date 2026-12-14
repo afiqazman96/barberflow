@@ -11,6 +11,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/badge";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { EmptyState } from "@/components/ui/empty-state";
 import { fetchMyTickets } from "@/lib/platform/client";
 import { raiseSupportTicket } from "@/lib/platform/actions";
 import type { SupportTicket } from "@/lib/types";
@@ -95,9 +96,11 @@ export function SupportScreen() {
 
             <div className="space-y-3">
               {!loading && tickets.length === 0 && (
-                <div className="py-12 text-center text-[var(--text-muted)]">
-                  No tickets yet. Something not working? Raise one above.
-                </div>
+                <EmptyState
+                  icon={HeadphonesIcon}
+                  title="No tickets yet"
+                  description="Something not working? Raise one above."
+                />
               )}
 
               {tickets.map((ticket, i) => (
@@ -155,7 +158,7 @@ export function SupportScreen() {
               <option value="high">High</option>
             </Select>
           </div>
-          <Button className="w-full" disabled={submitting} onClick={handleCreate}>
+          <Button className="w-full" loading={submitting} onClick={handleCreate}>
             Raise Ticket
           </Button>
         </div>

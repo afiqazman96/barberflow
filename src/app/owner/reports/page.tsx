@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   TrendingUp,
@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
 import { SalesChart, PeakHoursChart } from "@/components/domain/charts";
-import { StatTile } from "@/components/domain/stat-tile";
+import { FeatureStatCard } from "@/components/domain/feature-stat-card";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -31,7 +31,7 @@ import { useAppStore } from "@/lib/store/app-store";
 import { isActingBarber } from "@/lib/auth/roles";
 import { peakHours, topServices, weeklyTrend } from "@/lib/analytics";
 import { useNow } from "@/hooks/use-now";
-import { formatCurrency, initials, todayIso } from "@/lib/utils";
+import { cn, formatCurrency, initials, todayIso } from "@/lib/utils";
 import {
   buildBookingReport,
   buildCommissionReport,
@@ -89,6 +89,21 @@ export default function OwnerReportsPage() {
   const [from, setFrom] = useState(() => daysAgoIso(29));
   const [to, setTo] = useState(() => todayIso());
   const [includeVoided, setIncludeVoided] = useState(false);
+
+  // Same "only fade the edge when there's actually more to scroll to" guard
+  // as PillTabs — an unconditional mask clips the first/last tab on any
+  // viewport wide enough to fit all seven without scrolling.
+  const tabsScrollerRef = useRef<HTMLDivElement>(null);
+  const [tabsOverflowing, setTabsOverflowing] = useState(false);
+  useEffect(() => {
+    const el = tabsScrollerRef.current;
+    if (!el) return;
+    const check = () => setTabsOverflowing(el.scrollWidth > el.clientWidth + 1);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const allSales = useAppStore((s) => s.sales);
   const allStaff = useAppStore((s) => s.staff);
@@ -251,14 +266,14 @@ export default function OwnerReportsPage() {
 
   const returningRate = useMemo(() => {
     const repeat = CUSTOMERS.filter((c) => c.visits >= 3).length;
-    return Math.round((repeat / CUSTOMERS.length) * 100);
+    return Math.round((repeat / Math.max(CUSTOMERS.length, 1)) * 100);
   }, [CUSTOMERS]);
 
   const retentionStats = {
     returning: returningRate,
     newThisMonth: CUSTOMERS.filter((c) => c.visits <= 2).length,
     avgVisits: (
-      CUSTOMERS.reduce((s, c) => s + c.visits, 0) / CUSTOMERS.length
+      CUSTOMERS.reduce((s, c) => s + c.visits, 0) / Math.max(CUSTOMERS.length, 1)
     ).toFixed(1),
   };
 
@@ -294,7 +309,14 @@ export default function OwnerReportsPage() {
       <Topbar title="Reports & Analytics" />
       <PageTransition>
         <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div
+            ref={tabsScrollerRef}
+            className={cn(
+              "flex gap-2 overflow-x-auto pb-1",
+              tabsOverflowing &&
+                "[mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%-24px),transparent)]",
+            )}
+          >
             {TABS.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
@@ -386,30 +408,30 @@ export default function OwnerReportsPage() {
           {tab === "overview" && (
             <div className="space-y-6">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <StatTile
+                <FeatureStatCard
                   icon={TrendingUp}
-                  chip="mint"
+                  tone="coral"
                   value={formatCurrency(totalRevenue)}
                   label={`Revenue · ${sales.length} txn${sales.length === 1 ? "" : "s"}`}
                   delay={0}
                 />
-                <StatTile
+                <FeatureStatCard
                   icon={Award}
-                  chip="amber"
+                  tone="tangerine"
                   value={formatCurrency(avgTicket)}
                   label="Avg ticket"
                   delay={0.05}
                 />
-                <StatTile
+                <FeatureStatCard
                   icon={Repeat}
-                  chip="sky"
+                  tone="sunyellow"
                   value={`${retentionStats.returning}%`}
                   label={`Returning · ${retentionStats.newThisMonth} new`}
                   delay={0.1}
                 />
-                <StatTile
+                <FeatureStatCard
                   icon={Users}
-                  chip="coral"
+                  tone="charcoal"
                   value={retentionStats.avgVisits}
                   label="Avg visits / customer"
                   delay={0.15}

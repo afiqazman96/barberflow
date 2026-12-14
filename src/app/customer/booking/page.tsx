@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input, Label } from "@/components/ui/input";
+import { Input, Label, Select } from "@/components/ui/input";
 import { QueueSync } from "@/components/domain/queue-sync";
 import { StepIndicator } from "@/components/domain/step-indicator";
 import { bookAppointment } from "@/lib/bookings/actions";
@@ -293,7 +293,7 @@ function BookingWizard() {
             <div className="space-y-4">
               <div>
                 <Label htmlFor="bk-branch">Shop</Label>
-                <select
+                <Select
                   id="bk-branch"
                   value={branchId}
                   onChange={(e) => {
@@ -302,14 +302,14 @@ function BookingWizard() {
                     setPreferredStaffId(null);
                     setTime("");
                   }}
-                  className="mt-1 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm"
+                  className="mt-1"
                 >
                   {BRANCHES.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name} — {b.city}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div>
                 <Label htmlFor="bk-name">Your Name</Label>
@@ -331,7 +331,7 @@ function BookingWizard() {
                 />
               </div>
               <div>
-                <Label htmlFor="bk-email">Email (for your receipt)</Label>
+                <Label htmlFor="bk-email">Email (required for your receipt)</Label>
                 <Input
                   id="bk-email"
                   type="email"
@@ -341,7 +341,7 @@ function BookingWizard() {
                 />
                 <p className="mt-1.5 text-xs text-[var(--text-faint)]">
                   We email your receipt after your visit — we don&apos;t print at
-                  the counter.
+                  the counter, so this is needed to confirm your booking.
                 </p>
               </div>
             </div>
@@ -529,26 +529,28 @@ function BookingWizard() {
         </motion.div>
       </AnimatePresence>
 
-      <div className="flex gap-3">
-        {step > 0 && (
-          <Button variant="outline" className="flex-1" onClick={() => setStep((s) => s - 1)}>
-            Back
-          </Button>
-        )}
-        {step < STEPS.length - 1 ? (
-          <Button
-            className="flex-1"
-            disabled={!canProceed()}
-            onClick={() => setStep((s) => s + 1)}
-          >
-            Continue
-            <ArrowRight className="h-4 w-4" />
-          </Button>
-        ) : (
-          <Button className="flex-1" disabled={!canProceed() || submitting} onClick={handleConfirm}>
-            Confirm Booking
-          </Button>
-        )}
+      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] z-20 -mx-4 mt-2 border-t border-[var(--border)] bg-[var(--bg)]/92 px-4 pb-3 pt-3 backdrop-blur-lg lg:bottom-4 lg:rounded-2xl lg:border">
+        <div className="flex gap-3">
+          {step > 0 && (
+            <Button variant="outline" className="flex-1" onClick={() => setStep((s) => s - 1)}>
+              Back
+            </Button>
+          )}
+          {step < STEPS.length - 1 ? (
+            <Button
+              className="flex-1"
+              disabled={!canProceed()}
+              onClick={() => setStep((s) => s + 1)}
+            >
+              Continue
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button className="flex-1" disabled={!canProceed() || submitting} onClick={handleConfirm}>
+              Confirm Booking
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

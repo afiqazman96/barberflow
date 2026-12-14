@@ -1,4 +1,6 @@
 import * as React from "react";
+import * as SelectPrimitive from "@radix-ui/react-select";
+import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const Input = React.forwardRef<
@@ -43,20 +45,88 @@ export const Textarea = React.forwardRef<
 ));
 Textarea.displayName = "Textarea";
 
+// Radix reserves the empty string for "nothing selected" and refuses an
+// `<Select.Item value="">`, but several call sites genuinely use "" as a
+// real option (e.g. "Walk-in", "Unassigned", "Any barber") — this sentinel
+// stands in for "" everywhere it crosses the Radix boundary so those
+// options keep working, invisibly to every call site.
+const EMPTY_VALUE = "__barberflow_select_empty__";
+const toRadixValue = (v: string | undefined) => (v === "" ? EMPTY_VALUE : v);
+const fromRadixValue = (v: string) => (v === EMPTY_VALUE ? "" : v);
+
+type OptionElement = React.ReactElement<React.OptionHTMLAttributes<HTMLOptionElement>>;
+
+/**
+ * A `<select>`/`<option>`-shaped API (same `value`/`onChange`/children as a
+ * native select, so every existing call site needed zero changes) backed by
+ * Radix Select — the native element's own open-dropdown popup is OS chrome
+ * that plain CSS can't restyle, which is why it kept showing a default blue
+ * highlight no matter what the closed control looked like.
+ */
 export function Select({
   className,
   children,
-  ...props
+  value,
+  onChange,
+  disabled,
+  name,
+  id,
+  "aria-label": ariaLabel,
 }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  const options = React.Children.toArray(children).filter(
+    (child): child is OptionElement => React.isValidElement(child) && child.type === "option",
+  );
+
   return (
-    <select
-      className={cn(
-        "flex h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm text-[var(--text)] outline-none transition focus:border-[var(--gold-dim)] focus:ring-2 focus:ring-[var(--gold)]/20",
-        className,
-      )}
-      {...props}
+    <SelectPrimitive.Root
+      value={value !== undefined ? toRadixValue(String(value)) : undefined}
+      onValueChange={(v) =>
+        onChange?.({ target: { value: fromRadixValue(v) } } as React.ChangeEvent<HTMLSelectElement>)
+      }
+      disabled={disabled}
+      name={name}
     >
-      {children}
-    </select>
+      <SelectPrimitive.Trigger
+        id={id}
+        aria-label={ariaLabel}
+        className={cn(
+          "flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm text-[var(--text)] outline-none transition focus:border-[var(--gold-dim)] focus:ring-2 focus:ring-[var(--gold)]/20 disabled:cursor-not-allowed disabled:opacity-50",
+          className,
+        )}
+      >
+        <SelectPrimitive.Value className="truncate" />
+        <SelectPrimitive.Icon asChild>
+          <ChevronDown className="h-4 w-4 shrink-0 text-[var(--gold-dim)]" />
+        </SelectPrimitive.Icon>
+      </SelectPrimitive.Trigger>
+      <SelectPrimitive.Portal>
+        <SelectPrimitive.Content
+          position="popper"
+          sideOffset={6}
+          className="z-50 max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-1 shadow-[var(--shadow)]"
+        >
+          <SelectPrimitive.Viewport>
+            {options.map((opt, i) => {
+              const raw = opt.props.value;
+              const rawValue = raw !== undefined ? String(raw) : String(opt.props.children);
+              const optValue = rawValue === "" ? EMPTY_VALUE : rawValue;
+              return (
+                <SelectPrimitive.Item
+                  key={`${optValue}-${i}`}
+                  value={optValue}
+                  disabled={opt.props.disabled}
+                  className="relative flex cursor-pointer scroll-my-1 select-none items-center rounded-lg py-2 pl-8 pr-3 text-sm text-[var(--text)] outline-none transition data-[highlighted]:bg-[var(--gold)]/12 data-[highlighted]:text-[var(--gold-dim)] data-[disabled]:pointer-events-none data-[disabled]:opacity-40"
+                >
+                  <SelectPrimitive.ItemIndicator className="absolute left-2.5 flex h-4 w-4 items-center justify-center">
+                    <Check className="h-3.5 w-3.5 text-[var(--gold)]" />
+                  </SelectPrimitive.ItemIndicator>
+                  <SelectPrimitive.ItemText>{opt.props.children}</SelectPrimitive.ItemText>
+                </SelectPrimitive.Item>
+              );
+            })}
+          </SelectPrimitive.Viewport>
+        </SelectPrimitive.Content>
+      </SelectPrimitive.Portal>
+    </SelectPrimitive.Root>
   );
 }

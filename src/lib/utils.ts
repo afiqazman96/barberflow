@@ -90,6 +90,13 @@ export function initials(name: string) {
  * safer key than timestamps (seed data and live tickets are stamped in
  * different clocks). Timestamps break ties between different prefixes.
  */
+/** How a queue ticket was created, for display — "cashier" covers any
+ * staff-entered walk-in/booking check-in (owner included), not just the
+ * cashier role, so it reads as the front desk rather than a job title. */
+export function queueSourceLabel(source: "qr" | "cashier" | "booking"): string {
+  return source === "cashier" ? "Front Desk" : source === "booking" ? "Booking" : "QR";
+}
+
 export function byQueueOrder(
   a: { number: string; createdAt: string },
   b: { number: string; createdAt: string },

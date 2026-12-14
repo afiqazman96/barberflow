@@ -7,13 +7,13 @@ import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { StatTile } from "@/components/domain/stat-tile";
+import { FeatureStatCard } from "@/components/domain/feature-stat-card";
 import { usePlatformStore } from "@/lib/store/platform-store";
 import { FEATURE_KEYS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
-const CHIP_ROTATION = ["mint", "amber", "sky", "coral"] as const;
+const TONE_ROTATION = ["coral", "tangerine", "sunyellow", "charcoal"] as const;
 
 function planVariant(name: string): "gold" | "info" | "default" {
   if (name === "Enterprise") return "gold";
@@ -93,10 +93,10 @@ export default function SuperAdminFeaturesPage() {
         <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
             {enabledCounts.map((item, i) => (
-              <StatTile
+              <FeatureStatCard
                 key={item.pkg.id}
                 icon={ToggleLeft}
-                chip={CHIP_ROTATION[i % CHIP_ROTATION.length]}
+                tone={TONE_ROTATION[i % TONE_ROTATION.length]}
                 value={`${item.count}/${FEATURE_KEYS.length}`}
                 label={`${item.pkg.name} · features enabled`}
                 delay={i * 0.05}

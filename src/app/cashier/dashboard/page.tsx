@@ -6,6 +6,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   CalendarDays,
+  ChevronDown,
   Clock,
   ListOrdered,
   Users,
@@ -14,17 +15,17 @@ import {
 import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
 import { HeroStatCard } from "@/components/domain/hero-stat-card";
-import { StatTile } from "@/components/domain/stat-tile";
+import { FeatureStatCard } from "@/components/domain/feature-stat-card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { StaffCard } from "@/components/domain/staff-card";
 import { CashierShiftControls } from "@/components/domain/cashier-shift";
-import { NotificationBell } from "@/components/domain/notification-bell";
 import { MyShiftCard, WeekSchedule } from "@/components/domain/shift-cards";
 import { useSession } from "@/components/auth/session-provider";
 import { Badge } from "@/components/ui/badge";
 import { useAppStore } from "@/lib/store/app-store";
 import { isActingBarber } from "@/lib/auth/roles";
 import { weeklyTrend } from "@/lib/analytics";
-import { formatCurrency, formatDateCompact, todayIso } from "@/lib/utils";
+import { formatCurrency, todayIso } from "@/lib/utils";
 
 /** "Good morning" / "Good afternoon" / "Good evening", by the visitor's clock. */
 function greetingFor(hour: number): string {
@@ -93,23 +94,27 @@ export default function CashierDashboardPage() {
 
   return (
     <>
-      <Topbar
-        title=""
-        actions={<NotificationBell variant="icon" />}
-      />
+      <Topbar title="" />
       <PageTransition>
         <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="text-sm text-[var(--text-muted)]">
-                {greetingFor(now.getHours())},
+              <p className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+                {greetingFor(now.getHours())}, <span className="text-[var(--gold)]">{firstName}</span> 👋
               </p>
-              <h1 className="font-display text-2xl font-bold tracking-tight">
-                {firstName}
-              </h1>
+              <p className="mt-1 text-sm text-[var(--text-muted)]">
+                Here&apos;s what&apos;s happening on the floor today.
+              </p>
             </div>
-            <span className="mt-1 shrink-0 rounded-full bg-[var(--bg-muted)] px-3 py-1.5 text-xs font-medium text-[var(--text-muted)]">
-              {formatDateCompact(now)}
+            <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2 text-sm font-medium text-[var(--text)] shadow-[var(--shadow-soft)] lg:self-auto">
+              <CalendarDays className="h-4 w-4 text-[var(--gold)]" />
+              {new Intl.DateTimeFormat("en-MY", {
+                weekday: "long",
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              }).format(now)}
+              <ChevronDown className="h-3.5 w-3.5 text-[var(--text-faint)]" />
             </span>
           </div>
 
@@ -131,32 +136,31 @@ export default function CashierDashboardPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile
-              icon={Users}
-              chip="mint"
-              value={String(todaysCustomers)}
-              label={`Customers · ${customers.length} in CRM`}
-              delay={0}
-            />
-            <StatTile
-              icon={ListOrdered}
-              chip="amber"
-              value={String(waiting.length)}
-              label={`Queue · ${serving.length} in service`}
-              delay={0.05}
-            />
-            <StatTile
+            <FeatureStatCard
               icon={CalendarDays}
-              chip="sky"
+              tone="coral"
               value={String(todaysBookings.length)}
               label={`Bookings · ${confirmedBookings} confirmed`}
+              delay={0}
+            />
+            <FeatureStatCard
+              icon={Users}
+              tone="tangerine"
+              value={String(todaysCustomers)}
+              label={`Customers · ${customers.length} in CRM`}
+              delay={0.05}
+            />
+            <FeatureStatCard
+              icon={ListOrdered}
+              tone="sunyellow"
+              value={String(waiting.length)}
+              label={`Queue · ${serving.length} in service`}
               delay={0.1}
             />
-            <StatTile
+            <FeatureStatCard
               icon={Clock}
-              chip="coral"
-              value={String(avgWaitMins)}
-              unit="min"
+              tone="charcoal"
+              value={`${avgWaitMins} min`}
               label="Avg wait"
               delay={0.15}
             />
@@ -175,9 +179,11 @@ export default function CashierDashboardPage() {
             </div>
             <div className="card-surface divide-y divide-[var(--border)] p-0">
               {liveTickets.length === 0 && upcomingBookings.length === 0 && (
-                <p className="p-6 text-center text-sm text-[var(--text-muted)]">
-                  Queue is clear right now.
-                </p>
+                <EmptyState
+                  icon={ListOrdered}
+                  title="Queue is clear right now"
+                  description="Walk-ins and upcoming bookings will show up here."
+                />
               )}
               {liveTickets.map((ticket, i) => {
                 const barber = STAFF.find((s) => s.id === ticket.assignedStaffId);

@@ -40,7 +40,7 @@ export function ReceiptEmailControl({
   }
 
   return (
-    <div className={cn("flex gap-2", className)}>
+    <div className={cn("flex flex-col gap-2", className)}>
       {!onFile && (
         <Input
           type="email"
@@ -49,15 +49,10 @@ export function ReceiptEmailControl({
           onKeyDown={(e) => e.key === "Enter" && void send()}
           placeholder="customer@email.com"
           aria-label="Customer email"
-          className="min-w-0 flex-1"
+          className="w-full"
         />
       )}
-      <Button
-        variant="secondary"
-        className={onFile ? "flex-1" : undefined}
-        disabled={!canSend}
-        onClick={() => void send()}
-      >
+      <Button variant="secondary" className="w-full" disabled={!canSend} onClick={() => void send()}>
         <Mail className="h-4 w-4" />
         {sending ? "Sending…" : onFile ? label : "Send"}
       </Button>

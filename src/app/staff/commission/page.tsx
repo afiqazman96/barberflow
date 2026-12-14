@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Wallet, TrendingUp, Info, Receipt, HandCoins } from "lucide-react";
+import { Wallet, TrendingUp, Info, Receipt, HandCoins, CalendarX } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { StatTile } from "@/components/domain/stat-tile";
+import { FeatureStatCard } from "@/components/domain/feature-stat-card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useAppStore } from "@/lib/store/app-store";
 import { useStaffPortal } from "@/hooks/use-staff-portal";
 import { formatCurrency, formatDateTime, todayIso } from "@/lib/utils";
@@ -62,16 +63,16 @@ export default function StaffCommissionPage() {
       </motion.header>
 
       <div className="grid grid-cols-2 gap-3">
-        <StatTile
+        <FeatureStatCard
           icon={Wallet}
-          chip="amber"
+          tone="coral"
           value={formatCurrency(staff.todayCommission)}
           label={`Today · live ${formatCurrency(todayCommissionTotal)}`}
           delay={0.05}
         />
-        <StatTile
+        <FeatureStatCard
           icon={TrendingUp}
-          chip="sky"
+          tone="tangerine"
           value={formatCurrency(staff.monthlyCommission)}
           label={`This month · ${formatCurrency(staff.monthlySales)} sales`}
           delay={0.1}
@@ -120,9 +121,11 @@ export default function StaffCommissionPage() {
           </span>
         </CardHeader>
         {todaySales.length === 0 ? (
-          <p className="py-6 text-center text-sm text-[var(--text-muted)]">
-            No sales recorded yet today
-          </p>
+          <EmptyState
+            icon={CalendarX}
+            title="No sales recorded yet today"
+            description="Your completed sales will show up here as you go."
+          />
         ) : (
           <div className="space-y-2">
             {todaySales.slice(0, 8).map((sale, i) => (

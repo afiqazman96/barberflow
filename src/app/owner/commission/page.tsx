@@ -12,12 +12,14 @@ import {
   DollarSign,
   Sparkles,
   Plus,
+  Users,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
-import { StatTile } from "@/components/domain/stat-tile";
+import { FeatureStatCard } from "@/components/domain/feature-stat-card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -276,23 +278,23 @@ export default function OwnerCommissionPage() {
       <PageTransition>
         <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
           <div className="grid grid-cols-3 gap-3">
-            <StatTile
+            <FeatureStatCard
               icon={DollarSign}
-              chip="mint"
+              tone="coral"
               value={formatCurrency(totalCommission)}
               label={`Total commission · ${sales.length} txn${sales.length === 1 ? "" : "s"}`}
               delay={0}
             />
-            <StatTile
+            <FeatureStatCard
               icon={Percent}
-              chip="sky"
+              tone="tangerine"
               value={String(activeRules)}
               label={`Active rules · ${commissionRules.length} configured`}
               delay={0.05}
             />
-            <StatTile
+            <FeatureStatCard
               icon={Trophy}
-              chip="amber"
+              tone="sunyellow"
               value={leaderboard[0]?.staff.name.split(" ")[0] ?? "—"}
               label={`Top earner · ${formatCurrency(leaderboard[0]?.commission ?? 0)}`}
               delay={0.1}
@@ -491,9 +493,11 @@ export default function OwnerCommissionPage() {
                 );
               })}
               {barbers.length === 0 && (
-                <p className="py-6 text-center text-sm text-[var(--text-muted)]">
-                  No barbers at this branch yet.
-                </p>
+                <EmptyState
+                  icon={Users}
+                  title="No barbers at this branch yet"
+                  description="Payouts will show up here once barbers start earning commission."
+                />
               )}
             </div>
           </Card>
@@ -679,7 +683,7 @@ export default function OwnerCommissionPage() {
               <Button variant="ghost" onClick={() => setPayoutFor(null)}>
                 Cancel
               </Button>
-              <Button onClick={confirmPayout} disabled={payingOut}>
+              <Button onClick={confirmPayout} loading={payingOut}>
                 {payingOut ? "Paying…" : "Mark Paid"}
               </Button>
             </div>

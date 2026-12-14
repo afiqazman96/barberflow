@@ -20,6 +20,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Label, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useAppStore } from "@/lib/store/app-store";
 import { usePlatformStore } from "@/lib/store/platform-store";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -66,6 +67,8 @@ export default function OwnerBillingPage() {
     packageId: tenant?.packageId ?? "",
     billing: (tenant?.billing ?? "monthly") as "monthly" | "yearly",
   });
+  const [changingPlan, setChangingPlan] = useState(false);
+  const [convertingTrial, setConvertingTrial] = useState(false);
 
   const branchCount = branches.length;
   const staffCount = staff.length;
@@ -79,8 +82,10 @@ export default function OwnerBillingPage() {
   }
 
   async function handleUpgrade() {
-    if (!tenant) return;
+    if (!tenant || changingPlan) return;
+    setChangingPlan(true);
     const result = await changeTenantPlan(tenant.id, planForm.packageId, planForm.billing);
+    setChangingPlan(false);
     if (!result.ok) {
       toast.error("Could not change plan", { description: result.error });
       return;
@@ -93,8 +98,10 @@ export default function OwnerBillingPage() {
   }
 
   async function handleConvertTrial() {
-    if (!tenant) return;
+    if (!tenant || convertingTrial) return;
+    setConvertingTrial(true);
     const result = await convertTrialToActive(tenant.id);
+    setConvertingTrial(false);
     if (!result.ok) {
       toast.error("Could not convert trial", { description: result.error });
       return;
@@ -286,7 +293,11 @@ export default function OwnerBillingPage() {
                 </div>
               ))}
               {myInvoices.length === 0 && (
-                <p className="text-sm text-[var(--text-muted)]">No invoices yet.</p>
+                <EmptyState
+                  icon={Receipt}
+                  title="No invoices yet"
+                  description="Your billing history will show up here."
+                />
               )}
             </div>
           </Card>
@@ -297,7 +308,7 @@ export default function OwnerBillingPage() {
               Upgrade plan
             </Button>
             {isTrial && (
-              <Button variant="secondary" onClick={handleConvertTrial}>
+              <Button variant="secondary" onClick={handleConvertTrial} loading={convertingTrial}>
                 <FlaskConical className="h-4 w-4" />
                 Convert trial to paid
               </Button>
@@ -349,10 +360,10 @@ export default function OwnerBillingPage() {
             </Select>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={() => setUpgradeOpen(false)}>
+            <Button variant="ghost" onClick={() => setUpgradeOpen(false)} disabled={changingPlan}>
               Cancel
             </Button>
-            <Button onClick={handleUpgrade}>Confirm change</Button>
+            <Button onClick={handleUpgrade} loading={changingPlan}>Confirm change</Button>
           </div>
         </div>
       </Modal>

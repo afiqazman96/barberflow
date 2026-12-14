@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { CheckCircle, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { StatusBadge } from "@/components/ui/badge";
 import { checkInBooking } from "@/lib/queue/actions";
@@ -47,6 +47,12 @@ export default function CashierAppointmentPage() {
   const [selectedDate, setSelectedDate] = useState(todayIso());
   const [selected, setSelected] = useState<Booking | null>(null);
   const [checkingIn, setCheckingIn] = useState(false);
+
+  // The header search's `?q=` seeds this page's own customer-name filter.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setSearch(q);
+  }, []);
 
   const today = todayIso();
   const week = useMemo(() => weekAround(3, 3), []);
@@ -173,10 +179,9 @@ export default function CashierAppointmentPage() {
             </button>
           </div>
           {showFilter && (
-            <select
+            <Select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm"
             >
               <option value="all">All Status</option>
               <option value="confirmed">Confirmed</option>
@@ -184,7 +189,7 @@ export default function CashierAppointmentPage() {
               <option value="in-service">In Service</option>
               <option value="completed">Completed</option>
               <option value="no-show">No Show</option>
-            </select>
+            </Select>
           )}
 
           <div className="space-y-2.5">

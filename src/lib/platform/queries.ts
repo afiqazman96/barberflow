@@ -4,7 +4,7 @@ import { requireShopSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import type { FeatureKey, Package, SupportTicket, Tenant } from "@/lib/types";
 
-import { FEATURE_FROM_PRISMA, packageDto, tenantDto, ticketDto } from "./dto";
+import { FEATURE_FROM_PRISMA, packageDto, pickOwnerStaff, tenantDto, ticketDto } from "./dto";
 
 /**
  * A shop session's own tenant, with its package's feature row — what the
@@ -27,7 +27,11 @@ export async function myTenantFor(
   const features = {} as Record<FeatureKey, boolean>;
   for (const f of t.package.featureFlags) features[FEATURE_FROM_PRISMA[f.feature]] = f.enabled;
   return {
-    tenant: tenantDto(t, { branches: t._count.branches, staff: t._count.staff }, t.staff[0] ?? null),
+    tenant: tenantDto(
+      t,
+      { branches: t._count.branches, staff: t._count.staff },
+      pickOwnerStaff(t.staff, t.ownerEmail),
+    ),
     features,
   };
 }
@@ -38,7 +42,6 @@ const TENANT_INCLUDE = {
   staff: {
     where: { role: "OWNER" as const },
     select: { email: true, mustChangePassword: true, lastLoginAt: true, createdAt: true },
-    take: 1,
   },
 };
 
@@ -50,7 +53,11 @@ export async function tenantByIdDto(tenantId: string): Promise<Tenant | null> {
     include: TENANT_INCLUDE,
   });
   if (!t) return null;
-  return tenantDto(t, { branches: t._count.branches, staff: t._count.staff }, t.staff[0] ?? null);
+  return tenantDto(
+    t,
+    { branches: t._count.branches, staff: t._count.staff },
+    pickOwnerStaff(t.staff, t.ownerEmail),
+  );
 }
 
 /** Every tenant, newest first, with its owner's account status. */
@@ -63,7 +70,7 @@ export async function tenantsFor(): Promise<Tenant[]> {
     tenantDto(
       t,
       { branches: t._count.branches, staff: t._count.staff },
-      t.staff[0] ?? null,
+      pickOwnerStaff(t.staff, t.ownerEmail),
     ),
   );
 }

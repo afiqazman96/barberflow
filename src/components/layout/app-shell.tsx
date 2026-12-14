@@ -11,10 +11,12 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
+import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import {
   ChevronDown,
   LucideIcon,
   Menu,
+  Settings,
   X,
 } from "lucide-react";
 import { cn, initials } from "@/lib/utils";
@@ -37,8 +39,138 @@ export function useMobileNav() {
  * the portal shell, rendered by every page's `<Topbar>` without each one
  * having to pass it through `actions` itself.
  */
-type TopbarExtras = { bell?: React.ReactNode; userChip?: React.ReactNode };
+type TopbarExtras = {
+  brand?: React.ReactNode;
+  branch?: React.ReactNode;
+  /** The global search field — sits in the header's middle gap, so it only
+   * renders where there's room (`lg:` and up); it's still reachable below
+   * that width via each module's own in-page search. */
+  search?: React.ReactNode;
+  bell?: React.ReactNode;
+  userChip?: React.ReactNode;
+};
+
+/**
+ * The BarberFlow brand mark, top-left of the header — used to live in the
+ * sidebar's own brand block; now the sidebar is gone (floating dock nav
+ * instead), every page's header carries it instead.
+ */
+export function BrandMark({
+  title,
+  subtitle,
+  logoUrl,
+}: {
+  title: string;
+  subtitle?: string;
+  logoUrl?: string;
+}) {
+  return (
+    <div className="flex min-w-0 shrink-0 items-center gap-2.5">
+      {logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logoUrl} alt={title} className="h-9 w-9 rounded-xl object-cover" />
+      ) : (
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--gold)]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-mark.png" alt="BarberFlow" className="h-6 w-6 object-contain" />
+        </div>
+      )}
+      <div className="hidden min-w-0 leading-tight md:block">
+        <p className="truncate font-display text-sm font-bold tracking-tight text-[var(--text)]">
+          {title}
+        </p>
+        {subtitle && <p className="truncate text-[11px] text-[var(--text-muted)]">{subtitle}</p>}
+      </div>
+    </div>
+  );
+}
 const TopbarExtrasContext = createContext<TopbarExtras | null>(null);
+
+/**
+ * Large, soft blurred color blooms fixed behind the header/content area —
+ * the ambient "lit from a warm source" glow the reference's canvas has that
+ * a flat cream fill can't give on its own. Sits with the wave in the same
+ * negative-z layer, below every opaque surface.
+ */
+function GlowOrbs() {
+  return (
+    <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden>
+      <div
+        className="orb-breathe absolute -left-24 -top-32 h-80 w-80 rounded-full bg-[var(--tangerine)]/35 blur-[90px]"
+        style={{ animationDelay: "0s" }}
+      />
+      <div
+        className="orb-breathe absolute -right-28 -top-24 h-72 w-72 rounded-full bg-[var(--gold)]/30 blur-[90px]"
+        style={{ animationDelay: "-2.3s" }}
+      />
+      <div
+        className="orb-breathe absolute right-[12%] top-[38%] h-64 w-64 rounded-full bg-[var(--sun-yellow)]/25 blur-[100px]"
+        style={{ animationDelay: "-4.6s" }}
+      />
+      <div className="app-bg-grain" />
+    </div>
+  );
+}
+
+/**
+ * The layered coral/tangerine/gold wave band fixed to the bottom of every
+ * screen — the reference design's signature background flourish, sitting
+ * behind the floating dock and page content (both have their own opaque
+ * surfaces, so this only shows through the gaps and the dock's padding).
+ */
+function WaveBackdrop() {
+  return (
+    <svg
+      className="pointer-events-none fixed inset-x-0 bottom-0 -z-10 h-40 w-full sm:h-48"
+      viewBox="0 0 1440 260"
+      preserveAspectRatio="none"
+      aria-hidden
+    >
+      <defs>
+        <linearGradient id="waveSun" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffd54a" />
+          <stop offset="100%" stopColor="var(--sun-yellow)" />
+        </linearGradient>
+        <linearGradient id="waveTangerine" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffab3d" />
+          <stop offset="100%" stopColor="var(--tangerine)" />
+        </linearGradient>
+        <linearGradient id="waveGold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--gold-soft)" />
+          <stop offset="100%" stopColor="var(--gold-dim)" />
+        </linearGradient>
+      </defs>
+      <path
+        className="wave-layer-a"
+        d="M0,120 C180,170 360,70 600,100 C840,130 1020,50 1260,90 C1340,104 1400,116 1440,122 L1440,280 L0,280 Z"
+        fill="url(#waveSun)"
+        opacity="0.6"
+      />
+      <path
+        className="wave-layer-b"
+        d="M0,150 C220,110 420,190 660,150 C900,112 1080,180 1440,140 L1440,280 L0,280 Z"
+        fill="url(#waveTangerine)"
+        opacity="0.8"
+      />
+      <path
+        className="wave-layer-c"
+        d="M0,190 C260,150 480,220 760,185 C1000,155 1180,215 1440,178 L1440,280 L0,280 Z"
+        fill="url(#waveGold)"
+      />
+      {/* A thin bright crest line along the topmost band — the catch-light
+          that reads as a liquid, glossy surface rather than flat shapes. */}
+      <path
+        className="wave-layer-c"
+        d="M0,190 C260,150 480,220 760,185 C1000,155 1180,215 1440,178"
+        fill="none"
+        stroke="white"
+        strokeOpacity="0.4"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 function NavLinks({
   items,
@@ -242,19 +374,63 @@ export function Sidebar({
   );
 }
 
-/** The signed-in user, top-right of every page — name, role, initials. */
-export function UserChip({ name, role }: { name: string; role: string }) {
+/** The signed-in user, top-right of every page — initials avatar and a
+ * chevron; name/role stay a tooltip rather than visible text, matching the
+ * reference's compact header treatment. Opens an account menu (settings link,
+ * sign out) — the chevron implies a menu, so it needs to actually be one. */
+export function UserChip({
+  name,
+  role,
+  settingsHref,
+}: {
+  name: string;
+  role: string;
+  /** Portals without a settings/profile page (cashier, super-admin) omit this. */
+  settingsHref?: string;
+}) {
   return (
-    <div className="flex items-center gap-2.5 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] py-1.5 pl-1.5 pr-3 shadow-[var(--shadow-soft)]">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--gold)] text-xs font-bold text-[var(--on-gold)]">
-        {initials(name)}
-      </div>
-      <div className="hidden min-w-0 leading-tight sm:block">
-        <p className="truncate text-sm font-semibold">{name}</p>
-        <p className="truncate text-xs capitalize text-[var(--text-faint)]">{role}</p>
-      </div>
-      <ChevronDown className="hidden h-3.5 w-3.5 shrink-0 text-[var(--text-faint)] sm:block" />
-    </div>
+    <DropdownMenuPrimitive.Root>
+      <DropdownMenuPrimitive.Trigger asChild>
+        <button
+          type="button"
+          className="flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] p-1 shadow-[var(--shadow-soft)] outline-none transition focus-visible:ring-2 focus-visible:ring-[var(--gold)]/30"
+          title={`${name} · ${role}`}
+          aria-label={`Account menu for ${name}`}
+        >
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--gold)] text-xs font-bold text-[var(--on-gold)]">
+            {initials(name)}
+          </div>
+          <ChevronDown className="hidden h-3.5 w-3.5 shrink-0 text-[var(--text-faint)] sm:block" />
+        </button>
+      </DropdownMenuPrimitive.Trigger>
+      <DropdownMenuPrimitive.Portal>
+        <DropdownMenuPrimitive.Content
+          align="end"
+          sideOffset={8}
+          className="z-50 min-w-[14rem] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-1 shadow-[var(--shadow)]"
+        >
+          <div className="truncate px-3 py-2 text-sm">
+            <div className="truncate font-medium text-[var(--text)]">{name}</div>
+            <div className="truncate text-xs text-[var(--text-faint)]">{role}</div>
+          </div>
+          <DropdownMenuPrimitive.Separator className="my-1 h-px bg-[var(--border)]" />
+          {settingsHref && (
+            <DropdownMenuPrimitive.Item asChild>
+              <Link
+                href={settingsHref}
+                className="flex cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-2 text-sm text-[var(--text)] outline-none transition data-[highlighted]:bg-[var(--gold)]/12 data-[highlighted]:text-[var(--gold-dim)]"
+              >
+                <Settings className="h-4 w-4" />
+                Settings
+              </Link>
+            </DropdownMenuPrimitive.Item>
+          )}
+          <DropdownMenuPrimitive.Item asChild>
+            <SignOutButton className="w-full justify-start gap-2 rounded-lg px-3 py-2 text-sm font-normal text-[var(--text)] hover:bg-[var(--gold)]/12 hover:text-[var(--gold-dim)]" />
+          </DropdownMenuPrimitive.Item>
+        </DropdownMenuPrimitive.Content>
+      </DropdownMenuPrimitive.Portal>
+    </DropdownMenuPrimitive.Root>
   );
 }
 
@@ -270,7 +446,7 @@ export function Topbar({
 
   return (
     <header className="safe-top sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg)]/85 px-4 backdrop-blur-xl md:h-16 md:px-6">
-      <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex min-w-0 items-center gap-3">
         {mobileNav && (
           <button
             type="button"
@@ -281,11 +457,16 @@ export function Topbar({
             <Menu className="h-5 w-5" />
           </button>
         )}
+        {extras?.brand}
         <h1 className="font-display truncate text-lg font-semibold tracking-tight md:text-xl">
           {title}
         </h1>
       </div>
+      {extras?.search && (
+        <div className="hidden min-w-0 flex-1 justify-center px-4 lg:flex">{extras.search}</div>
+      )}
       <div className="flex shrink-0 items-center gap-2.5">
+        {extras?.branch}
         {actions}
         {extras?.bell}
         {extras?.userChip}
@@ -300,7 +481,9 @@ export function AppShell({
   headerExtra,
   children,
 }: {
-  sidebar: React.ReactNode;
+  /** A desktop-flex sidebar (the old left nav). Pass `null` when `bottomNav`
+   * is a `<FloatingNav>` — it's `fixed`-positioned and needs no flex space. */
+  sidebar?: React.ReactNode;
   bottomNav?: React.ReactNode;
   /** Rendered at the right of every page's `<Topbar>` — the bell and the
    * signed-in user, set once here instead of by each page. */
@@ -321,15 +504,20 @@ export function AppShell({
     };
   }, [open]);
 
+  // No sidebar (the floating dock replaces it) means nothing left to toggle —
+  // Topbar's mobile hamburger button only renders when this is non-null.
   return (
-    <MobileNavContext.Provider value={value}>
+    <MobileNavContext.Provider value={sidebar ? value : null}>
       <TopbarExtrasContext.Provider value={headerExtra ?? null}>
         <div className="app-bg flex h-dvh overflow-hidden">
+          <GlowOrbs />
+          <WaveBackdrop />
           {sidebar}
           <div className="flex min-w-0 flex-1 flex-col">
-            <main
-              className={cn("flex-1 overflow-y-auto", bottomNav && "pb-28 lg:pb-6")}
-            >
+            {/* The floating dock sits fixed over every breakpoint now (not
+                just mobile), so it always needs the content clearance below —
+                no desktop-only `lg:pb-6` reset. */}
+            <main className={cn("flex-1 overflow-y-auto", bottomNav && "pb-36")}>
               {children}
             </main>
             {bottomNav}

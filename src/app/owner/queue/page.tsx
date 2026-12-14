@@ -8,6 +8,7 @@ import {
   Armchair,
   Clock,
   Filter,
+  ListOrdered,
   Phone,
   Play,
   Plus,
@@ -24,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/badge";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { registerWalkIn } from "@/lib/queue/actions";
@@ -32,7 +34,7 @@ import { isActingBarber } from "@/lib/auth/roles";
 import { findCustomerByPhone } from "@/lib/mock/data";
 import { assignStaffChair } from "@/lib/staff/actions";
 import type { QueueStatus, QueueTicket } from "@/lib/types";
-import { formatTime, initials } from "@/lib/utils";
+import { formatTime, initials, queueSourceLabel } from "@/lib/utils";
 
 const STATUS_FILTERS: { value: QueueStatus | "all"; label: string }[] = [
   { value: "all", label: "All" },
@@ -404,9 +406,13 @@ function OwnerQueueContent() {
             </div>
 
             {filtered.length === 0 && (
-              <Card className="py-12 text-center">
-                <p className="text-[var(--text-muted)]">No tickets in this filter.</p>
-                <Button className="mt-4" onClick={() => setRegisterOpen(true)}>
+              <Card className="py-4 text-center">
+                <EmptyState
+                  icon={ListOrdered}
+                  title="No tickets in this filter"
+                  description="Walk-ins and bookings will show up here as they check in."
+                />
+                <Button className="mt-2" onClick={() => setRegisterOpen(true)}>
                   Register Walk-in
                 </Button>
               </Card>
@@ -478,8 +484,8 @@ function OwnerQueueContent() {
               ))}
             </Select>
           </div>
-          <Button type="submit" className="w-full" size="lg">
-            Add to Queue
+          <Button type="submit" className="w-full" size="lg" loading={registering}>
+            {registering ? "Adding…" : "Add to Queue"}
           </Button>
         </form>
       </Modal>
@@ -495,7 +501,7 @@ function OwnerQueueContent() {
             <div className="flex flex-wrap gap-2">
               <StatusBadge status={detailTicket.status} />
               <span className="rounded-lg bg-[var(--bg-muted)] px-2 py-1 text-xs text-[var(--text-muted)]">
-                {detailTicket.source}
+                {queueSourceLabel(detailTicket.source)}
               </span>
             </div>
 

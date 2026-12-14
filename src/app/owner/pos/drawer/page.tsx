@@ -19,7 +19,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
-import { StatTile } from "@/components/domain/stat-tile";
+import { FeatureStatCard } from "@/components/domain/feature-stat-card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useSession } from "@/components/auth/session-provider";
 import { useAppStore, drawerExpected } from "@/lib/store/app-store";
 import {
@@ -84,6 +85,10 @@ export default function OwnerCashDrawerPage() {
   const [moveAmount, setMoveAmount] = useState("");
   const [moveNote, setMoveNote] = useState("");
   const [moveCategory, setMoveCategory] = useState("");
+  // Shared across every drawer action on this screen — they're mutually
+  // exclusive (one modal/section is actionable at a time), and this is cash
+  // handling, where a duplicate click must not record a movement twice.
+  const [busy, setBusy] = useState(false);
 
   const branchHistory = useMemo(
     () => drawerHistory.filter((d) => d.closedAt && d.branchId === branchId),
@@ -108,7 +113,10 @@ export default function OwnerCashDrawerPage() {
   const openHere = drawerSession && drawerSession.branchId === branchId ? drawerSession : null;
 
   async function handleReview(id: string) {
+    if (busy) return;
+    setBusy(true);
     const res = await reviewDrawer(id, reviewNote);
+    setBusy(false);
     if (!res.ok) {
       toast.error("Couldn't record the review", { description: res.error });
       return;
@@ -118,12 +126,15 @@ export default function OwnerCashDrawerPage() {
   }
 
   async function handleOwnerClose() {
+    if (busy) return;
     const c = Number(ownerCount);
     if (ownerCount === "" || Number.isNaN(c) || c < 0) {
       toast.error("Enter the counted cash");
       return;
     }
+    setBusy(true);
     const res = await closeDrawer({ countedAmount: c, closingNote: ownerReason });
+    setBusy(false);
     if (res.result !== "closed") {
       toast.error("Couldn't close the drawer", { description: res.message });
       return;
@@ -135,16 +146,19 @@ export default function OwnerCashDrawerPage() {
   }
 
   async function handleOpenDrawer() {
+    if (busy) return;
     const f = Number(openFloat);
     if (openFloat === "" || Number.isNaN(f) || f < 0) {
       toast.error("Count your opening float first");
       return;
     }
+    setBusy(true);
     const res = await openDrawer({
       cashierId: session.staffId ?? session.authUserId,
       cashierName: session.name,
       openingFloat: f,
     });
+    setBusy(false);
     if (!res.ok) {
       toast.error("Couldn't open the drawer", { description: res.error });
       return;
@@ -161,6 +175,7 @@ export default function OwnerCashDrawerPage() {
   }
 
   async function handleAddMovement() {
+    if (busy) return;
     const amt = Number(moveAmount) || 0;
     if (amt <= 0) {
       toast.error("Enter an amount");
@@ -175,7 +190,9 @@ export default function OwnerCashDrawerPage() {
       return;
     }
     const note = moveNote.trim() ? `${moveCategory} · ${moveNote.trim()}` : moveCategory;
+    setBusy(true);
     const res = await addCashMovement({ type: moveType!, amount: amt, note, category: moveCategory });
+    setBusy(false);
     if (!res.ok) {
       toast.error("Not recorded", { description: res.error });
       return;
@@ -201,30 +218,30 @@ export default function OwnerCashDrawerPage() {
           )}
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile
+            <FeatureStatCard
               icon={Wallet}
-              chip="mint"
+              tone="coral"
               value={String(closed.length)}
               label={openHere ? "Shifts closed · 1 open now" : "Shifts closed · none open"}
               delay={0}
             />
-            <StatTile
+            <FeatureStatCard
               icon={TriangleAlert}
-              chip="amber"
+              tone="tangerine"
               value={String(pending)}
               label={pending > 0 ? "Needs review · open a row" : "Needs review · all clear"}
               delay={0.05}
             />
-            <StatTile
+            <FeatureStatCard
               icon={TriangleAlert}
-              chip="coral"
+              tone="sunyellow"
               value={formatCurrency(gross.short)}
               label="Total short"
               delay={0.1}
             />
-            <StatTile
+            <FeatureStatCard
               icon={TriangleAlert}
-              chip="sky"
+              tone="charcoal"
               value={formatCurrency(gross.over)}
               label="Total over"
               delay={0.15}
@@ -253,7 +270,7 @@ export default function OwnerCashDrawerPage() {
                   placeholder="What you counted"
                 />
               </div>
-              <Button className="mt-4 w-full" size="lg" onClick={handleOpenDrawer}>
+              <Button className="mt-4 w-full" size="lg" loading={busy} onClick={handleOpenDrawer}>
                 Open drawer
               </Button>
             </Card>
@@ -348,10 +365,10 @@ export default function OwnerCashDrawerPage() {
                     />
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="ghost" className="flex-1" onClick={resetMove}>
+                    <Button variant="ghost" className="flex-1" disabled={busy} onClick={resetMove}>
                       Cancel
                     </Button>
-                    <Button className="flex-1" onClick={handleAddMovement}>
+                    <Button className="flex-1" loading={busy} onClick={handleAddMovement}>
                       Record
                     </Button>
                   </div>
@@ -411,9 +428,12 @@ export default function OwnerCashDrawerPage() {
               )}
             </CardHeader>
             {closed.length === 0 ? (
-              <p className="px-4 pb-6 text-sm text-[var(--text-muted)]">
-                No shifts have been closed yet.
-              </p>
+              <EmptyState
+                icon={Wallet}
+                title="No shifts have been closed yet"
+                description="Closed drawer sessions will show up here."
+                className="pb-6"
+              />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[860px] text-sm">
@@ -562,7 +582,9 @@ export default function OwnerCashDrawerPage() {
                                         placeholder="What you checked or decided"
                                       />
                                     </div>
-                                    <Button onClick={() => handleReview(s.id)}>Mark as reviewed</Button>
+                                    <Button loading={busy} onClick={() => handleReview(s.id)}>
+                                      Mark as reviewed
+                                    </Button>
                                   </div>
                                 )}
                                 {s.status === "reviewed" && (
@@ -617,7 +639,7 @@ export default function OwnerCashDrawerPage() {
                 placeholder="e.g. cashier left without closing"
               />
             </div>
-            <Button className="w-full" onClick={handleOwnerClose}>
+            <Button className="w-full" loading={busy} onClick={handleOwnerClose}>
               Close drawer
             </Button>
           </div>

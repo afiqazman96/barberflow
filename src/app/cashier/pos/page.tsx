@@ -937,7 +937,8 @@ export default function CashierPosPage() {
                 className="w-full"
                 size="lg"
                 onClick={handlePay}
-                disabled={!method || processing}
+                disabled={!method}
+                loading={processing}
               >
                 {processing ? "Processing…" : `Confirm · ${formatCurrency(total)}`}
               </Button>
@@ -974,11 +975,9 @@ export default function CashierPosPage() {
                   </p>
                 </div>
               )}
-              <div className="flex gap-2">
-                {lastReceipt && (
-                  <ReceiptEmailControl sale={lastReceipt} className="flex-1" label="Email" />
-                )}
-                <Button className="flex-1" onClick={handleClosePayment}>
+              <div className="space-y-2">
+                {lastReceipt && <ReceiptEmailControl sale={lastReceipt} label="Email" />}
+                <Button className="w-full" onClick={handleClosePayment}>
                   Done
                 </Button>
               </div>

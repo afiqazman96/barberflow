@@ -27,7 +27,7 @@ import { Input, Label } from "@/components/ui/input";
 import { StatusBadge } from "@/components/ui/badge";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { RecentShifts, WeekSchedule } from "@/components/domain/shift-cards";
-import { StatTile } from "@/components/domain/stat-tile";
+import { FeatureStatCard } from "@/components/domain/feature-stat-card";
 import { useStaffPortal } from "@/hooks/use-staff-portal";
 import { useAppStore } from "@/lib/store/app-store";
 import { changePassword } from "@/lib/auth/actions";
@@ -132,7 +132,7 @@ function ChangePasswordSection() {
             required
           />
         </div>
-        <Button type="submit" className="w-full" disabled={pending}>
+        <Button type="submit" className="w-full" loading={pending}>
           {pending ? "Updating…" : "Update password"}
         </Button>
       </form>
@@ -204,27 +204,27 @@ function StaffProfileContent() {
           </CardTitle>
         </CardHeader>
         <div className="grid grid-cols-2 gap-3">
-          <StatTile
+          <FeatureStatCard
             icon={DollarSign}
-            chip="mint"
+            tone="coral"
             value={formatCurrency(staff.monthlySales)}
             label="Monthly sales"
           />
-          <StatTile
+          <FeatureStatCard
             icon={Wallet}
-            chip="amber"
+            tone="tangerine"
             value={formatCurrency(staff.monthlyCommission)}
             label="Monthly commission"
           />
-          <StatTile
+          <FeatureStatCard
             icon={Users}
-            chip="sky"
+            tone="sunyellow"
             value={String(staff.todayCustomers)}
             label="Clients today"
           />
-          <StatTile
+          <FeatureStatCard
             icon={Target}
-            chip="coral"
+            tone="charcoal"
             value={formatCurrency(staff.monthlyTarget)}
             label="Monthly target"
           />
@@ -236,20 +236,34 @@ function StaffProfileContent() {
           <CardTitle>Contact</CardTitle>
         </CardHeader>
         <div className="space-y-3">
-          <a
-            href={`mailto:${staff.email}`}
-            className="flex items-center gap-3 text-sm text-[var(--text-muted)] transition hover:text-[var(--text)]"
-          >
-            <Mail className="h-4 w-4 text-[var(--gold)]" />
-            {staff.email}
-          </a>
-          <a
-            href={`tel:${staff.phone}`}
-            className="flex items-center gap-3 text-sm text-[var(--text-muted)] transition hover:text-[var(--text)]"
-          >
-            <Phone className="h-4 w-4 text-[var(--gold)]" />
-            {staff.phone}
-          </a>
+          {staff.email ? (
+            <a
+              href={`mailto:${staff.email}`}
+              className="flex items-center gap-3 text-sm text-[var(--text-muted)] transition hover:text-[var(--text)]"
+            >
+              <Mail className="h-4 w-4 text-[var(--gold)]" />
+              {staff.email}
+            </a>
+          ) : (
+            <div className="flex items-center gap-3 text-sm text-[var(--text-faint)]">
+              <Mail className="h-4 w-4 text-[var(--text-faint)]" />
+              No email on file
+            </div>
+          )}
+          {staff.phone ? (
+            <a
+              href={`tel:${staff.phone}`}
+              className="flex items-center gap-3 text-sm text-[var(--text-muted)] transition hover:text-[var(--text)]"
+            >
+              <Phone className="h-4 w-4 text-[var(--gold)]" />
+              {staff.phone}
+            </a>
+          ) : (
+            <div className="flex items-center gap-3 text-sm text-[var(--text-faint)]">
+              <Phone className="h-4 w-4 text-[var(--text-faint)]" />
+              No phone on file
+            </div>
+          )}
         </div>
       </Card>
 

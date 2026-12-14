@@ -1,7 +1,7 @@
 "use client";
 
 import { useConfirm } from "@/hooks/use-confirm";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Building2,
@@ -29,6 +29,7 @@ import { BranchQrPanel } from "@/components/domain/branch-qr";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
@@ -122,6 +123,12 @@ export function OwnerSettingsScreen({
 }) {
   const confirm = useConfirm();
   const [activeTab, setActiveTab] = useState<TabId>("profile");
+
+  // The header search's service results land here; `?tab=` picks the tab.
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab") as TabId | null;
+    if (tab && TABS.some((t) => t.id === tab)) setActiveTab(tab);
+  }, []);
 
   const storeServices = useAppStore((s) => s.services);
   const updateBranch = useAppStore((s) => s.updateBranch);
@@ -976,6 +983,7 @@ export function OwnerSettingsScreen({
                               <Button
                                 size="sm"
                                 variant="outline"
+                                loading={isSubmitting}
                                 onClick={() => handleRestoreBranch(branch)}
                               >
                                 <ArchiveRestore className="h-4 w-4" />
@@ -1076,6 +1084,7 @@ export function OwnerSettingsScreen({
                                   variant="ghost"
                                   size="sm"
                                   disabled={activeBranches.length <= 1}
+                                  loading={isSubmitting}
                                   title={
                                     activeBranches.length <= 1
                                       ? "A shop needs at least one branch"
@@ -1091,7 +1100,7 @@ export function OwnerSettingsScreen({
                           </Card>
                         );
                       })}
-                      <Button onClick={handleSaveBranches}>
+                      <Button onClick={handleSaveBranches} loading={isSubmitting}>
                         <Save className="h-4 w-4" />
                         Save Branches
                       </Button>
@@ -1221,9 +1230,12 @@ export function OwnerSettingsScreen({
                       </CardHeader>
                       <div className="space-y-3">
                         {filteredChairs.length === 0 && (
-                          <p className="py-6 text-center text-sm text-[var(--text-muted)]">
-                            No chairs for this branch yet.
-                          </p>
+                          <EmptyState
+                            icon={Armchair}
+                            title="No chairs for this branch yet"
+                            description="Add one so a barber has a station to be assigned to."
+                            className="py-6"
+                          />
                         )}
                         {filteredChairs.map((chair) => {
                           const assigned = directory.find(
@@ -1431,9 +1443,12 @@ export function OwnerSettingsScreen({
                         </Button>
                       </div>
                       {membershipPlans.length === 0 && (
-                        <Card className="py-10 text-center text-sm text-[var(--text-muted)]">
-                          No membership plans yet. Add one to offer member
-                          pricing.
+                        <Card className="py-4">
+                          <EmptyState
+                            icon={Crown}
+                            title="No membership plans yet"
+                            description="Add one to offer member pricing."
+                          />
                         </Card>
                       )}
                       {membershipPlans.map((plan) => (
@@ -1591,8 +1606,8 @@ export function OwnerSettingsScreen({
               />
             </div>
           </div>
-          <Button type="submit" className="w-full" size="lg">
-            Create Branch
+          <Button type="submit" className="w-full" size="lg" loading={isSubmitting}>
+            {isSubmitting ? "Creating…" : "Create Branch"}
           </Button>
         </form>
       </Modal>
@@ -1810,7 +1825,7 @@ export function OwnerSettingsScreen({
             type="submit"
             className="w-full"
             size="lg"
-            disabled={isSubmitting}
+            loading={isSubmitting}
           >
             {editingChairId ? "Save Changes" : "Add Chair"}
           </Button>

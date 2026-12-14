@@ -1,14 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Search, Phone, Mail, Calendar, Scissors } from "lucide-react";
+import { Search, Phone, Mail, Calendar, Scissors, Users } from "lucide-react";
 import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
-import { Input } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { StatusBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useAppStore } from "@/lib/store/app-store";
 import type { Customer } from "@/lib/types";
 import { formatCurrency, formatDate, initials } from "@/lib/utils";
@@ -19,6 +20,12 @@ export default function CashierCustomerPage() {
   const [search, setSearch] = useState("");
   const [membershipFilter, setMembershipFilter] = useState<string>("all");
   const [selected, setSelected] = useState<Customer | null>(null);
+
+  // The header search's `?q=` seeds this page's own name/phone filter.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setSearch(q);
+  }, []);
 
   const filtered = useMemo(() => {
     return CUSTOMERS.filter((c) => {
@@ -55,20 +62,20 @@ export default function CashierCustomerPage() {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <select
+            <Select
               value={membershipFilter}
               onChange={(e) => setMembershipFilter(e.target.value)}
-              className="h-11 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm"
+              className="sm:w-auto"
             >
               <option value="all">All Memberships</option>
               <option value="none">Walk-in</option>
               <option value="silver">Silver</option>
               <option value="gold">Gold</option>
               <option value="platinum">Platinum</option>
-            </select>
+            </Select>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-[var(--border)]">
+          <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-[var(--shadow-soft)]">
             <div className="hidden grid-cols-[1fr_auto_auto_auto] gap-4 border-b border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--text-faint)] md:grid">
               <span>Customer</span>
               <span className="w-24 text-center">Membership</span>
@@ -117,8 +124,12 @@ export default function CashierCustomerPage() {
           </div>
 
           {filtered.length === 0 && (
-            <Card className="py-12 text-center text-[var(--text-muted)]">
-              No customers found.
+            <Card className="py-4">
+              <EmptyState
+                icon={Users}
+                title="No customers found"
+                description="Try a different search or filter."
+              />
             </Card>
           )}
 

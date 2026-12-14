@@ -22,6 +22,7 @@ import { Input, Label, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { StatusBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { createStaffBooking } from "@/lib/bookings/actions";
 import { useAppStore } from "@/lib/store/app-store";
@@ -79,15 +80,22 @@ function OwnerAppointmentContent() {
   const [creating, setCreating] = useState(false);
   const [newBooking, setNewBooking] = useState(emptyNewBooking);
 
-  // The dashboard's New Booking shortcut (`?new=1`) opens this straight away.
+  // The dashboard's New Booking shortcut (`?new=1`) opens this straight away;
+  // the header search's `?q=` seeds this page's own customer-name filter.
   useEffect(() => {
     if (params.get("new") === "1") setCreateOpen(true);
+    const q = params.get("q");
+    if (q) setSearch(q);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Only barbers actually working on the chosen date can be booked.
-  const bookableBarbers = barbers.filter((b) =>
-    isRosteredOn(roster, leaves, b.id, newBooking.date),
+  // Only barbers actually working on the chosen date can be booked — rostered
+  // for it, or (for today) already clocked in, since an unscheduled/solo
+  // shift leaves no roster row but the barber is plainly available right now.
+  const bookableBarbers = barbers.filter(
+    (b) =>
+      isRosteredOn(roster, leaves, b.id, newBooking.date) ||
+      (newBooking.date === todayIso() && b.status !== "off-duty"),
   );
 
   const dates = useMemo(() => {
@@ -257,10 +265,10 @@ function OwnerAppointmentContent() {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <select
+            <Select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-11 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm"
+              className="sm:w-auto"
             >
               <option value="all">All Status</option>
               <option value="confirmed">Confirmed</option>
@@ -268,7 +276,7 @@ function OwnerAppointmentContent() {
               <option value="completed">Completed</option>
               <option value="no-show">No Show</option>
               <option value="cancelled">Cancelled</option>
-            </select>
+            </Select>
             <PillTabs
               tabs={[
                 { value: "list", label: "All Dates" },
@@ -356,8 +364,12 @@ function OwnerAppointmentContent() {
           )}
 
           {filtered.length === 0 && (
-            <Card className="py-12 text-center text-[var(--text-muted)]">
-              No appointments match your filters.
+            <Card className="py-4">
+              <EmptyState
+                icon={Search}
+                title="No appointments match your filters"
+                description="Try a different date or status, or book a new appointment."
+              />
             </Card>
           )}
         </div>
@@ -534,8 +546,8 @@ function OwnerAppointmentContent() {
               />
             </div>
           </div>
-          <Button type="submit" className="w-full" size="lg" disabled={creating}>
-            Book Appointment
+          <Button type="submit" className="w-full" size="lg" loading={creating}>
+            {creating ? "Booking…" : "Book Appointment"}
           </Button>
         </form>
       </Modal>

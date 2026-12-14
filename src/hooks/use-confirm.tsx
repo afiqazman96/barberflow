@@ -8,7 +8,9 @@ type Ask = {
   title: string;
   description?: string;
   confirmLabel?: string;
-  run: () => void;
+  /** May return a promise — the dialog awaits it before closing, so a real
+   * network call shows as busy instead of the dialog vanishing first. */
+  run: () => unknown;
 };
 
 /**

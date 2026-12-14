@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, XCircle } from "lucide-react";
+import { CalendarDays, CheckCircle2, ListOrdered, Receipt, Users, XCircle } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import type { Booking, QueueTicket, Sale, StaffMember, StaffStatus } from "@/lib/types";
 import { formatCurrency, initials } from "@/lib/utils";
@@ -13,7 +14,14 @@ import { formatCurrency, initials } from "@/lib/utils";
  * has loaded (queue, bookings, staff, sales), styled to match.
  */
 
-export function TodaysQueueCard({ tickets }: { tickets: QueueTicket[] }) {
+export function TodaysQueueCard({
+  tickets,
+  avgWaitLabel,
+}: {
+  tickets: QueueTicket[];
+  /** e.g. "~12 min avg wait" — shown next to the title. */
+  avgWaitLabel?: string;
+}) {
   const rows = tickets
     .filter((t) => t.status === "waiting" || t.status === "in-service" || t.status === "called")
     .slice(0, 5);
@@ -21,13 +29,22 @@ export function TodaysQueueCard({ tickets }: { tickets: QueueTicket[] }) {
   return (
     <Card className="flex flex-col">
       <CardHeader className="mb-3">
-        <CardTitle>Today&apos;s Queue</CardTitle>
+        <div className="min-w-0">
+          <CardTitle>Today&apos;s Queue</CardTitle>
+          {avgWaitLabel && (
+            <p className="mt-0.5 text-xs text-[var(--text-faint)]">{avgWaitLabel}</p>
+          )}
+        </div>
         <Badge variant="success" className="pulse-gold">
           Live
         </Badge>
       </CardHeader>
       {rows.length === 0 ? (
-        <p className="py-6 text-center text-sm text-[var(--text-muted)]">Queue is clear.</p>
+        <EmptyState
+          icon={ListOrdered}
+          title="Queue is clear"
+          description="Walk-ins will show up here as they check in."
+        />
       ) : (
         <ul className="space-y-2.5">
           {rows.map((t) => (
@@ -50,7 +67,13 @@ export function TodaysQueueCard({ tickets }: { tickets: QueueTicket[] }) {
   );
 }
 
-export function TodaysScheduleCard({ bookings }: { bookings: Booking[] }) {
+export function TodaysScheduleCard({
+  bookings,
+  viewAllHref,
+}: {
+  bookings: Booking[];
+  viewAllHref?: string;
+}) {
   const rows = [...bookings]
     .filter((b) => b.status !== "cancelled")
     .sort((a, b) => a.time.localeCompare(b.time))
@@ -60,16 +83,31 @@ export function TodaysScheduleCard({ bookings }: { bookings: Booking[] }) {
     <Card className="flex flex-col">
       <CardHeader className="mb-3">
         <CardTitle>Today&apos;s Schedule</CardTitle>
+        {viewAllHref && (
+          <Link
+            href={viewAllHref}
+            className="text-xs font-medium text-[var(--gold)] hover:underline"
+          >
+            View all →
+          </Link>
+        )}
       </CardHeader>
       {rows.length === 0 ? (
-        <p className="py-6 text-center text-sm text-[var(--text-muted)]">No bookings today.</p>
+        <EmptyState
+          icon={CalendarDays}
+          title="No bookings today"
+          description="New appointments will show up here."
+        />
       ) : (
         <ul className="space-y-2.5">
           {rows.map((b) => (
             <li key={b.id} className="flex items-center gap-3 text-sm">
-              <span className="w-12 shrink-0 font-display text-xs font-semibold text-[var(--lavender)]">
+              <span className="shrink-0 rounded-full bg-[var(--gold)]/12 px-2 py-1 font-display text-xs font-semibold text-[var(--gold)]">
                 {b.time}
               </span>
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--gold)]/15 text-xs font-semibold text-[var(--gold-soft)]">
+                {initials(b.customerName)}
+              </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{b.customerName}</p>
                 <p className="truncate text-xs text-[var(--text-muted)]">
@@ -111,13 +149,17 @@ export function BarberAvailabilityCard({
         <CardTitle>Barber Availability</CardTitle>
         <Link
           href={viewAllHref}
-          className="text-xs font-medium text-[var(--lavender)] hover:underline"
+          className="text-xs font-medium text-[var(--gold)] hover:underline"
         >
           View all →
         </Link>
       </CardHeader>
       {rows.length === 0 ? (
-        <p className="py-6 text-center text-sm text-[var(--text-muted)]">No barbers yet.</p>
+        <EmptyState
+          icon={Users}
+          title="No barbers yet"
+          description="Add staff to see their availability here."
+        />
       ) : (
         <ul className="space-y-2.5">
           {rows.map((b) => {
@@ -166,13 +208,17 @@ export function RecentTransactionsCard({
         <CardTitle>Recent Transactions</CardTitle>
         <Link
           href={viewAllHref}
-          className="text-xs font-medium text-[var(--lavender)] hover:underline"
+          className="text-xs font-medium text-[var(--gold)] hover:underline"
         >
           View all →
         </Link>
       </CardHeader>
       {rows.length === 0 ? (
-        <p className="py-6 text-center text-sm text-[var(--text-muted)]">No sales yet today.</p>
+        <EmptyState
+          icon={Receipt}
+          title="No sales yet today"
+          description="Completed transactions will show up here."
+        />
       ) : (
         <ul className="space-y-2.5">
           {rows.map((s) => {

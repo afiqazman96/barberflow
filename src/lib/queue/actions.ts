@@ -450,7 +450,15 @@ export async function updateTicket(
     if (!barberMay(target)) {
       return { ok: false, error: "Ask the counter to do that" };
     }
-    if (target === "AWAITING_PAYMENT" && ticket.assignedStaffId !== staff.id) {
+    // Only a literal barber is confined to their own customers here — an
+    // owner who has also taken a chair keeps full admin reach, same as the
+    // assignment check above, so they can still send any barber's ticket
+    // (their own included) on to payment.
+    if (
+      staff.role === "BARBER" &&
+      target === "AWAITING_PAYMENT" &&
+      ticket.assignedStaffId !== staff.id
+    ) {
       return { ok: false, error: "That isn't your customer" };
     }
   }
@@ -504,10 +512,15 @@ async function startServiceData(
 ): Promise<
   ActionResult<{ assignedStaffId: string; chairId: string | null }>
 > {
-  // A barber can only ever take a customer for themselves.
-  const barberId = isActingBarber(actor)
-    ? actor.id
-    : (patch.assignedStaffId ?? null);
+  // A barber can only ever take a customer for themselves — but an owner
+  // stays able to assign any barber even once they've taken a chair
+  // themselves (`isActingBarber` grants them barber capability for
+  // self-service, it was never meant to strip their admin reach down to
+  // self-assign only).
+  const barberId =
+    actor.role === "BARBER"
+      ? actor.id
+      : (patch.assignedStaffId ?? (isActingBarber(actor) ? actor.id : null));
   if (!barberId) {
     return { ok: false, error: "Pick a barber to start the service" };
   }
@@ -590,7 +603,9 @@ export async function releasePreferredBarber(
   staffId: string,
 ): Promise<ActionResult> {
   const { staff } = await requireShopSession();
-  if (isActingBarber(staff) && staff.id !== staffId) {
+  // A literal barber may only release their own queue; an owner who has
+  // also taken a chair keeps full admin reach over every barber's queue.
+  if (staff.role === "BARBER" && staff.id !== staffId) {
     return { ok: false, error: "Unauthorized" };
   }
 

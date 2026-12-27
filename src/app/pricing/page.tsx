@@ -149,7 +149,7 @@ export default function PricingPage() {
                 {p.popular && (
                   <Badge
                     variant="gold"
-                    className="absolute -top-2.5 left-1/2 -translate-x-1/2"
+                    className="absolute -top-3.5 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap border border-[var(--border)] bg-[var(--gold)] text-[var(--on-gold)]"
                   >
                     <Sparkles className="h-3 w-3" /> Most popular
                   </Badge>

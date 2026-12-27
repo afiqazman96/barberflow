@@ -176,8 +176,13 @@ export default function SuperAdminPackagesPage() {
                   className={`relative flex h-full flex-col ${pkg.popular ? "border-[var(--gold)]/40 ring-1 ring-[var(--gold)]/20" : ""}`}
                 >
                   {pkg.popular && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                      <Badge variant="gold">Most Popular</Badge>
+                    <div className="absolute -top-3.5 left-1/2 z-10 -translate-x-1/2">
+                      <Badge
+                        variant="gold"
+                        className="whitespace-nowrap border border-[var(--border)] bg-[var(--gold)] text-[var(--on-gold)]"
+                      >
+                        Most Popular
+                      </Badge>
                     </div>
                   )}
                   <CardHeader>
@@ -350,6 +355,22 @@ export default function SuperAdminPackagesPage() {
               className="mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-faint)] focus:border-[var(--gold)]/50 focus:outline-none focus:ring-1 focus:ring-[var(--gold)]/30"
             />
           </div>
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/50 px-3 py-3">
+            <input
+              type="checkbox"
+              checked={!!form.popular}
+              onChange={(e) => setForm({ ...form, popular: e.target.checked })}
+              className="mt-0.5 h-4 w-4 rounded border-[var(--border)] accent-[var(--gold)]"
+            />
+            <span className="text-sm">
+              <span className="font-medium">Most popular</span>
+              <span className="mt-0.5 block text-xs text-[var(--text-muted)]">
+                Shows the &quot;Most popular&quot; ribbon on /pricing. Only one
+                plan carries it — turning this on turns it off on every other
+                plan.
+              </span>
+            </span>
+          </label>
           <Button className="w-full" onClick={handleSave}>
             {editingId ? "Save Package" : "Create Package"}
           </Button>

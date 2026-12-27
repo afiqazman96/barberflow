@@ -474,6 +474,14 @@ export async function addPackage(
     ),
   });
 
+  // "Most popular" is a single ribbon on the pricing page, not a per-plan tag.
+  if (input.popular) {
+    await prisma.package.updateMany({
+      where: { id: { not: created.id } },
+      data: { popular: false },
+    });
+  }
+
   revalidatePath("/super-admin/packages");
   revalidatePath("/pricing");
   return { ok: true, data: { id: created.id } };
@@ -535,6 +543,15 @@ export async function updatePackage(
   // is already being billed — `mrr` stays what it was contracted at.
   const updated = await prisma.package.updateMany({ where: { id: packageId }, data });
   if (updated.count === 0) return { ok: false, error: "Plan not found" };
+
+  // "Most popular" is a single ribbon on the pricing page, not a per-plan tag
+  // — turning it on here turns it off everywhere else.
+  if (data.popular) {
+    await prisma.package.updateMany({
+      where: { id: { not: packageId } },
+      data: { popular: false },
+    });
+  }
 
   revalidatePath("/super-admin/packages");
   revalidatePath("/pricing");

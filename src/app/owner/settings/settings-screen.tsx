@@ -29,7 +29,7 @@ import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
 import { BranchQrPanel } from "@/components/domain/branch-qr";
 import { Button } from "@/components/ui/button";
-import { Input, Label, Select, Textarea } from "@/components/ui/input";
+import { Field, Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -800,8 +800,9 @@ export function OwnerSettingsScreen({
                       </div>
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                          <Label>Business Name</Label>
+                          <Label htmlFor="set-business-name">Business Name</Label>
                           <Input
+                            id="set-business-name"
                             value={profile.name}
                             onChange={(e) =>
                               setProfile({ ...profile, name: e.target.value })
@@ -809,8 +810,9 @@ export function OwnerSettingsScreen({
                           />
                         </div>
                         <div>
-                          <Label>Tax / SSM ID</Label>
+                          <Label htmlFor="set-tax-ssm-id">Tax / SSM ID</Label>
                           <Input
+                            id="set-tax-ssm-id"
                             value={profile.taxId}
                             onChange={(e) =>
                               setProfile({ ...profile, taxId: e.target.value })
@@ -818,8 +820,9 @@ export function OwnerSettingsScreen({
                           />
                         </div>
                         <div>
-                          <Label>Phone</Label>
+                          <Label htmlFor="set-phone">Phone</Label>
                           <Input
+                            id="set-phone"
                             inputMode="tel"
                             value={profile.phone}
                             onChange={(e) =>
@@ -828,8 +831,9 @@ export function OwnerSettingsScreen({
                           />
                         </div>
                         <div>
-                          <Label>Email</Label>
+                          <Label htmlFor="set-email">Email</Label>
                           <Input
+                            id="set-email"
                             type="email"
                             value={profile.email}
                             onChange={(e) =>
@@ -838,8 +842,9 @@ export function OwnerSettingsScreen({
                           />
                         </div>
                         <div className="sm:col-span-2">
-                          <Label>Address</Label>
+                          <Label htmlFor="set-address">Address</Label>
                           <Textarea
+                            id="set-address"
                             value={profile.address}
                             onChange={(e) =>
                               setProfile({ ...profile, address: e.target.value })
@@ -894,8 +899,9 @@ export function OwnerSettingsScreen({
                           </button>
                           {tax.serviceChargeEnabled && (
                             <div className="mt-3 max-w-[180px]">
-                              <Label>Rate (%)</Label>
+                              <Label htmlFor="set-rate">Rate (%)</Label>
                               <Input
+                                id="set-rate"
                                 type="number"
                                 min={0}
                                 max={100}
@@ -938,8 +944,9 @@ export function OwnerSettingsScreen({
                           {tax.sstEnabled && (
                             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                               <div>
-                                <Label>Rate (%)</Label>
+                                <Label htmlFor="set-rate-2">Rate (%)</Label>
                                 <Input
+                                  id="set-rate-2"
                                   type="number"
                                   min={0}
                                   max={100}
@@ -954,8 +961,9 @@ export function OwnerSettingsScreen({
                                 />
                               </div>
                               <div>
-                                <Label>SST registration no.</Label>
+                                <Label htmlFor="set-sst-registration-no">SST registration no.</Label>
                                 <Input
+                                  id="set-sst-registration-no"
                                   value={tax.sstRegNo}
                                   placeholder="W24-1234-56789012"
                                   onChange={(e) =>
@@ -972,8 +980,9 @@ export function OwnerSettingsScreen({
 
                         {(tax.serviceChargeEnabled || tax.sstEnabled) && (
                           <div>
-                            <Label>Apply charges to</Label>
+                            <Label htmlFor="set-apply-charges-to">Apply charges to</Label>
                             <Select
+                              id="set-apply-charges-to"
                               value={tax.applyTo}
                               onChange={(e) =>
                                 setTax({
@@ -1056,80 +1065,88 @@ export function OwnerSettingsScreen({
                         return (
                           <Card key={branch.id}>
                             <div className="space-y-3">
-                              <div className="flex items-center gap-2">
-                                <Input
-                                  value={draft.name}
-                                  onChange={(e) =>
-                                    patchBranchDraft(branch.id, {
-                                      name: e.target.value,
-                                    })
-                                  }
-                                  className="font-display font-semibold"
-                                />
-                                <StatusBadge status={draft.status} />
-                                <Select
-                                  value={draft.status}
-                                  aria-label={`${branch.name} status`}
-                                  className="w-32"
-                                  onChange={(e) =>
-                                    patchBranchDraft(branch.id, {
-                                      status: e.target
-                                        .value as BranchDetail["status"],
-                                    })
-                                  }
-                                >
-                                  <option value="open">Open</option>
-                                  <option value="busy">Busy</option>
-                                  <option value="closed">Closed</option>
-                                </Select>
+                              <div className="flex items-start gap-3">
+                                <Field label="Branch name" className="flex-1">
+                                  <Input
+                                    value={draft.name}
+                                    onChange={(e) =>
+                                      patchBranchDraft(branch.id, {
+                                        name: e.target.value,
+                                      })
+                                    }
+                                    className="font-display font-semibold"
+                                  />
+                                </Field>
+                                <Field label="Shop status" className="w-32 shrink-0">
+                                  <Select
+                                    value={draft.status}
+                                    onChange={(e) =>
+                                      patchBranchDraft(branch.id, {
+                                        status: e.target
+                                          .value as BranchDetail["status"],
+                                      })
+                                    }
+                                  >
+                                    <option value="open">Open</option>
+                                    <option value="busy">Busy</option>
+                                    <option value="closed">Closed</option>
+                                  </Select>
+                                </Field>
                               </div>
                               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <Input
-                                  value={draft.address}
-                                  placeholder="Address"
-                                  onChange={(e) =>
-                                    patchBranchDraft(branch.id, {
-                                      address: e.target.value,
-                                    })
-                                  }
-                                />
-                                <Input
-                                  value={draft.city}
-                                  placeholder="City"
-                                  onChange={(e) =>
-                                    patchBranchDraft(branch.id, {
-                                      city: e.target.value,
-                                    })
-                                  }
-                                />
+                                <Field label="Address">
+                                  <Input
+                                    value={draft.address}
+                                    onChange={(e) =>
+                                      patchBranchDraft(branch.id, {
+                                        address: e.target.value,
+                                      })
+                                    }
+                                  />
+                                </Field>
+                                <Field label="City">
+                                  <Input
+                                    value={draft.city}
+                                    onChange={(e) =>
+                                      patchBranchDraft(branch.id, {
+                                        city: e.target.value,
+                                      })
+                                    }
+                                  />
+                                </Field>
                               </div>
                               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                                <Input
-                                  inputMode="tel"
-                                  value={draft.phone}
-                                  placeholder="Phone"
-                                  onChange={(e) =>
-                                    patchBranchDraft(branch.id, {
-                                      phone: e.target.value,
-                                    })
-                                  }
-                                />
-                                <OpenHoursField
-                                  value={draft.openHours}
-                                  onChange={(openHours) =>
-                                    patchBranchDraft(branch.id, { openHours })
-                                  }
-                                />
-                                <Input
-                                  type="number"
-                                  value={draft.chairs}
-                                  placeholder="Chairs"
-                                  onChange={(e) =>
-                                    patchBranchDraft(branch.id, {
-                                      chairs: Number(e.target.value),
-                                    })
-                                  }
-                                />
+                                <Field label="Phone">
+                                  <Input
+                                    inputMode="tel"
+                                    value={draft.phone}
+                                    onChange={(e) =>
+                                      patchBranchDraft(branch.id, {
+                                        phone: e.target.value,
+                                      })
+                                    }
+                                  />
+                                </Field>
+                                <div>
+                                  <Label>Opening hours</Label>
+                                  <OpenHoursField
+                                    value={draft.openHours}
+                                    onChange={(openHours) =>
+                                      patchBranchDraft(branch.id, { openHours })
+                                    }
+                                  />
+                                </div>
+                                <Field label="Number of chairs" hint="Type a higher number to add chairs. Remove one in the Chairs tab.">
+                                  <Input
+                                    type="number"
+                                    value={draft.chairs}
+                                    onChange={(e) =>
+                                      patchBranchDraft(branch.id, {
+                                        chairs: Number(e.target.value),
+                                      })
+                                    }
+                                  />
+                                </Field>
                               </div>
                               <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/50 p-3">
                                 <BranchQrPanel branch={branch} compact />
@@ -1193,55 +1210,61 @@ export function OwnerSettingsScreen({
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </div>
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
-                              <Input
-                                value={draft.name}
-                                placeholder="Name"
-                                onChange={(e) =>
-                                  patchServiceDraft(svc.id, {
-                                    name: e.target.value,
-                                  })
-                                }
-                              />
-                              <Input
-                                value={draft.category}
-                                placeholder="Category"
-                                onChange={(e) =>
-                                  patchServiceDraft(svc.id, {
-                                    category: e.target.value,
-                                  })
-                                }
-                              />
-                              <Input
-                                type="number"
-                                value={draft.price}
-                                placeholder="Price"
-                                onChange={(e) =>
-                                  patchServiceDraft(svc.id, {
-                                    price: Number(e.target.value),
-                                  })
-                                }
-                              />
-                              <Input
-                                type="number"
-                                value={draft.membershipPrice}
-                                placeholder="Member price"
-                                onChange={(e) =>
-                                  patchServiceDraft(svc.id, {
-                                    membershipPrice: Number(e.target.value),
-                                  })
-                                }
-                              />
-                              <Input
-                                type="number"
-                                value={draft.durationMins}
-                                placeholder="Duration (min)"
-                                onChange={(e) =>
-                                  patchServiceDraft(svc.id, {
-                                    durationMins: Number(e.target.value),
-                                  })
-                                }
-                              />
+                            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+                              <Field label="Service name" className="col-span-2 lg:col-span-1">
+                                <Input
+                                  value={draft.name}
+                                  onChange={(e) =>
+                                    patchServiceDraft(svc.id, {
+                                      name: e.target.value,
+                                    })
+                                  }
+                                />
+                              </Field>
+                              <Field label="Category">
+                                <Input
+                                  value={draft.category}
+                                  onChange={(e) =>
+                                    patchServiceDraft(svc.id, {
+                                      category: e.target.value,
+                                    })
+                                  }
+                                />
+                              </Field>
+                              <Field label="Price (RM)">
+                                <Input
+                                  type="number"
+                                  value={draft.price}
+                                  onChange={(e) =>
+                                    patchServiceDraft(svc.id, {
+                                      price: Number(e.target.value),
+                                    })
+                                  }
+                                />
+                              </Field>
+                              <Field label="Member price (RM)">
+                                <Input
+                                  type="number"
+                                  value={draft.membershipPrice}
+                                  onChange={(e) =>
+                                    patchServiceDraft(svc.id, {
+                                      membershipPrice: Number(e.target.value),
+                                    })
+                                  }
+                                />
+                              </Field>
+                              <Field label="Duration (minutes)">
+                                <Input
+                                  type="number"
+                                  value={draft.durationMins}
+                                  placeholder="Duration (min)"
+                                  onChange={(e) =>
+                                    patchServiceDraft(svc.id, {
+                                      durationMins: Number(e.target.value),
+                                    })
+                                  }
+                                />
+                              </Field>
                             </div>
                             {svc.popular && (
                               <Badge variant="gold" className="mt-2">
@@ -1265,6 +1288,7 @@ export function OwnerSettingsScreen({
                           <CardTitle>Chair Configuration</CardTitle>
                           <div className="flex flex-wrap items-center gap-2">
                             <Select
+                              aria-label="Branch"
                               value={chairFilterBranchId}
                               onChange={(e) =>
                                 setChairFilterBranchId(e.target.value)
@@ -1397,8 +1421,9 @@ export function OwnerSettingsScreen({
                       </CardHeader>
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                          <Label>Grace Period (minutes)</Label>
+                          <Label htmlFor="set-grace-period-minutes">Grace Period (minutes)</Label>
                           <Input
+                            id="set-grace-period-minutes"
                             type="number"
                             min={1}
                             value={rules.gracePeriodMins}
@@ -1409,8 +1434,9 @@ export function OwnerSettingsScreen({
                           <p className="mt-1 text-xs text-[var(--text-faint)]">Shown on bookings and QR pages; how late a booked customer can arrive.</p>
                         </div>
                         <div>
-                          <Label>Long Wait Alert (minutes)</Label>
+                          <Label htmlFor="set-long-wait-alert-minutes">Long Wait Alert (minutes)</Label>
                           <Input
+                            id="set-long-wait-alert-minutes"
                             type="number"
                             min={1}
                             value={rules.maxWaitMins}
@@ -1440,8 +1466,9 @@ export function OwnerSettingsScreen({
                       </CardHeader>
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                          <Label>Advance Booking (days)</Label>
+                          <Label htmlFor="set-advance-booking-days">Advance Booking (days)</Label>
                           <Input
+                            id="set-advance-booking-days"
                             type="number"
                             min={1}
                             value={rules.advanceDays}
@@ -1452,8 +1479,9 @@ export function OwnerSettingsScreen({
                           <p className="mt-1 text-xs text-[var(--text-faint)]">How many days ahead a customer can book.</p>
                         </div>
                         <div>
-                          <Label>Cancel Window (hours)</Label>
+                          <Label htmlFor="set-cancel-window-hours">Cancel Window (hours)</Label>
                           <Input
+                            id="set-cancel-window-hours"
                             type="number"
                             min={1}
                             value={rules.cancelHours}
@@ -1464,8 +1492,9 @@ export function OwnerSettingsScreen({
                           <p className="mt-1 text-xs text-[var(--text-faint)]">Customers can&apos;t cancel on their own inside this window; the counter still can.</p>
                         </div>
                         <div>
-                          <Label>Slot Interval (minutes)</Label>
+                          <Label htmlFor="set-slot-interval-minutes">Slot Interval (minutes)</Label>
                           <Select
+                            id="set-slot-interval-minutes"
                             value={String(rules.slotInterval)}
                             onChange={(e) =>
                               setRules({ ...rules, slotInterval: Number(e.target.value) })
@@ -1592,8 +1621,9 @@ export function OwnerSettingsScreen({
       >
         <form onSubmit={handleAddBranch} className="space-y-4">
           <div>
-            <Label>Branch Name</Label>
+            <Label htmlFor="set-branch-name">Branch Name</Label>
             <Input
+              id="set-branch-name"
               value={newBranchForm.name}
               onChange={(e) =>
                 setNewBranchForm({ ...newBranchForm, name: e.target.value })
@@ -1603,8 +1633,9 @@ export function OwnerSettingsScreen({
             />
           </div>
           <div>
-            <Label>Address</Label>
+            <Label htmlFor="set-address-2">Address</Label>
             <Input
+              id="set-address-2"
               value={newBranchForm.address}
               onChange={(e) =>
                 setNewBranchForm({ ...newBranchForm, address: e.target.value })
@@ -1614,8 +1645,9 @@ export function OwnerSettingsScreen({
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <Label>City</Label>
+              <Label htmlFor="set-city">City</Label>
               <Input
+                id="set-city"
                 value={newBranchForm.city}
                 onChange={(e) =>
                   setNewBranchForm({ ...newBranchForm, city: e.target.value })
@@ -1624,8 +1656,9 @@ export function OwnerSettingsScreen({
               />
             </div>
             <div>
-              <Label>Phone</Label>
+              <Label htmlFor="set-phone-2">Phone</Label>
               <Input
+                id="set-phone-2"
                 inputMode="tel"
                 value={newBranchForm.phone}
                 onChange={(e) =>
@@ -1637,7 +1670,7 @@ export function OwnerSettingsScreen({
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <Label>Open Hours</Label>
+              <Label>Opening Hours</Label>
               <OpenHoursField
                 value={newBranchForm.openHours}
                 onChange={(openHours) =>
@@ -1646,8 +1679,9 @@ export function OwnerSettingsScreen({
               />
             </div>
             <div>
-              <Label>Chairs to Create</Label>
+              <Label htmlFor="set-number-of-chairs">Number of Chairs</Label>
               <Input
+                id="set-number-of-chairs"
                 type="number"
                 min={0}
                 value={newBranchForm.chairs}
@@ -1658,6 +1692,9 @@ export function OwnerSettingsScreen({
                   })
                 }
               />
+              <p className="mt-1 text-xs text-[var(--text-faint)]">
+                One for each barber seat. You can add more later.
+              </p>
             </div>
           </div>
           <Button type="submit" className="w-full" size="lg" loading={isSubmitting}>
@@ -1681,8 +1718,9 @@ export function OwnerSettingsScreen({
             }
           />
           <div>
-            <Label>Service Name</Label>
+            <Label htmlFor="set-service-name">Service Name</Label>
             <Input
+              id="set-service-name"
               value={newServiceForm.name}
               onChange={(e) =>
                 setNewServiceForm({ ...newServiceForm, name: e.target.value })
@@ -1692,8 +1730,9 @@ export function OwnerSettingsScreen({
             />
           </div>
           <div>
-            <Label>Category</Label>
+            <Label htmlFor="set-category">Category</Label>
             <Input
+              id="set-category"
               value={newServiceForm.category}
               onChange={(e) =>
                 setNewServiceForm({
@@ -1705,8 +1744,9 @@ export function OwnerSettingsScreen({
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <Label>Duration (min)</Label>
+              <Label htmlFor="set-duration-min">Duration (min)</Label>
               <Input
+                id="set-duration-min"
                 type="number"
                 value={newServiceForm.durationMins}
                 onChange={(e) =>
@@ -1718,8 +1758,9 @@ export function OwnerSettingsScreen({
               />
             </div>
             <div>
-              <Label>Price (RM)</Label>
+              <Label htmlFor="set-price-rm">Price (RM)</Label>
               <Input
+                id="set-price-rm"
                 type="number"
                 value={newServiceForm.price}
                 onChange={(e) =>
@@ -1731,8 +1772,9 @@ export function OwnerSettingsScreen({
               />
             </div>
             <div>
-              <Label>Member Price (RM)</Label>
+              <Label htmlFor="set-member-price-rm">Member Price (RM)</Label>
               <Input
+                id="set-member-price-rm"
                 type="number"
                 value={newServiceForm.membershipPrice}
                 onChange={(e) =>
@@ -1758,8 +1800,9 @@ export function OwnerSettingsScreen({
       >
         <form onSubmit={handleSubmitPlan} className="space-y-4">
           <div>
-            <Label>Plan Name</Label>
+            <Label htmlFor="set-plan-name">Plan Name</Label>
             <Input
+              id="set-plan-name"
               value={planForm.name}
               onChange={(e) =>
                 setPlanForm({ ...planForm, name: e.target.value })
@@ -1770,8 +1813,9 @@ export function OwnerSettingsScreen({
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <Label>Tier</Label>
+              <Label htmlFor="set-tier">Tier</Label>
               <Select
+                id="set-tier"
                 value={planForm.tier}
                 onChange={(e) =>
                   setPlanForm({
@@ -1786,8 +1830,9 @@ export function OwnerSettingsScreen({
               </Select>
             </div>
             <div>
-              <Label>Price (RM/year)</Label>
+              <Label htmlFor="set-price-rm-year">Price (RM/year)</Label>
               <Input
+                id="set-price-rm-year"
                 type="number"
                 min={0}
                 value={planForm.price}
@@ -1797,8 +1842,9 @@ export function OwnerSettingsScreen({
               />
             </div>
             <div>
-              <Label>Discount (%)</Label>
+              <Label htmlFor="set-discount">Discount (%)</Label>
               <Input
+                id="set-discount"
                 type="number"
                 min={0}
                 max={100}
@@ -1813,8 +1859,9 @@ export function OwnerSettingsScreen({
             </div>
           </div>
           <div>
-            <Label>Benefits (one per line)</Label>
+            <Label htmlFor="set-benefits-one-per-line">Benefits (one per line)</Label>
             <Textarea
+              id="set-benefits-one-per-line"
               rows={4}
               value={planForm.benefits}
               onChange={(e) =>
@@ -1824,8 +1871,9 @@ export function OwnerSettingsScreen({
             />
           </div>
           <div>
-            <Label>Members</Label>
+            <Label htmlFor="set-members">Members</Label>
             <Input
+              id="set-members"
               type="number"
               min={0}
               value={planForm.members}
@@ -1854,8 +1902,9 @@ export function OwnerSettingsScreen({
           {/* A chair belongs to its branch, so renaming never moves it. */}
           {!editingChairId && (
             <div>
-              <Label>Branch</Label>
+              <Label htmlFor="set-branch">Branch</Label>
               <Select
+                id="set-branch"
                 value={chairBranchId}
                 onChange={(e) => setChairBranchId(e.target.value)}
               >

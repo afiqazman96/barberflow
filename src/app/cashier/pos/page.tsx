@@ -402,6 +402,7 @@ export default function CashierPosPage() {
                 ) : (
                   <Sparkles className="h-4 w-4" />
                 )}
+                {tab === "services" ? "Products" : "Services"}
               </button>
             </div>
 

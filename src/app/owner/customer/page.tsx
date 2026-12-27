@@ -345,6 +345,7 @@ export default function OwnerCustomerPage() {
               />
             </div>
             <Select
+              aria-label="Filter by membership"
               value={membershipFilter}
               onChange={(e) => setMembershipFilter(e.target.value)}
               className="sm:w-auto"
@@ -356,6 +357,7 @@ export default function OwnerCustomerPage() {
               <option value="platinum">Platinum</option>
             </Select>
             <Select
+              aria-label="Sort customers"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
               className="sm:w-auto"

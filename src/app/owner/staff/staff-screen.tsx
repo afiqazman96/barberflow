@@ -28,7 +28,7 @@ import { FeatureStatCard } from "@/components/domain/feature-stat-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useNow } from "@/hooks/use-now";
 import { attendanceFor, openShiftOf } from "@/lib/roster";
-import { Input, Label, Select } from "@/components/ui/input";
+import { Field, Input, Label, Select } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -736,54 +736,58 @@ export function OwnerStaffScreen({
                             style={{ width: `${targetPct}%` }}
                           />
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-end gap-2">
                           {/* On/off duty is a clock-in or clock-out by the
                               barber (or an override on the Roster page) — the
                               owner only moves them between available and break,
                               and "busy" comes from a running service. */}
-                          <Select
-                            value={status}
-                            disabled={status === "off-duty" || status === "busy"}
-                            title={
-                              status === "off-duty"
-                                ? "Not clocked in — they start their own shift"
-                                : status === "busy"
-                                  ? "In service"
-                                  : undefined
-                            }
-                            onChange={(e) =>
-                              handleStatusChange(
-                                member.id,
-                                e.target.value as StaffStatus,
-                              )
-                            }
-                            className="h-9 flex-1 text-xs"
-                          >
-                            {status === "off-duty" ? (
-                              <option value="off-duty">off-duty · not clocked in</option>
-                            ) : status === "busy" ? (
-                              <option value="busy">busy · in service</option>
-                            ) : (
-                              <>
-                                <option value="available">available</option>
-                                <option value="break">break</option>
-                              </>
-                            )}
-                          </Select>
-                          <Select
-                            value={chairId ?? ""}
-                            onChange={(e) =>
-                              handleChairAssign(member.id, e.target.value)
-                            }
-                            className="h-9 flex-1 text-xs"
-                          >
-                            <option value="">No chair</option>
-                            {branchChairs.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.label}
-                              </option>
-                            ))}
-                          </Select>
+                          <Field label="Status" className="flex-1">
+                            <Select
+                              value={status}
+                              disabled={status === "off-duty" || status === "busy"}
+                              title={
+                                status === "off-duty"
+                                  ? "Not clocked in — they start their own shift"
+                                  : status === "busy"
+                                    ? "In service"
+                                    : undefined
+                              }
+                              onChange={(e) =>
+                                handleStatusChange(
+                                  member.id,
+                                  e.target.value as StaffStatus,
+                                )
+                              }
+                              className="h-9 text-xs"
+                            >
+                              {status === "off-duty" ? (
+                                <option value="off-duty">Off duty</option>
+                              ) : status === "busy" ? (
+                                <option value="busy">With customer</option>
+                              ) : (
+                                <>
+                                  <option value="available">Available</option>
+                                  <option value="break">On break</option>
+                                </>
+                              )}
+                            </Select>
+                          </Field>
+                          <Field label="Chair" className="flex-1">
+                            <Select
+                              value={chairId ?? ""}
+                              onChange={(e) =>
+                                handleChairAssign(member.id, e.target.value)
+                              }
+                              className="h-9 text-xs"
+                            >
+                              <option value="">No chair</option>
+                              {branchChairs.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.label}
+                                </option>
+                              ))}
+                            </Select>
+                          </Field>
                           <Button
                             variant="ghost"
                             size="sm"

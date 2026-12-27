@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { DatePicker, TimePicker } from "@/components/ui/date-time";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { isActingBarber } from "@/lib/auth/roles";
@@ -188,27 +189,19 @@ export function NewAppointmentModal({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <Label htmlFor="bk-date">Date</Label>
-            <Input
+            <DatePicker
               id="bk-date"
-              type="date"
               min={todayIso()}
               value={newBooking.date}
-              onChange={(e) =>
-                setNewBooking((f) => ({ ...f, date: e.target.value }))
-              }
-              required
+              onChange={(date) => setNewBooking((f) => ({ ...f, date }))}
             />
           </div>
           <div>
             <Label htmlFor="bk-time">Time</Label>
-            <Input
+            <TimePicker
               id="bk-time"
-              type="time"
               value={newBooking.time}
-              onChange={(e) =>
-                setNewBooking((f) => ({ ...f, time: e.target.value }))
-              }
-              required
+              onChange={(time) => setNewBooking((f) => ({ ...f, time }))}
             />
           </div>
         </div>

@@ -83,17 +83,20 @@ export function BranchQrPanel({
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-[var(--gold-soft)]">Walk-in QR</p>
-          <p className="truncate text-[10px] text-[var(--text-faint)]">{url}</p>
-          <div className="mt-1.5 flex gap-1">
-            <Button size="sm" variant="ghost" className="h-7 px-2" onClick={copyLink} aria-label="Copy walk-in link">
+          <p className="truncate text-xs text-[var(--text-faint)]">{url}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <Button size="sm" variant="outline" className="h-8 px-2.5" onClick={copyLink}>
               <Copy className="h-3 w-3" />
+              Copy walk-in link
             </Button>
-            <Button size="sm" variant="ghost" className="h-7 px-2 text-[10px]" onClick={copyBookingLink}>
-              Booking link
+            <Button size="sm" variant="outline" className="h-8 px-2.5" onClick={copyBookingLink}>
+              <Copy className="h-3 w-3" />
+              Copy booking link
             </Button>
-            <Button size="sm" variant="ghost" className="h-7 px-2" asChild>
-              <a href={url} target="_blank" rel="noreferrer" aria-label="Open walk-in page">
+            <Button size="sm" variant="ghost" className="h-8 px-2.5" asChild>
+              <a href={url} target="_blank" rel="noreferrer">
                 <ExternalLink className="h-3 w-3" />
+                Open walk-in page
               </a>
             </Button>
           </div>

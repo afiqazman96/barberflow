@@ -22,9 +22,11 @@ function planVariant(name: string): "gold" | "info" | "default" {
 }
 
 function FeatureSwitch({
+  label,
   enabled,
   onChange,
 }: {
+  label: string;
   enabled: boolean;
   onChange: () => void;
 }) {
@@ -32,6 +34,7 @@ function FeatureSwitch({
     <button
       type="button"
       role="switch"
+      aria-label={label}
       aria-checked={enabled}
       onClick={onChange}
       className={cn(
@@ -145,6 +148,7 @@ export default function SuperAdminFeaturesPage() {
                           <td key={pkg.id} className="px-4 py-4 text-center">
                             <div className="flex justify-center">
                               <FeatureSwitch
+                                label={`${label} on ${pkg.name}`}
                                 enabled={enabled}
                                 onChange={() => handleToggle(pkg.id, key)}
                               />

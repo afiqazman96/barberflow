@@ -20,7 +20,8 @@ import { PageTransition } from "@/components/layout/page-transition";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input, Label, Select } from "@/components/ui/input";
+import { DatePicker, TimePicker } from "@/components/ui/date-time";
+import { Label, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { FeatureStatCard } from "@/components/domain/feature-stat-card";
@@ -373,25 +374,21 @@ export default function OwnerRosterPage() {
                               </button>
                               {!off && day && (
                                 <div className="space-y-1">
-                                  <Input
-                                    type="time"
+                                  <TimePicker
+                                    icon={false}
+                                    commitOnClose
                                     aria-label={`${m.name} ${DAY_NAMES[d]} start`}
                                     value={day.start}
-                                    onChange={(e) =>
-                                      e.target.value &&
-                                      setRosterDay(m.id, d, { start: e.target.value })
-                                    }
-                                    className="h-8 px-1.5 text-xs"
+                                    onChange={(start) => setRosterDay(m.id, d, { start })}
+                                    className="h-8 justify-center px-1.5 text-xs"
                                   />
-                                  <Input
-                                    type="time"
+                                  <TimePicker
+                                    icon={false}
+                                    commitOnClose
                                     aria-label={`${m.name} ${DAY_NAMES[d]} end`}
                                     value={day.end}
-                                    onChange={(e) =>
-                                      e.target.value &&
-                                      setRosterDay(m.id, d, { end: e.target.value })
-                                    }
-                                    className="h-8 px-1.5 text-xs"
+                                    onChange={(end) => setRosterDay(m.id, d, { end })}
+                                    className="h-8 justify-center px-1.5 text-xs"
                                   />
                                 </div>
                               )}
@@ -428,12 +425,11 @@ export default function OwnerRosterPage() {
                   </div>
                   <div>
                     <Label htmlFor="lv-date">Date</Label>
-                    <Input
+                    <DatePicker
                       id="lv-date"
-                      type="date"
                       min={todayIso || undefined}
                       value={leaveForm.date}
-                      onChange={(e) => setLeaveForm((f) => ({ ...f, date: e.target.value }))}
+                      onChange={(date) => setLeaveForm((f) => ({ ...f, date }))}
                     />
                   </div>
                   <div>

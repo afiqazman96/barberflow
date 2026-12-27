@@ -1,6 +1,6 @@
 "use client";
 
-import { Input } from "@/components/ui/input";
+import { TimePicker } from "@/components/ui/date-time";
 import { closingMins, parseOpenHours } from "@/lib/roster";
 
 /**
@@ -24,19 +24,17 @@ export function OpenHoursField({
   return (
     <div>
       <div className="flex items-center gap-2">
-        <Input
-          type="time"
+        <TimePicker
           aria-label="Opening time"
           value={hours?.open ?? open}
-          onChange={(e) => set(e.target.value, hours?.close ?? close)}
+          onChange={(time) => set(time, hours?.close ?? close)}
           className="min-w-0 px-3"
         />
         <span className="shrink-0 text-xs text-[var(--text-faint)]">to</span>
-        <Input
-          type="time"
+        <TimePicker
           aria-label="Closing time"
           value={hours?.close ?? close}
-          onChange={(e) => set(hours?.open ?? open, e.target.value)}
+          onChange={(time) => set(hours?.open ?? open, time)}
           className="min-w-0 px-3"
         />
       </div>

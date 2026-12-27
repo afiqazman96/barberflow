@@ -359,6 +359,7 @@ export default function OwnerPosPage() {
                 ) : (
                   <Sparkles className="h-4 w-4" />
                 )}
+                {tab === "services" ? "Products" : "Services"}
               </button>
             </div>
 
@@ -492,7 +493,7 @@ export default function OwnerPosPage() {
                     className="mt-1"
                   >
                     <option value="">
-                      {needsBarber ? "Select…" : "No barber (retail)"}
+                      {needsBarber ? "Select…" : "No barber"}
                     </option>
                     {barbers.map((b) => (
                       <option key={b.id} value={b.id}>

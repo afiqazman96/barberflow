@@ -590,6 +590,7 @@ export default function SuperAdminTenantPage() {
                                 onClick={() => setArchiveTarget(tenant)}
                               >
                                 <Archive className="h-4 w-4" />
+                                Archive
                               </Button>
                             </>
                           )}

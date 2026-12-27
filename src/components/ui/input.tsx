@@ -30,6 +30,29 @@ export const Label = React.forwardRef<
 ));
 Label.displayName = "Label";
 
+/** A field with its name above it, tied together, and an optional line below
+ * saying what to put there. */
+export function Field({
+  label,
+  hint,
+  className,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  className?: string;
+  children: React.ReactElement<{ id?: string }>;
+}) {
+  const id = React.useId();
+  return (
+    <div className={cn("min-w-0", className)}>
+      <Label htmlFor={id}>{label}</Label>
+      {React.cloneElement(children, { id })}
+      {hint && <p className="mt-1 text-xs text-[var(--text-faint)]">{hint}</p>}
+    </div>
+  );
+}
+
 export const Textarea = React.forwardRef<
   HTMLTextAreaElement,
   React.TextareaHTMLAttributes<HTMLTextAreaElement>
@@ -98,11 +121,12 @@ export function Select({
         id={id}
         aria-label={ariaLabel}
         className={cn(
-          "flex h-11 w-full items-center justify-between gap-2 rounded-xl border-[var(--border-width)] border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm text-[var(--text)] outline-none transition focus:border-[var(--gold-dim)] focus:ring-2 focus:ring-[var(--gold)]/20 disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-11 w-full items-center justify-between gap-2 rounded-xl border-[var(--border-width)] border-[var(--border)] bg-[var(--bg-muted)] px-4 text-left text-sm text-[var(--text)] outline-none transition focus:border-[var(--gold-dim)] focus:ring-2 focus:ring-[var(--gold)]/20 [&>span]:truncate disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
       >
-        <SelectPrimitive.Value className="truncate" />
+        {/* Value drops its own className, so the trigger does the truncating. */}
+        <SelectPrimitive.Value />
         <SelectPrimitive.Icon asChild>
           <ChevronDown className="h-4 w-4 shrink-0 text-[var(--gold-dim)]" />
         </SelectPrimitive.Icon>

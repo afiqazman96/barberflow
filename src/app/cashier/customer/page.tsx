@@ -64,6 +64,7 @@ export default function CashierCustomerPage() {
               />
             </div>
             <Select
+              aria-label="Filter by membership"
               value={membershipFilter}
               onChange={(e) => setMembershipFilter(e.target.value)}
               className="sm:w-auto"

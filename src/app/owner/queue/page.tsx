@@ -410,6 +410,7 @@ function OwnerQueueContent() {
                         </Button>
                       )}
                       <Select
+                        aria-label={`Barber on ${chair.label}`}
                         value={chair.staffId ?? ""}
                         onChange={(e) => handleReassign(chair.id, e.target.value)}
                       >

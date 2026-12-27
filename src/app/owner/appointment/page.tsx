@@ -216,6 +216,7 @@ function OwnerAppointmentContent() {
               />
             </div>
             <Select
+              aria-label="Filter by status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="sm:w-auto"

@@ -299,6 +299,7 @@ export default function OwnerInventoryPage() {
               />
             </div>
             <Select
+              aria-label="Filter by category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
               className="sm:w-auto"

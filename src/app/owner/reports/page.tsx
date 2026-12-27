@@ -26,7 +26,8 @@ import { FeatureStatCard } from "@/components/domain/feature-stat-card";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input, Label, Select } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-time";
+import { Label, Select } from "@/components/ui/input";
 import { useAppStore } from "@/lib/store/app-store";
 import { isActingBarber } from "@/lib/auth/roles";
 import { peakHours, topServices, weeklyTrend } from "@/lib/analytics";
@@ -366,21 +367,23 @@ export default function OwnerReportsPage() {
                 </div>
               )}
               <div>
-                <Label>From</Label>
-                <Input
-                  type="date"
+                <Label htmlFor="rp-from">From</Label>
+                <DatePicker
+                  id="rp-from"
                   value={from}
                   max={to || undefined}
-                  onChange={(e) => setFrom(e.target.value)}
+                  onChange={setFrom}
+                  className="w-40"
                 />
               </div>
               <div>
-                <Label>To</Label>
-                <Input
-                  type="date"
+                <Label htmlFor="rp-to">To</Label>
+                <DatePicker
+                  id="rp-to"
                   value={to}
                   min={from || undefined}
-                  onChange={(e) => setTo(e.target.value)}
+                  onChange={setTo}
+                  className="w-40"
                 />
               </div>
               <div className="flex flex-wrap gap-1.5">

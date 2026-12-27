@@ -13,6 +13,8 @@ import {
   Timer,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Topbar } from "@/components/layout/app-shell";
+import { PageTransition } from "@/components/layout/page-transition";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/badge";
@@ -89,7 +91,10 @@ export default function CurrentServicePage() {
 
   if (!currentTicket) {
     return (
-      <div className="space-y-6">
+      <>
+        <Topbar title="Current Service" />
+        <PageTransition>
+          <div className="mx-auto max-w-lg space-y-6 p-4 md:p-6">
         <Link
           href="/staff/dashboard"
           className="inline-flex items-center gap-1.5 text-sm text-[var(--text-muted)] hover:text-[var(--text)]"
@@ -109,12 +114,17 @@ export default function CurrentServicePage() {
             <Link href="/staff/dashboard">Go to Dashboard</Link>
           </Button>
         </Card>
-      </div>
+          </div>
+        </PageTransition>
+      </>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <>
+      <Topbar title="Current Service" />
+      <PageTransition>
+        <div className="mx-auto max-w-lg space-y-6 p-4 md:p-6">
       <Link
         href="/staff/dashboard"
         className="inline-flex items-center gap-1.5 text-sm text-[var(--text-muted)] hover:text-[var(--text)]"
@@ -237,6 +247,8 @@ export default function CurrentServicePage() {
         <CheckCircle2 className="h-5 w-5" />
         Complete Service
       </Button>
-    </div>
+        </div>
+      </PageTransition>
+    </>
   );
 }

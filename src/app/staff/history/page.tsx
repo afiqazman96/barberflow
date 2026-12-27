@@ -3,6 +3,8 @@
 import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { History, Receipt, Scissors } from "lucide-react";
+import { Topbar } from "@/components/layout/app-shell";
+import { PageTransition } from "@/components/layout/page-transition";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/badge";
 import { FeatureStatCard } from "@/components/domain/feature-stat-card";
@@ -98,7 +100,10 @@ export default function StaffHistoryPage() {
   }, [staffSales, historyTickets]);
 
   return (
-    <div className="space-y-6">
+    <>
+      <Topbar title="History" />
+      <PageTransition>
+        <div className="mx-auto max-w-lg space-y-6 p-4 md:p-6">
       <motion.header
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -169,6 +174,8 @@ export default function StaffHistoryPage() {
           </div>
         )}
       </Card>
-    </div>
+        </div>
+      </PageTransition>
+    </>
   );
 }

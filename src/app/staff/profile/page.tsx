@@ -21,6 +21,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Topbar } from "@/components/layout/app-shell";
+import { PageTransition } from "@/components/layout/page-transition";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
@@ -147,7 +149,10 @@ function StaffProfileContent() {
   const branchName = branches.find((b) => b.id === staff?.branchId)?.name;
 
   return (
-    <div className="space-y-6">
+    <>
+      <Topbar title="Profile" />
+      <PageTransition>
+        <div className="mx-auto max-w-lg space-y-6 p-4 md:p-6">
       <motion.header
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -299,7 +304,9 @@ function StaffProfileContent() {
           return true;
         }}
       />
-    </div>
+        </div>
+      </PageTransition>
+    </>
   );
 }
 

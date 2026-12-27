@@ -20,6 +20,8 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Topbar } from "@/components/layout/app-shell";
+import { PageTransition } from "@/components/layout/page-transition";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/badge";
@@ -200,7 +202,10 @@ export default function StaffDashboardPage() {
   const isBreak = status === "break";
 
   return (
-    <div className="space-y-6">
+    <>
+      <Topbar title="Dashboard" />
+      <PageTransition>
+        <div className="mx-auto max-w-lg space-y-6 p-4 md:p-6">
       <motion.header
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -461,6 +466,8 @@ export default function StaffDashboardPage() {
           Go Available
         </Button>
       </Modal>
-    </div>
+        </div>
+      </PageTransition>
+    </>
   );
 }

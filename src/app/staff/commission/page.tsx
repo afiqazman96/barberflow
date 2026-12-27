@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Wallet, TrendingUp, Info, Receipt, HandCoins, CalendarX } from "lucide-react";
+import { Topbar } from "@/components/layout/app-shell";
+import { PageTransition } from "@/components/layout/page-transition";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { FeatureStatCard } from "@/components/domain/feature-stat-card";
@@ -46,7 +48,10 @@ export default function StaffCommissionPage() {
   const hasOverride = activeRules.some((r) => r.staffId === staff.id);
 
   return (
-    <div className="space-y-6">
+    <>
+      <Topbar title="Commission" />
+      <PageTransition>
+        <div className="mx-auto max-w-lg space-y-6 p-4 md:p-6">
       <motion.header
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -215,6 +220,8 @@ export default function StaffCommissionPage() {
             : "You're on the standard rate for each rule above — ask your owner if you think you're due an override."}
         </p>
       </Card>
-    </div>
+        </div>
+      </PageTransition>
+    </>
   );
 }

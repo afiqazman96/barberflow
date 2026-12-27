@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { expectSignOut } from "@/components/auth/session-watch";
 import { signOut } from "@/lib/auth/actions";
 import { useAppStore } from "@/lib/store/app-store";
 
@@ -48,6 +49,7 @@ export const SignOutButton = forwardRef<
   function handleSignOut() {
     if (onBeforeSignOut && !onBeforeSignOut()) return;
     onNavigate?.();
+    expectSignOut();
     startTransition(async () => {
       await signOut();
       setSession(null);

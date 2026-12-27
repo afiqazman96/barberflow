@@ -6,13 +6,21 @@ import { useRouter } from "next/navigation";
 import { Tv } from "lucide-react";
 import { toast } from "sonner";
 
+import { SessionEndedNotice } from "@/components/auth/session-watch";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { signIn } from "@/lib/auth/actions";
 import { homeRouteFor } from "@/lib/auth/roles";
 import { useAppStore } from "@/lib/store/app-store";
 
-export function TeamLoginForm({ defaultEmail }: { defaultEmail: string }) {
+export function TeamLoginForm({
+  defaultEmail,
+  ended,
+}: {
+  defaultEmail: string;
+  /** Sent here because the session ended, not by choice. */
+  ended: boolean;
+}) {
   const router = useRouter();
   const setSession = useAppStore((s) => s.setSession);
 
@@ -76,6 +84,7 @@ export function TeamLoginForm({ defaultEmail }: { defaultEmail: string }) {
         </div>
 
         <div className="card-surface p-5 md:p-7">
+          {ended && <SessionEndedNotice />}
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <Label>Email</Label>

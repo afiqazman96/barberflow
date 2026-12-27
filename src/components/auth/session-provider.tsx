@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect } from "react";
 import type { SessionUser } from "@/lib/auth/dto";
 import { ForcePasswordChange } from "@/components/auth/force-password-change";
 import { ImpersonationBanner } from "@/components/auth/impersonation-banner";
+import { SessionWatch } from "@/components/auth/session-watch";
 import { SuspendedScreen } from "@/components/auth/suspended-screen";
 import { usePlatformStore } from "@/lib/store/platform-store";
 import { useAppStore } from "@/lib/store/app-store";
@@ -60,6 +61,7 @@ export function SessionProvider({
 
   return (
     <SessionContext.Provider value={session}>
+      <SessionWatch loginPath={isShopRole ? "/" : "/platform"} />
       {session.impersonation && (
         <ImpersonationBanner
           platformAdminName={session.impersonation.platformAdminName}

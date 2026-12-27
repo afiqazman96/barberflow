@@ -9,11 +9,11 @@ import { TeamLoginForm } from "./login-form";
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ email?: string }>;
+  searchParams: Promise<{ email?: string; ended?: string }>;
 }) {
   await redirectIfSignedIn();
 
-  const { email } = await searchParams;
+  const { email, ended } = await searchParams;
 
-  return <TeamLoginForm defaultEmail={email ?? ""} />;
+  return <TeamLoginForm defaultEmail={email ?? ""} ended={ended === "1"} />;
 }

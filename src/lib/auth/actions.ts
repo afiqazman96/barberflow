@@ -14,6 +14,20 @@ import { getAuthUser, requireRole } from "./session";
 import type { ActionResult } from "./types";
 
 /**
+ * One account, one device: the newest sign-in wins and every other session of
+ * the same account stops working. `<SessionWatch>` tells the other device.
+ *
+ * A failure is logged rather than blocking the sign-in — being unable to end
+ * an old session is no reason to keep a shop locked out of its till.
+ */
+async function endOtherSessions(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+): Promise<void> {
+  const { error } = await supabase.auth.signOut({ scope: "others" });
+  if (error) console.error("could not end other sessions", error.message);
+}
+
+/**
  * Sign in with email + password (BACKEND_HANDOFF §7 `POST /auth/login`).
  *
  * Supabase verifies the credentials; we then confirm a domain row exists and
@@ -56,6 +70,7 @@ export async function signIn(
       where: { authUserId: data.user.id },
       data: { lastLoginAt: new Date() },
     });
+    await endOtherSessions(supabase);
     revalidatePath("/", "layout");
     return {
       ok: true,
@@ -77,6 +92,7 @@ export async function signIn(
   });
 
   if (admin?.active) {
+    await endOtherSessions(supabase);
     revalidatePath("/", "layout");
     return {
       ok: true,
@@ -100,7 +116,9 @@ export async function signIn(
 
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // Only this device. The default, `global`, would also end a session that has
+  // since taken over on another one.
+  await supabase.auth.signOut({ scope: "local" });
   revalidatePath("/", "layout");
 }
 
@@ -143,6 +161,7 @@ export async function changePassword(
   if (error) {
     return { ok: false, error: error.message };
   }
+  await endOtherSessions(supabase);
 
   await prisma.staff.updateMany({
     where: { authUserId: user.id },

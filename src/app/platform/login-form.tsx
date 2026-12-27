@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Lock, Scissors, Shield } from "lucide-react";
 import { toast } from "sonner";
 
+import { SessionEndedNotice } from "@/components/auth/session-watch";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { signIn, signOut } from "@/lib/auth/actions";
@@ -15,7 +16,7 @@ import { useAppStore } from "@/lib/store/app-store";
  * Hidden platform console — not linked from shop / customer UI.
  * Open directly: /platform
  */
-export function PlatformLoginForm() {
+export function PlatformLoginForm({ ended }: { ended: boolean }) {
   const router = useRouter();
   const setSession = useAppStore((s) => s.setSession);
   const [email, setEmail] = useState("");
@@ -80,6 +81,7 @@ export function PlatformLoginForm() {
           transition={{ delay: 0.08 }}
           className="card-surface overflow-hidden p-5 md:p-7"
         >
+          {ended && <SessionEndedNotice />}
           <div className="mb-5 flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/50 px-3 py-2.5 text-xs text-[var(--text-muted)]">
             <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--gold-soft)]" />
             Restricted — platform admin accounts only

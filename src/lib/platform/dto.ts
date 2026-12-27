@@ -14,6 +14,7 @@ import type {
   Invoice,
   OwnerAccount,
   Package,
+  PlatformAdminEntry,
   SupportTicket,
   Tenant,
 } from "@/lib/types";
@@ -213,6 +214,24 @@ export function ticketDto(t: {
     priority: PRIORITY_FROM_PRISMA[t.priority],
     status: TICKET_STATUS_FROM_PRISMA[t.status],
     createdAt: t.createdAt.toISOString().slice(0, 10),
+  };
+}
+
+export function platformAdminDto(a: {
+  id: string;
+  name: string;
+  email: string;
+  active: boolean;
+  authUserId: string | null;
+  createdAt: Date;
+}): PlatformAdminEntry {
+  return {
+    id: a.id,
+    name: a.name,
+    email: a.email,
+    active: a.active,
+    linked: a.authUserId !== null,
+    createdAt: a.createdAt.toISOString(),
   };
 }
 

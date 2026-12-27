@@ -10,12 +10,13 @@ import { notifyTicketStatusChanged } from "@/lib/notifications/actions";
 import { prisma } from "@/lib/prisma";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateTempPassword } from "@/lib/tenant-onboarding";
-import type { FeatureKey, Package, SupportTicket, Tenant } from "@/lib/types";
+import type { FeatureKey, Package, PlatformAdminEntry, SupportTicket, Tenant } from "@/lib/types";
 
 import {
   BILLING_TO_PRISMA,
   FEATURE_TO_PRISMA,
   pickOwnerStaff,
+  platformAdminDto,
   PRIORITY_TO_PRISMA,
   tenantDto,
   TICKET_STATUS_TO_PRISMA,
@@ -666,4 +667,112 @@ export async function raiseSupportTicket(input: {
 
   revalidatePath("/owner/support");
   return { ok: true, data: { id: created.id } };
+}
+
+// ---- Platform admins --------------------------------------------------------
+
+/**
+ * Invite another Super Admin. Platform-session only — an admin can grow the
+ * team without anyone sharing their own login, the same way a tenant owner
+ * invites staff (`createStaff`).
+ */
+export async function createPlatformAdmin(input: {
+  name: string;
+  email: string;
+}): Promise<ActionResult<{ admin: PlatformAdminEntry; tempPassword: string }>> {
+  await requirePlatformSession();
+
+  const name = clean(input.name, 120);
+  const email = clean(input.email, 200).toLowerCase();
+  if (!name) return { ok: false, error: "Name is required" };
+  if (!EMAIL_RE.test(email)) return { ok: false, error: "Check the email address" };
+
+  const taken = await prisma.platformAdmin.findUnique({
+    where: { email },
+    select: { id: true },
+  });
+  if (taken) return { ok: false, error: "Someone already uses this email" };
+
+  const tempPassword = generateTempPassword();
+  const admin = createAdminClient();
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password: tempPassword,
+    // Vouched for by the admin sending the invite; no inbox to click through.
+    email_confirm: true,
+  });
+  if (error || !data.user) {
+    return { ok: false, error: error?.message ?? "Could not create the login" };
+  }
+
+  try {
+    const created = await prisma.platformAdmin.create({
+      data: { name, email, authUserId: data.user.id },
+    });
+    revalidatePath("/super-admin/admins");
+    return { ok: true, data: { admin: platformAdminDto(created), tempPassword } };
+  } catch (cause) {
+    await admin.auth.admin.deleteUser(data.user.id);
+    if (isUniqueViolation(cause)) {
+      return { ok: false, error: "Someone already uses this email" };
+    }
+    throw cause;
+  }
+}
+
+/** New temporary password for a fellow admin, shown once. */
+export async function resetPlatformAdminPassword(
+  adminId: string,
+): Promise<ActionResult<{ tempPassword: string }>> {
+  await requirePlatformSession();
+
+  const target = await prisma.platformAdmin.findUnique({
+    where: { id: adminId },
+    select: { authUserId: true },
+  });
+  if (!target?.authUserId) return { ok: false, error: "Admin not found" };
+
+  const tempPassword = generateTempPassword();
+  const admin = createAdminClient();
+  const { error } = await admin.auth.admin.updateUserById(target.authUserId, {
+    password: tempPassword,
+  });
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/super-admin/admins");
+  return { ok: true, data: { tempPassword } };
+}
+
+/**
+ * Disable or re-enable a fellow admin's login. An admin can never disable
+ * their own account here — that would lock the console with nobody left able
+ * to flip it back.
+ */
+export async function setPlatformAdminActive(
+  adminId: string,
+  active: boolean,
+): Promise<ActionResult<{ admin: PlatformAdminEntry }>> {
+  const { admin: me } = await requirePlatformSession();
+  if (adminId === me.id) {
+    return { ok: false, error: "You cannot disable your own account" };
+  }
+
+  const target = await prisma.platformAdmin.findUnique({ where: { id: adminId } });
+  if (!target) return { ok: false, error: "Admin not found" };
+
+  if (target.authUserId) {
+    const admin = createAdminClient();
+    await admin.auth.admin.updateUserById(target.authUserId, {
+      // "none" lifts the ban; Supabase expects a duration string.
+      ban_duration: active ? "none" : "876000h",
+    });
+  }
+
+  const updated = await prisma.platformAdmin.update({
+    where: { id: adminId },
+    data: { active },
+  });
+
+  revalidatePath("/super-admin/admins");
+  return { ok: true, data: { admin: platformAdminDto(updated) } };
 }

@@ -11,6 +11,7 @@ import {
   Receipt,
   ToggleLeft,
   HeadphonesIcon,
+  Users,
 } from "lucide-react";
 import { AppShell, BrandMark, UserChip } from "@/components/layout/app-shell";
 import { ClusterDock, type NavCluster } from "@/components/layout/cluster-dock";
@@ -57,6 +58,7 @@ const clusters: NavCluster[] = [
     ],
   },
   { key: "support", label: "Support", icon: HeadphonesIcon, items: [{ href: "/super-admin/support", label: "Support", icon: HeadphonesIcon }] },
+  { key: "admins", label: "Admins", icon: Users, items: [{ href: "/super-admin/admins", label: "Admins", icon: Users }] },
 ];
 
 export function PortalShell({

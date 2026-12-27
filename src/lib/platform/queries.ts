@@ -2,9 +2,16 @@ import "server-only";
 
 import { requireShopSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import type { FeatureKey, Package, SupportTicket, Tenant } from "@/lib/types";
+import type { FeatureKey, Package, PlatformAdminEntry, SupportTicket, Tenant } from "@/lib/types";
 
-import { FEATURE_FROM_PRISMA, packageDto, pickOwnerStaff, tenantDto, ticketDto } from "./dto";
+import {
+  FEATURE_FROM_PRISMA,
+  packageDto,
+  pickOwnerStaff,
+  platformAdminDto,
+  tenantDto,
+  ticketDto,
+} from "./dto";
 
 /**
  * A shop session's own tenant, with its package's feature row — what the
@@ -92,6 +99,14 @@ export async function packagesFor(): Promise<{
     featureMatrix[row.id] = features;
   }
   return { packages, featureMatrix };
+}
+
+/** Every login to the Super Admin console itself, newest first. */
+export async function platformAdminsFor(): Promise<PlatformAdminEntry[]> {
+  const rows = await prisma.platformAdmin.findMany({
+    orderBy: { createdAt: "desc" },
+  });
+  return rows.map(platformAdminDto);
 }
 
 /** Every support ticket, newest first. */

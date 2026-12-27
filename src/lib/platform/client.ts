@@ -1,4 +1,11 @@
-import type { FeatureKey, Invoice, Package, SupportTicket, Tenant } from "@/lib/types";
+import type {
+  FeatureKey,
+  Invoice,
+  Package,
+  PlatformAdminEntry,
+  SupportTicket,
+  Tenant,
+} from "@/lib/types";
 
 /**
  * The browser's side of the Super Admin console: one fetch for the whole
@@ -11,6 +18,7 @@ export type PlatformSnapshot = {
   featureMatrix: Record<string, Record<FeatureKey, boolean>>;
   supportTickets: SupportTicket[];
   invoices: Invoice[];
+  admins: PlatformAdminEntry[];
 };
 
 export async function fetchPlatformSnapshot(): Promise<PlatformSnapshot | null> {

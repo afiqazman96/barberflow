@@ -1,7 +1,14 @@
 "use client";
 
 import { create } from "zustand";
-import type { FeatureKey, Invoice, Package, SupportTicket, Tenant } from "@/lib/types";
+import type {
+  FeatureKey,
+  Invoice,
+  Package,
+  PlatformAdminEntry,
+  SupportTicket,
+  Tenant,
+} from "@/lib/types";
 import {
   markInvoicePaid as markInvoicePaidAction,
   remindInvoiceDue as remindInvoiceDueAction,
@@ -13,9 +20,12 @@ import {
   archiveTenant as archiveTenantAction,
   changeTenantPlan as changeTenantPlanAction,
   convertTrialToActive as convertTrialToActiveAction,
+  createPlatformAdmin as createPlatformAdminAction,
   createTenant,
   resetOwnerPassword as resetOwnerPasswordAction,
+  resetPlatformAdminPassword as resetPlatformAdminPasswordAction,
   restoreTenant as restoreTenantAction,
+  setPlatformAdminActive as setPlatformAdminActiveAction,
   suspendTenant as suspendTenantAction,
   toggleFeature as toggleFeatureAction,
   updatePackage as updatePackageAction,
@@ -46,6 +56,7 @@ interface PlatformState {
   packages: Package[];
   supportTickets: SupportTicket[];
   invoices: Invoice[];
+  admins: PlatformAdminEntry[];
   featureMatrix: Record<string, Record<FeatureKey, boolean>>;
   /** True once the first real snapshot has landed. */
   hydrated: boolean;
@@ -104,6 +115,19 @@ interface PlatformState {
   markInvoicePaid: (invoiceId: string) => Promise<Result>;
   remindInvoice: (invoiceId: string) => Promise<Result>;
 
+  /** Invite another Super Admin. Temp password shown once, never persisted. */
+  addPlatformAdmin: (input: {
+    name: string;
+    email: string;
+  }) => Promise<
+    | { ok: true; admin: PlatformAdminEntry; tempPassword: string }
+    | { ok: false; error: string }
+  >;
+  resetPlatformAdminPassword: (
+    adminId: string,
+  ) => Promise<{ ok: true; tempPassword: string } | { ok: false; error: string }>;
+  setPlatformAdminActive: (adminId: string, active: boolean) => Promise<Result>;
+
   totalMrr: () => number;
   trialCount: () => number;
   expiredTrialCount: () => number;
@@ -115,6 +139,14 @@ function withTenant(tenants: Tenant[], updated: Tenant): Tenant[] {
   return tenants.map((t) => (t.id === updated.id ? updated : t));
 }
 
+/** Replace one admin in the list, or leave the list alone if it isn't there. */
+function withAdmin(
+  admins: PlatformAdminEntry[],
+  updated: PlatformAdminEntry,
+): PlatformAdminEntry[] {
+  return admins.map((a) => (a.id === updated.id ? updated : a));
+}
+
 const OFFLINE = "Check your connection and try again";
 
 export const usePlatformStore = create<PlatformState>((set, get) => ({
@@ -122,6 +154,7 @@ export const usePlatformStore = create<PlatformState>((set, get) => ({
   packages: [],
   supportTickets: [],
   invoices: [],
+  admins: [],
   featureMatrix: {},
   hydrated: false,
   myTenant: null,
@@ -320,6 +353,38 @@ export const usePlatformStore = create<PlatformState>((set, get) => ({
     try {
       const result = await remindInvoiceDueAction(invoiceId);
       if (!result.ok) return result;
+      return { ok: true };
+    } catch {
+      return { ok: false, error: OFFLINE };
+    }
+  },
+
+  addPlatformAdmin: async (input) => {
+    try {
+      const result = await createPlatformAdminAction(input);
+      if (!result.ok) return result;
+      set((s) => ({ admins: [result.data.admin, ...s.admins] }));
+      return { ok: true, admin: result.data.admin, tempPassword: result.data.tempPassword };
+    } catch {
+      return { ok: false, error: OFFLINE };
+    }
+  },
+
+  resetPlatformAdminPassword: async (adminId) => {
+    try {
+      const result = await resetPlatformAdminPasswordAction(adminId);
+      if (!result.ok) return result;
+      return { ok: true, tempPassword: result.data.tempPassword };
+    } catch {
+      return { ok: false, error: OFFLINE };
+    }
+  },
+
+  setPlatformAdminActive: async (adminId, active) => {
+    try {
+      const result = await setPlatformAdminActiveAction(adminId, active);
+      if (!result.ok) return result;
+      set((s) => ({ admins: withAdmin(s.admins, result.data.admin) }));
       return { ok: true };
     } catch {
       return { ok: false, error: OFFLINE };

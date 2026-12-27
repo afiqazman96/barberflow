@@ -73,6 +73,18 @@ export interface Tenant {
   updatedAt?: string;
 }
 
+/** A login to the Super Admin console itself — distinct from any tenant's staff. */
+export interface PlatformAdminEntry {
+  id: string;
+  name: string;
+  email: string;
+  active: boolean;
+  /** False for a row with no Supabase login behind it yet — the schema allows
+   * it, but every row created through the console has one. */
+  linked: boolean;
+  createdAt: string;
+}
+
 export type FeatureKey =
   | "queue"
   | "booking"

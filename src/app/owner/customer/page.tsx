@@ -373,7 +373,7 @@ export default function OwnerCustomerPage() {
           </div>
 
           {view === "table" ? (
-            <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-[var(--shadow-soft)]">
+            <div className="overflow-hidden rounded-2xl border-[var(--border-width)] border-[var(--border)] bg-[var(--bg-card)]">
               <div className="hidden grid-cols-[1fr_auto_auto_auto_auto] gap-4 border-b border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--text-faint)] lg:grid">
                 <span>Customer</span>
                 <span className="w-24 text-center">Membership</span>

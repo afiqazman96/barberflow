@@ -13,7 +13,7 @@ import {
   HeadphonesIcon,
 } from "lucide-react";
 import { AppShell, BrandMark, UserChip } from "@/components/layout/app-shell";
-import { FloatingNav } from "@/components/layout/floating-nav";
+import { ClusterDock, type NavCluster } from "@/components/layout/cluster-dock";
 import { useSession } from "@/components/auth/session-provider";
 import { usePlatformStore } from "@/lib/store/platform-store";
 
@@ -39,25 +39,24 @@ function OpenTicketsBell() {
   );
 }
 
-const navItems = [
-  { href: "/super-admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/super-admin/tenant", label: "Tenants", icon: Building2 },
-  { href: "/super-admin/subscription", label: "Subscription", icon: CreditCard },
-  { href: "/super-admin/invoices", label: "Invoices", icon: Receipt },
-  { href: "/super-admin/packages", label: "Packages", icon: Package },
-  { href: "/super-admin/features", label: "Features", icon: ToggleLeft },
-  { href: "/super-admin/support", label: "Support", icon: HeadphonesIcon },
-];
-
-// Features doesn't fit the six-slot dock — it's reachable via the centre
-// button's "Lagi" overflow instead (built from whatever isn't in this list).
-const PRIMARY_NAV_HREFS = [
-  "/super-admin/dashboard",
-  "/super-admin/tenant",
-  "/super-admin/subscription",
-  "/super-admin/invoices",
-  "/super-admin/packages",
-  "/super-admin/support",
+// Dashboard/Tenants/Subscription/Invoices/Support are single-item
+// clusters; Packages + Features share one "Plans" cluster (closely related
+// platform-config concerns) so the dock stays at 6 bubbles instead of 7.
+const clusters: NavCluster[] = [
+  { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, items: [{ href: "/super-admin/dashboard", label: "Dashboard", icon: LayoutDashboard }] },
+  { key: "tenants", label: "Tenants", icon: Building2, items: [{ href: "/super-admin/tenant", label: "Tenants", icon: Building2 }] },
+  { key: "subscription", label: "Subscription", icon: CreditCard, items: [{ href: "/super-admin/subscription", label: "Subscription", icon: CreditCard }] },
+  { key: "invoices", label: "Invoices", icon: Receipt, items: [{ href: "/super-admin/invoices", label: "Invoices", icon: Receipt }] },
+  {
+    key: "plans",
+    label: "Plans",
+    icon: Package,
+    items: [
+      { href: "/super-admin/packages", label: "Packages", icon: Package },
+      { href: "/super-admin/features", label: "Features", icon: ToggleLeft },
+    ],
+  },
+  { key: "support", label: "Support", icon: HeadphonesIcon, items: [{ href: "/super-admin/support", label: "Support", icon: HeadphonesIcon }] },
 ];
 
 export function PortalShell({
@@ -74,7 +73,7 @@ export function PortalShell({
   return (
     <AppShell
       sidebar={null}
-      bottomNav={<FloatingNav items={navItems} primary={PRIMARY_NAV_HREFS} />}
+      bottomNav={<ClusterDock clusters={clusters} />}
       headerExtra={{
         brand: <BrandMark title="BarberFlow" subtitle="Platform" />,
         bell: <OpenTicketsBell />,

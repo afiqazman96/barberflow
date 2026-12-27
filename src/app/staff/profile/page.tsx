@@ -153,7 +153,7 @@ function StaffProfileContent() {
         animate={{ opacity: 1, y: 0 }}
         className="text-center"
       >
-        <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-2xl gold-gradient font-display text-2xl font-bold text-[#0c0b09] shadow-[0_8px_32px_rgba(201,162,39,0.3)]">
+        <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-2xl gold-gradient font-display text-2xl font-bold text-white">
           {initials(staff.name)}
         </div>
         <h1 className="font-display text-2xl font-bold tracking-tight">

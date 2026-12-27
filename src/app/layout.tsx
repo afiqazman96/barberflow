@@ -1,15 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope, Outfit } from "next/font/google";
+import { Sora } from "next/font/google";
 import { Toaster } from "sonner";
 import { ServiceWorkerRegister } from "@/components/pwa/sw-register";
 import "./globals.css";
 
-const manrope = Manrope({
+// One typeface for both roles (body + display) — the rose/bold-outline
+// system's Sora, replacing the old Manrope/Outfit pairing. Both CSS vars
+// point at it so every existing `var(--font-manrope)`/`var(--font-outfit)`
+// consumer gets it without a rename sweep.
+const sora = Sora({
   variable: "--font-manrope",
   subsets: ["latin"],
 });
 
-const outfit = Outfit({
+const soraDisplay = Sora({
   variable: "--font-outfit",
   subsets: ["latin"],
 });
@@ -51,7 +55,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${manrope.variable} ${outfit.variable} h-full antialiased`}
+      className={`${sora.variable} ${soraDisplay.variable} h-full antialiased`}
     >
       <head>
         <script

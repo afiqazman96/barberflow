@@ -39,12 +39,10 @@ export function HeroStatCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
       className={cn(
-        "relative overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--hero-bg-elevated)] via-[var(--hero-bg)] to-[#1c1030] p-5 text-[var(--hero-text)] shadow-[var(--shadow)]",
+        "relative overflow-hidden rounded-3xl bg-[var(--hero-bg)] p-5 text-[var(--hero-text)]",
         className,
       )}
     >
-      <div className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-[var(--tangerine)]/20 blur-2xl" />
-      <div className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-[var(--coral)]/15 blur-2xl" />
       <div className="relative flex items-start justify-between gap-3">
         <p className="text-xs font-medium uppercase tracking-wider text-[var(--hero-text-muted)]">
           {label}
@@ -69,7 +67,7 @@ export function HeroStatCard({
           )}
           {pill && (
             <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-[var(--hero-text)]">
-              <TrendingUp className="h-3 w-3 text-[var(--gold)]" />
+              <TrendingUp className="h-3 w-3 text-[var(--gold-soft)]" />
               {pill}
             </span>
           )}

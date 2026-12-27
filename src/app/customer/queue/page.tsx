@@ -323,7 +323,7 @@ function QueueWizard() {
                       className={cn(
                         "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
                         selected
-                          ? "bg-[var(--gold)] text-[#0c0b09]"
+                          ? "bg-[var(--gold)] text-white"
                           : "bg-[var(--bg-muted)] text-[var(--text-muted)]",
                       )}
                     >

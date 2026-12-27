@@ -3,7 +3,9 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 
-const SEGMENT_COLORS = ["var(--gold)", "var(--tangerine)", "var(--sun-yellow)"];
+// A rose ramp for the 3 segments — not a 3-hue decorative mix (mustard
+// stays reserved for "needs attention" semantics, not chart variety).
+const SEGMENT_COLORS = ["var(--gold)", "var(--gold-soft)", "var(--coral-soft)"];
 
 const tooltipStyle = {
   background: "var(--bg-card)",

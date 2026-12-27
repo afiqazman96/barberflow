@@ -3,15 +3,13 @@
 import {
   Home,
   CalendarDays,
-  CalendarPlus,
   UserCircle,
   ShoppingCart,
   ListOrdered,
-  UserPlus,
   HeadphonesIcon,
 } from "lucide-react";
 import { AppShell, BrandMark, UserChip } from "@/components/layout/app-shell";
-import { FloatingNav } from "@/components/layout/floating-nav";
+import { ClusterDock, type NavCluster } from "@/components/layout/cluster-dock";
 import { QueueSync } from "@/components/domain/queue-sync";
 import { CashierShiftBanner } from "@/components/domain/cashier-shift";
 import { NotificationBell } from "@/components/domain/notification-bell";
@@ -19,33 +17,18 @@ import { HeaderSearch } from "@/components/domain/header-search";
 import { useSession } from "@/components/auth/session-provider";
 import { useAppStore } from "@/lib/store/app-store";
 
-const navItems = [
-  { href: "/cashier/dashboard", label: "Dashboard", icon: Home },
-  { href: "/cashier/queue", label: "Queue", icon: ListOrdered },
-  { href: "/cashier/appointment", label: "Booking", icon: CalendarDays },
-  { href: "/cashier/customer", label: "Customers", icon: UserCircle },
+// Six single-item clusters — flat dock, every destination always visible
+// (no radial fan / overflow needed at this count).
+const clusters: NavCluster[] = [
+  { key: "dashboard", label: "Dashboard", icon: Home, items: [{ href: "/cashier/dashboard", label: "Dashboard", icon: Home }] },
+  { key: "queue", label: "Queue", icon: ListOrdered, items: [{ href: "/cashier/queue", label: "Queue", icon: ListOrdered }] },
+  { key: "booking", label: "Booking", icon: CalendarDays, items: [{ href: "/cashier/appointment", label: "Booking", icon: CalendarDays }] },
+  { key: "customers", label: "Customers", icon: UserCircle, items: [{ href: "/cashier/customer", label: "Customers", icon: UserCircle }] },
   // Sell, Payment, Sales & Receipts and Cash Drawer are one POS workflow —
   // payment happens in a modal over the cart, and the rest are grouped as
-  // tabs (see PosSubnav) instead of separate sidebar items.
-  { href: "/cashier/pos", label: "POS Sale", icon: ShoppingCart },
-  { href: "/cashier/support", label: "Support", icon: HeadphonesIcon },
-];
-
-// Four docked destinations split evenly either side of the centre button;
-// POS and Support live behind the centre button's radial fan ("More" in
-// there opens the rest).
-const PRIMARY_NAV_HREFS = [
-  "/cashier/dashboard",
-  "/cashier/appointment",
-  "/cashier/customer",
-  "/cashier/queue",
-];
-
-const quickActions = [
-  { href: "/cashier/appointment?new=1", label: "New Booking", icon: CalendarPlus },
-  { href: "/cashier/queue?register=1", label: "Walk-in", icon: UserPlus },
-  { href: "/cashier/pos", label: "POS Sale", icon: ShoppingCart },
-  { href: "/cashier/queue", label: "Queue", icon: ListOrdered },
+  // tabs (see PosSubnav) instead of separate nav destinations.
+  { key: "pos", label: "POS Sale", icon: ShoppingCart, items: [{ href: "/cashier/pos", label: "POS Sale", icon: ShoppingCart }] },
+  { key: "support", label: "Support", icon: HeadphonesIcon, items: [{ href: "/cashier/support", label: "Support", icon: HeadphonesIcon }] },
 ];
 
 export function PortalShell({
@@ -59,9 +42,7 @@ export function PortalShell({
   return (
     <AppShell
       sidebar={null}
-      bottomNav={
-        <FloatingNav items={navItems} primary={PRIMARY_NAV_HREFS} quickActions={quickActions} />
-      }
+      bottomNav={<ClusterDock clusters={clusters} />}
       headerExtra={{
         brand: <BrandMark title={business.name} subtitle="Cashier Portal" logoUrl={business.logoUrl} />,
         search: <HeaderSearch basePath="cashier" />,

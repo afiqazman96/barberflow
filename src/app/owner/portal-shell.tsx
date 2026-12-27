@@ -4,10 +4,8 @@ import {
   Home,
   ListOrdered,
   CalendarDays,
-  CalendarPlus,
   ShoppingCart,
   UserCog,
-  UserPlus,
   Users,
   Percent,
   Package,
@@ -20,7 +18,7 @@ import {
 } from "lucide-react";
 import { AppShell, BrandMark, UserChip } from "@/components/layout/app-shell";
 import { Select } from "@/components/ui/input";
-import { FloatingNav } from "@/components/layout/floating-nav";
+import { ClusterDock, type NavCluster } from "@/components/layout/cluster-dock";
 import { QueueSync } from "@/components/domain/queue-sync";
 import { NotificationBell } from "@/components/domain/notification-bell";
 import { HeaderSearch } from "@/components/domain/header-search";
@@ -68,28 +66,26 @@ const navItems = [
   { href: "/owner/settings", label: "Settings", icon: Settings },
 ];
 
-// The dock's six primary destinations, either side of the centre button —
-// Dashboard/Booking/Pelanggan to the left, Inventori/Laporan/Tetapan to the
-// right. Queue, POS, and the rest live behind the centre button's radial
-// fan ("Lagi" in there opens the rest), same as the reference layout.
-const PRIMARY_NAV_HREFS = [
-  "/owner/dashboard",
-  "/owner/appointment",
-  "/owner/customer",
-  "/owner/inventory",
-  "/owner/reports",
-  "/owner/settings",
+// The dock's five task clusters — every nav item sits in exactly one, so
+// nothing is hidden behind a "more" overflow the way the old six-slot dock
+// needed for the remaining 7 of 13 items.
+const CLUSTER_HREFS: { key: string; label: string; icon: NavCluster["icon"]; hrefs: string[] }[] = [
+  { key: "today", label: "Today", icon: Home, hrefs: ["/owner/dashboard", "/owner/queue", "/owner/appointment"] },
+  { key: "money", label: "Money", icon: ShoppingCart, hrefs: ["/owner/pos", "/owner/billing", "/owner/commission"] },
+  { key: "people", label: "People", icon: Users, hrefs: ["/owner/staff", "/owner/roster", "/owner/customer"] },
+  { key: "catalog", label: "Catalog", icon: Package, hrefs: ["/owner/inventory", "/owner/reports"] },
+  { key: "setup", label: "Setup", icon: Settings, hrefs: ["/owner/settings", "/owner/support"] },
 ];
 
-// The radial fan's quick actions — shortcuts that do something (open a
-// create modal, or jump straight to a frequent workflow) rather than plain
-// module navigation (that's what the dock itself and "Lagi" are for).
-const quickActions = [
-  { href: "/owner/appointment?new=1", label: "New Booking", icon: CalendarPlus },
-  { href: "/owner/queue?register=1", label: "Walk-in", icon: UserPlus },
-  { href: "/owner/pos", label: "POS Sale", icon: ShoppingCart },
-  { href: "/owner/queue", label: "Queue", icon: ListOrdered },
-];
+function useOwnerClusters(items: typeof navItems): NavCluster[] {
+  const byHref = new Map(items.map((item) => [item.href, item]));
+  return CLUSTER_HREFS.map((cluster) => ({
+    key: cluster.key,
+    label: cluster.label,
+    icon: cluster.icon,
+    items: cluster.hrefs.map((href) => byHref.get(href)).filter((x): x is (typeof items)[number] => !!x),
+  })).filter((cluster) => cluster.items.length > 0);
+}
 
 const BRANCH_STATUS_STYLE: Record<string, { label: string; fill: string }> = {
   open: { label: "Open", fill: "bg-[var(--gold)] text-white" },
@@ -150,14 +146,13 @@ export function PortalShell({
 }) {
   const business = useAppStore((s) => s.businessProfile);
   const gatedNavItems = useGatedNavItems(navItems);
+  const clusters = useOwnerClusters(gatedNavItems);
   const session = useSession();
 
   return (
     <AppShell
       sidebar={null}
-      bottomNav={
-        <FloatingNav items={gatedNavItems} primary={PRIMARY_NAV_HREFS} quickActions={quickActions} />
-      }
+      bottomNav={<ClusterDock clusters={clusters} />}
       headerExtra={{
         brand: (
           <BrandMark title={business.name} subtitle="Barber Shop Management" logoUrl={business.logoUrl} />

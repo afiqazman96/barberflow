@@ -146,9 +146,8 @@ export default function OwnerBillingPage() {
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="relative overflow-hidden rounded-3xl bg-[var(--hero-bg)] p-6 text-[var(--hero-text)] shadow-[var(--shadow)] md:p-8"
+            className="relative overflow-hidden rounded-3xl bg-[var(--hero-bg)] p-6 text-[var(--hero-text)] md:p-8"
           >
-            <div className="pointer-events-none absolute -right-8 -top-8 h-40 w-40 rounded-full bg-[var(--gold)]/10 blur-3xl" />
             <div className="relative flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold)]">

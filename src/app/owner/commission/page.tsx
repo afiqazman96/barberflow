@@ -418,7 +418,7 @@ export default function OwnerCommissionPage() {
                     <span
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-display text-sm font-bold ${
                         i === 0
-                          ? "gold-gradient text-[#0c0b09]"
+                          ? "gold-gradient text-white"
                           : "bg-[var(--bg-muted)] text-[var(--text-muted)]"
                       }`}
                     >

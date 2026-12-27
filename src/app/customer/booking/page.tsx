@@ -390,7 +390,7 @@ function BookingWizard() {
                           "rounded-xl py-2 text-xs font-medium transition",
                           taken && "cursor-not-allowed opacity-30 line-through",
                           time === slot
-                            ? "bg-[var(--gold)] text-[#0c0b09]"
+                            ? "bg-[var(--gold)] text-white"
                             : "bg-[var(--bg-muted)] hover:bg-[var(--bg-hover)]",
                         )}
                       >

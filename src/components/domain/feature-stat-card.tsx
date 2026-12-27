@@ -4,55 +4,49 @@ import { motion } from "framer-motion";
 import { ArrowDownRight, ArrowUpRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Four solid, opaque tones — one per KPI card, matching the reference's
-// "each card is its own color" headline row rather than four repeats of one
-// card style.
+// One flat bold-outline card style for every KPI tile — varying only by
+// icon-tile color: "coral"/"tangerine"/"sunyellow" are all the same plain
+// card now (kept as distinct prop values only so callers don't need
+// changing), and "charcoal" is the one dark hero-style tile. Previously
+// four different gradient tones; collapsed to this disciplined set so the
+// row reads as one coherent card, not four competing colors.
 const TONE_STYLES = {
-  coral: "bg-gradient-to-br from-[var(--gold)] to-[var(--gold-dim)] text-white",
-  tangerine: "bg-gradient-to-br from-[var(--tangerine)] to-[#e6790a] text-white",
-  // Dark text on this one — white at any opacity fails contrast against the
-  // bright sun-yellow fill (WCAG flags white-on-#FFBB00 even at full
-  // strength), unlike the other three tones which are dark enough for white
-  // to read cleanly.
-  sunyellow: "bg-gradient-to-br from-[var(--sun-yellow)] to-[var(--tangerine)] text-[#5c3d00]",
-  charcoal:
-    "border border-white/8 bg-gradient-to-br from-[var(--hero-bg-elevated)] to-[var(--hero-bg)] text-[var(--hero-text)]",
+  coral: "bg-[var(--bg-card)] text-[var(--text)]",
+  tangerine: "bg-[var(--bg-card)] text-[var(--text)]",
+  sunyellow: "bg-[var(--bg-card)] text-[var(--text)]",
+  charcoal: "bg-[var(--hero-bg)] text-[var(--hero-text)]",
 } as const;
 
+// "sunyellow" used to be the mustard/warning-colored tile, but callers pick
+// a tone purely for row variety (top-earner, VIP customer, days off, cash
+// variance alike) with no shared "needs attention" meaning — so it stays
+// neutral like "tangerine", not mustard. A genuinely semantic warning should
+// say so in its own label/value, not borrow this prop's color.
 const ICON_CHIP_TONE = {
-  coral: "bg-white/20 text-white",
-  tangerine: "bg-white/20 text-white",
-  sunyellow: "bg-white/35 text-[#5c3d00]",
+  coral: "bg-[var(--coral-soft)] text-[var(--gold-dim)]",
+  tangerine: "bg-[var(--chip-mint-bg)] text-[var(--text)]",
+  sunyellow: "bg-[var(--chip-mint-bg)] text-[var(--text)]",
   charcoal: "bg-white/10 text-[var(--hero-text)]",
 } as const;
 
 const MUTED_TONE = {
-  coral: "text-white/80",
-  tangerine: "text-white/80",
-  sunyellow: "text-[#5c3d00]/75",
+  coral: "text-[var(--text-muted)]",
+  tangerine: "text-[var(--text-muted)]",
+  sunyellow: "text-[var(--text-muted)]",
   charcoal: "text-[var(--hero-text-muted)]",
 } as const;
 
 const TREND_CHIP_TONE = {
-  coral: "bg-white/90 text-[var(--gold-dim)]",
-  tangerine: "bg-white/90 text-[#b35f00]",
-  sunyellow: "bg-[#5c3d00]/90 text-white",
-  charcoal: "bg-[var(--gold-soft)] text-white",
-} as const;
-
-// A soft ambient glow behind each card, tinted to its own tone — the
-// layered, lit-from-within depth a flat card is missing.
-const GLOW_TONE = {
-  coral: "bg-[var(--gold)]/45",
-  tangerine: "bg-[var(--tangerine)]/45",
-  sunyellow: "bg-[var(--sun-yellow)]/45",
-  charcoal: "bg-[var(--gold)]/30",
+  coral: "bg-[var(--chip-mint-bg)] text-[#2f7a56]",
+  tangerine: "bg-[var(--chip-mint-bg)] text-[#2f7a56]",
+  sunyellow: "bg-[var(--chip-mint-bg)] text-[#2f7a56]",
+  charcoal: "bg-white/10 text-[var(--hero-text)]",
 } as const;
 
 /**
- * The four headline cards at the top of the owner dashboard — each a solid,
- * distinct color so the row reads as a set of instruments, not four repeats
- * of the same card. Everything else (lists, charts) stays on the plain
+ * The four headline cards at the top of the owner dashboard — one coherent
+ * bold-outline card style (varying only by icon-tile color), not four
+ * different tones. Everything else (lists, charts) stays on the plain
  * white `card-surface` treatment.
  */
 export function FeatureStatCard({
@@ -77,51 +71,15 @@ export function FeatureStatCard({
 }) {
   return (
     <div className="relative">
-      <div
-        className={cn(
-          "pointer-events-none absolute -inset-3 -z-10 rounded-[2rem] blur-2xl",
-          GLOW_TONE[tone],
-        )}
-      />
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay, duration: 0.3 }}
         className={cn(
-          "relative flex flex-col gap-3 overflow-hidden rounded-[1.5rem] p-4 shadow-[var(--shadow)]",
+          "relative flex flex-col gap-3 overflow-hidden rounded-[1.5rem] border-[var(--border-width)] border-[var(--border)] p-4",
           TONE_STYLES[tone],
         )}
       >
-        {/* A glossy sheen — a soft diagonal light catching the upper-left,
-            plus a hairline top highlight — so the solid fill reads as
-            lacquered and lit, not flat paint. */}
-        <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_120%_70%_at_12%_-10%,rgba(255,255,255,0.4),transparent_60%)]"
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute inset-x-3 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent"
-          aria-hidden
-        />
-        {tone === "charcoal" && (
-          <svg
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-full w-full"
-            viewBox="0 0 300 150"
-            preserveAspectRatio="none"
-            aria-hidden
-          >
-            <path
-              d="M0,110 C70,135 140,75 210,100 C250,114 280,95 300,100 L300,150 L0,150 Z"
-              fill="var(--gold)"
-              opacity="0.22"
-            />
-            <path
-              d="M0,125 C90,95 160,145 300,118 L300,150 L0,150 Z"
-              fill="var(--gold-soft)"
-              opacity="0.16"
-            />
-          </svg>
-        )}
         <div className="pointer-events-none absolute -bottom-4 -right-4 opacity-[0.16]" aria-hidden>
           {artwork ?? <Icon className="h-24 w-24 rotate-[-12deg]" strokeWidth={1.5} />}
         </div>

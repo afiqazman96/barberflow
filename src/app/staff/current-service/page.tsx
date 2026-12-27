@@ -154,7 +154,7 @@ export default function CurrentServicePage() {
       </motion.header>
 
       <Card className="pulse-gold overflow-hidden p-0">
-        <div className="gold-gradient px-5 py-6 text-[#0c0b09]">
+        <div className="gold-gradient px-5 py-6 text-white">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Timer className="h-5 w-5" />

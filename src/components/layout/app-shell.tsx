@@ -70,10 +70,8 @@ export function BrandMark({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={logoUrl} alt={title} className="h-9 w-9 rounded-xl object-cover" />
       ) : (
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--gold)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-mark.png" alt="BarberFlow" className="h-6 w-6 object-contain" />
-        </div>
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src="/logo-mark.png" alt="BarberFlow" className="h-9 w-9 shrink-0 object-contain" />
       )}
       <div className="hidden min-w-0 leading-tight md:block">
         <p className="truncate font-display text-sm font-bold tracking-tight text-[var(--text)]">
@@ -85,92 +83,6 @@ export function BrandMark({
   );
 }
 const TopbarExtrasContext = createContext<TopbarExtras | null>(null);
-
-/**
- * Large, soft blurred color blooms fixed behind the header/content area —
- * the ambient "lit from a warm source" glow the reference's canvas has that
- * a flat cream fill can't give on its own. Sits with the wave in the same
- * negative-z layer, below every opaque surface.
- */
-function GlowOrbs() {
-  return (
-    <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden>
-      <div
-        className="orb-breathe absolute -left-24 -top-32 h-80 w-80 rounded-full bg-[var(--tangerine)]/35 blur-[90px]"
-        style={{ animationDelay: "0s" }}
-      />
-      <div
-        className="orb-breathe absolute -right-28 -top-24 h-72 w-72 rounded-full bg-[var(--gold)]/30 blur-[90px]"
-        style={{ animationDelay: "-2.3s" }}
-      />
-      <div
-        className="orb-breathe absolute right-[12%] top-[38%] h-64 w-64 rounded-full bg-[var(--sun-yellow)]/25 blur-[100px]"
-        style={{ animationDelay: "-4.6s" }}
-      />
-      <div className="app-bg-grain" />
-    </div>
-  );
-}
-
-/**
- * The layered coral/tangerine/gold wave band fixed to the bottom of every
- * screen — the reference design's signature background flourish, sitting
- * behind the floating dock and page content (both have their own opaque
- * surfaces, so this only shows through the gaps and the dock's padding).
- */
-function WaveBackdrop() {
-  return (
-    <svg
-      className="pointer-events-none fixed inset-x-0 bottom-0 -z-10 h-40 w-full sm:h-48"
-      viewBox="0 0 1440 260"
-      preserveAspectRatio="none"
-      aria-hidden
-    >
-      <defs>
-        <linearGradient id="waveSun" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffd54a" />
-          <stop offset="100%" stopColor="var(--sun-yellow)" />
-        </linearGradient>
-        <linearGradient id="waveTangerine" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffab3d" />
-          <stop offset="100%" stopColor="var(--tangerine)" />
-        </linearGradient>
-        <linearGradient id="waveGold" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--gold-soft)" />
-          <stop offset="100%" stopColor="var(--gold-dim)" />
-        </linearGradient>
-      </defs>
-      <path
-        className="wave-layer-a"
-        d="M0,120 C180,170 360,70 600,100 C840,130 1020,50 1260,90 C1340,104 1400,116 1440,122 L1440,280 L0,280 Z"
-        fill="url(#waveSun)"
-        opacity="0.6"
-      />
-      <path
-        className="wave-layer-b"
-        d="M0,150 C220,110 420,190 660,150 C900,112 1080,180 1440,140 L1440,280 L0,280 Z"
-        fill="url(#waveTangerine)"
-        opacity="0.8"
-      />
-      <path
-        className="wave-layer-c"
-        d="M0,190 C260,150 480,220 760,185 C1000,155 1180,215 1440,178 L1440,280 L0,280 Z"
-        fill="url(#waveGold)"
-      />
-      {/* A thin bright crest line along the topmost band — the catch-light
-          that reads as a liquid, glossy surface rather than flat shapes. */}
-      <path
-        className="wave-layer-c"
-        d="M0,190 C260,150 480,220 760,185 C1000,155 1180,215 1440,178"
-        fill="none"
-        stroke="white"
-        strokeOpacity="0.4"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 function NavLinks({
   items,
@@ -228,10 +140,8 @@ function SidebarBrand({
           className="h-10 w-10 rounded-xl object-cover ring-1 ring-[var(--sidebar-border)]"
         />
       ) : (
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--sidebar-active-bg)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-mark.png" alt="BarberFlow" className="h-7 w-7 object-contain" />
-        </div>
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src="/logo-mark.png" alt="BarberFlow" className="h-10 w-10 shrink-0 object-contain" />
       )}
       <div className="min-w-0">
         <p className="truncate font-display text-sm font-bold tracking-tight text-[var(--sidebar-text)]">
@@ -510,8 +420,6 @@ export function AppShell({
     <MobileNavContext.Provider value={sidebar ? value : null}>
       <TopbarExtrasContext.Provider value={headerExtra ?? null}>
         <div className="app-bg flex h-dvh overflow-hidden">
-          <GlowOrbs />
-          <WaveBackdrop />
           {sidebar}
           <div className="flex min-w-0 flex-1 flex-col">
             {/* The floating dock sits fixed over every breakpoint now (not

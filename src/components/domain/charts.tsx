@@ -16,11 +16,14 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 
+// A single-hue rose ramp for rank position — not five decorative colors.
+// Mustard stays reserved for genuine "needs attention" semantics, so it
+// never appears here even though rank 3+ previously borrowed it.
 const DONUT_COLORS = [
   "var(--gold)",
-  "var(--tangerine)",
-  "var(--sun-yellow)",
-  "var(--chip-amber-fg)",
+  "var(--gold-soft)",
+  "var(--gold-dim)",
+  "var(--coral-soft)",
   "var(--text-faint)",
 ];
 

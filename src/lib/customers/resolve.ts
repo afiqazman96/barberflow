@@ -1,6 +1,11 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
+import { digitsOf } from "@/lib/utils";
+
+/** Below this many digits, a fragment is too short to trust as a match —
+ * same threshold the same-day duplicate-ticket check uses. */
+const MIN_PHONE_DIGITS = 8;
 
 export function isUniqueViolation(error: unknown): boolean {
   return (
@@ -29,11 +34,16 @@ export async function resolveCustomerId(
       });
       if (hinted) return hinted.id;
     }
-    if (contact.phone) {
-      const byPhone = await prisma.customer.findFirst({
-        where: { tenantId, phone: contact.phone },
-        select: { id: true },
+    const phoneKey = digitsOf(contact.phone);
+    if (phoneKey.length >= MIN_PHONE_DIGITS) {
+      // Phone isn't stored normalized, and two visits can type it
+      // differently ("012-345 6789" vs "+60123456789") — compare on digits
+      // only rather than trusting an exact string match on the column.
+      const candidates = await prisma.customer.findMany({
+        where: { tenantId, phone: { not: null } },
+        select: { id: true, phone: true },
       });
+      const byPhone = candidates.find((c) => digitsOf(c.phone) === phoneKey);
       if (byPhone) return byPhone.id;
     }
     if (contact.email) {

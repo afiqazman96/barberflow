@@ -13,6 +13,7 @@ import { timezoneForTenant } from "@/lib/bookings/queries";
 import { instantToShopTime } from "@/lib/bookings/time";
 import { prisma } from "@/lib/prisma";
 import { closingMins, hhmmToMins, openingMins } from "@/lib/roster";
+import { digitsOf } from "@/lib/utils";
 
 import { isUniqueViolation, resolveCustomerId } from "@/lib/customers/resolve";
 
@@ -89,9 +90,6 @@ async function bookingFollows(ticketId: string, target: PrismaQueueStatus) {
 
 const MAX_ESTIMATE_MINS = 600;
 const NUMBER_RETRIES = 3;
-
-const digitsOf = (value: string | null | undefined) =>
-  (value ?? "").replace(/\D/g, "");
 
 type CreateArgs = {
   tenantId: string;

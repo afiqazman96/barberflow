@@ -97,6 +97,13 @@ export function queueSourceLabel(source: "qr" | "cashier" | "booking"): string {
   return source === "cashier" ? "Front Desk" : source === "booking" ? "Booking" : "QR";
 }
 
+/** Strips everything but digits, so phone numbers typed with different
+ * spacing/dashes/country-code prefixes ("012-345 6789" vs "+60123456789")
+ * still compare equal. */
+export function digitsOf(value: string | null | undefined): string {
+  return (value ?? "").replace(/\D/g, "");
+}
+
 export function byQueueOrder(
   a: { number: string; createdAt: string },
   b: { number: string; createdAt: string },

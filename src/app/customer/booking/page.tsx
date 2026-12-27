@@ -86,6 +86,7 @@ function BookingWizard() {
 
   const [step, setStep] = useState(0);
   const details = useCustomerDetails(branchId);
+  const isMember = details.membership !== "none";
   const [date, setDate] = useState(days[0]?.iso ?? "");
   const [time, setTime] = useState("");
   const [serviceId, setServiceId] = useState("");
@@ -161,8 +162,6 @@ function BookingWizard() {
     setTrackingTicketId(null);
     setTrackingBookingId(result.data.booking.id);
 
-    // Deliberately generic: a phone number isn't proof of identity, so the
-    // name and tier of whoever it matches must not be read back to a stranger.
     // A returning customer is recognised by the server from their phone or
     // email, so their membership pricing carries through to checkout.
     if (result.data.member) {
@@ -299,7 +298,12 @@ function BookingWizard() {
                     </p>
                   </div>
                   <span className="font-semibold text-[var(--gold-soft)]">
-                    {formatCurrency(svc.price)}
+                    {isMember && svc.membershipPrice < svc.price && (
+                      <s className="mr-1.5 text-xs font-normal text-[var(--text-faint)]">
+                        {formatCurrency(svc.price)}
+                      </s>
+                    )}
+                    {formatCurrency(isMember ? svc.membershipPrice : svc.price)}
                   </span>
                 </button>
               ))}
@@ -455,9 +459,9 @@ function BookingWizard() {
                   <span>{service.durationMins} min · {branch.name}</span>
                 </div>
                 <div className="border-t border-[var(--border)] pt-3 flex justify-between font-semibold">
-                  <span>Total</span>
+                  <span>{isMember ? "Member total" : "Total"}</span>
                   <span className="text-[var(--gold-soft)]">
-                    {formatCurrency(service.price)}
+                    {formatCurrency(isMember ? service.membershipPrice : service.price)}
                   </span>
                 </div>
               </div>

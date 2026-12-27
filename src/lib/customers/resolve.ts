@@ -25,17 +25,23 @@ export function isUniqueViolation(error: unknown): boolean {
 export async function findCustomerByPhone(
   tenantId: string,
   phone: string | null | undefined,
-): Promise<{ id: string; name: string; email: string | null } | null> {
+) {
   const phoneKey = phoneKeyOf(phone);
   if (phoneKey.length < MIN_PHONE_DIGITS) return null;
   const candidates = await prisma.customer.findMany({
     where: { tenantId, phone: { not: null } },
     // Always the same one, should a shop still hold two for one number.
     orderBy: { createdAt: "asc" },
-    select: { id: true, name: true, email: true, phone: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phone: true,
+      membership: true,
+      membershipUntil: true,
+    },
   });
-  const match = candidates.find((c) => phoneKeyOf(c.phone) === phoneKey);
-  return match ? { id: match.id, name: match.name, email: match.email } : null;
+  return candidates.find((c) => phoneKeyOf(c.phone) === phoneKey) ?? null;
 }
 
 /**

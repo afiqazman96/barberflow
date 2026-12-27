@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CircleCheck, Loader2, Mail, Phone } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { CircleCheck, Crown, Loader2, Mail, Phone, Ticket } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { recognisePhone } from "@/lib/customers/actions";
 import {
@@ -9,10 +12,25 @@ import {
   saveDeviceProfile,
   useDeviceProfile,
 } from "@/lib/customers/device";
+import { findMyTicket } from "@/lib/queue/actions";
+import { requestQueueRefetch } from "@/lib/queue/client";
+import { useAppStore } from "@/lib/store/app-store";
+import type { QueueTicket } from "@/lib/types";
 import { phoneKeyOf } from "@/lib/utils";
 
 const MIN_PHONE_DIGITS = 9;
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+
+type Recognised = Awaited<ReturnType<typeof recognisePhone>>;
+
+const TIER_NAME = { silver: "Silver", gold: "Gold", platinum: "Platinum" } as const;
+
+const STRANGER: Recognised = {
+  known: false,
+  hasEmail: false,
+  membership: "none",
+  inLine: false,
+};
 
 /**
  * The customer's own details on the QR and booking forms. The phone number
@@ -26,11 +44,12 @@ export function useCustomerDetails(branchId: string) {
     name: string | null;
     email: string | null;
   }>({ phone: null, name: null, email: null });
-  const [answer, setAnswer] = useState<{
-    key: string;
-    known: boolean;
-    hasEmail: boolean;
-  } | null>(null);
+  const [answer, setAnswer] = useState<({ key: string } & Recognised) | null>(null);
+  // Asked again whenever the line changes: the counter may be registering them
+  // while they have this screen open.
+  const lineLength = useAppStore(
+    (s) => s.queue.filter((q) => q.branchId === branchId).length,
+  );
   const [otherEmail, setOtherEmail] = useState(false);
 
   const phone = typed.phone ?? device.phone ?? "";
@@ -48,15 +67,13 @@ export function useCustomerDetails(branchId: string) {
     const timer = setTimeout(async () => {
       // Offline, or the lookup failed: show the full form instead.
       const found = await recognisePhone(branchId, phoneKey).catch(() => null);
-      if (current) {
-        setAnswer({ key, known: !!found?.known, hasEmail: !!found?.hasEmail });
-      }
+      if (current) setAnswer({ key, ...(found ?? STRANGER) });
     }, 450);
     return () => {
       current = false;
       clearTimeout(timer);
     };
-  }, [branchId, key, phoneKey, phoneOk]);
+  }, [branchId, key, phoneKey, phoneOk, lineLength]);
 
   const found = answer?.key === key ? answer : null;
   const checking = phoneOk && !found;
@@ -73,6 +90,9 @@ export function useCustomerDetails(branchId: string) {
     known,
     askName,
     askEmail,
+    membership: found?.membership ?? "none",
+    /** Already holding a number today, from the counter or another phone. */
+    inLine: !!found?.inLine,
     rememberedName: sameAsDevice ? device.name : undefined,
     remembered: typed.phone === null && !!device.phone,
     ready:
@@ -98,7 +118,7 @@ export function useCustomerDetails(branchId: string) {
         // A different number is a different person: don't keep the old name.
         name: askName ? name.trim() : sameAsDevice ? device.name : undefined,
         email: askEmail ? email.trim() : sameAsDevice ? device.email : undefined,
-        ...(sameAsDevice ? {} : { membership: undefined }),
+        membership: found?.membership ?? "none",
       }),
     forget: () => {
       forgetDeviceProfile();
@@ -110,8 +130,67 @@ export function useCustomerDetails(branchId: string) {
 
 export type CustomerDetails = ReturnType<typeof useCustomerDetails>;
 
-export function CustomerDetailsFields({ details }: { details: CustomerDetails }) {
-  const { known, checking, askName, askEmail, rememberedName } = details;
+/** Puts the customer's own ticket on this phone's screens, straight away. */
+export function useShowMyTicket() {
+  const router = useRouter();
+  const addQueueTicket = useAppStore((s) => s.addQueueTicket);
+  const setTrackingTicketId = useAppStore((s) => s.setTrackingTicketId);
+  const setBranchId = useAppStore((s) => s.setBranchId);
+  return (ticket: QueueTicket) => {
+    addQueueTicket(ticket);
+    setTrackingTicketId(ticket.id);
+    setBranchId(ticket.branchId);
+    requestQueueRefetch();
+    router.push("/customer/tracking");
+  };
+}
+
+/** "The counter has already registered you": opens that number here. */
+export function AlreadyInLine({
+  details,
+  branchId,
+}: {
+  details: CustomerDetails;
+  branchId: string;
+}) {
+  const [opening, setOpening] = useState(false);
+  const show = useShowMyTicket();
+
+  async function open() {
+    if (opening) return;
+    setOpening(true);
+    const result = await findMyTicket(branchId, details.phone).catch(() => null);
+    setOpening(false);
+    if (!result?.ok) {
+      toast.error("Couldn't open your number", {
+        description: result?.error ?? "Check your connection and try again",
+      });
+      return;
+    }
+    details.remember();
+    show(result.data.ticket);
+  }
+
+  return (
+    <Button className="w-full" size="lg" loading={opening} onClick={open}>
+      <Ticket className="h-5 w-5" />
+      See my queue number
+    </Button>
+  );
+}
+
+export function CustomerDetailsFields({
+  details,
+  forQueue = false,
+}: {
+  details: CustomerDetails;
+  /** On the queue form, someone already in line needs nothing filled in. */
+  forQueue?: boolean;
+}) {
+  const { known, checking, rememberedName, membership } = details;
+  const inLine = forQueue && details.inLine;
+  const askName = details.askName && !inLine;
+  const askEmail = details.askEmail && !inLine;
 
   return (
     <div className="space-y-4">
@@ -135,7 +214,7 @@ export function CustomerDetailsFields({ details }: { details: CustomerDetails })
             <Loader2 className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[var(--gold-soft)]" />
           )}
         </div>
-        {!known && (
+        {!known && !inLine && (
           <p aria-live="polite" className="mt-1.5 text-xs text-[var(--text-faint)]">
             {checking
               ? "Checking if you've been here before…"
@@ -146,7 +225,7 @@ export function CustomerDetailsFields({ details }: { details: CustomerDetails })
         )}
       </div>
 
-      {known && (
+      {(known || inLine) && (
         <div
           role="status"
           className="flex items-start gap-3 rounded-2xl border border-[var(--success)]/30 bg-[var(--success)]/10 p-4"
@@ -156,12 +235,20 @@ export function CustomerDetailsFields({ details }: { details: CustomerDetails })
             <p className="font-semibold">
               Welcome back{rememberedName ? `, ${rememberedName}` : ""}!
             </p>
+            {membership !== "none" && (
+              <p className="mt-1 flex items-center gap-1.5 font-semibold text-[var(--gold-soft)]">
+                <Crown className="h-4 w-4 shrink-0" />
+                {TIER_NAME[membership]} member · member prices apply
+              </p>
+            )}
             <p className="mt-0.5 text-[var(--text-muted)]">
-              {askEmail
-                ? "We have your details. Just tell us where to send the receipt."
-                : "We have your details, so there's nothing else to fill in."}
+              {inLine
+                ? "You're already registered in today's queue. No need to join again."
+                : askEmail
+                  ? "We have your details. Just tell us where to send the receipt."
+                  : "We have your details, so there's nothing else to fill in."}
             </p>
-            {!askEmail && (
+            {!askEmail && !inLine && (
               <button
                 type="button"
                 onClick={details.useOtherEmail}

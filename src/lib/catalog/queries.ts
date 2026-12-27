@@ -41,6 +41,14 @@ export function memberNow(
   );
 }
 
+/** The membership someone holds today; one past its last day is "none". */
+export function memberTier(
+  row: { membership: MembershipTier; membershipUntil: Date | null } | null | undefined,
+  timeZone: string,
+): Customer["membership"] {
+  return row && memberNow(row, timeZone) ? TIER_FROM_PRISMA[row.membership] : "none";
+}
+
 function imageUrlFor(
   kind: ImageKind,
   row: { id: string; imageUrl: string | null; updatedAt: Date },

@@ -7,12 +7,15 @@ import { prisma } from "@/lib/prisma";
 import { AUTO_CLOSE_GRACE_MINS, closingMins } from "@/lib/roster";
 import type { QueueTicket, StaffStatus } from "@/lib/types";
 import { appStatusFor } from "@/lib/staff/status";
-import { maskEmail, maskName } from "@/lib/utils";
+import { maskEmail, maskName, phoneKeyOf } from "@/lib/utils";
 import { effectiveBranchIdFor } from "@/lib/shop/effective-branch";
 
 import { readOwnBookingId } from "@/lib/bookings/cookie";
 
-import { readOwnTicketId } from "./cookie";
+import { memberTier } from "@/lib/catalog/queries";
+import { timezoneForTenant } from "@/lib/bookings/queries";
+
+import { readFollow, readOwnTicketId } from "./cookie";
 import { closeEarlierDays } from "./housekeeping";
 import type { QueueSnapshot } from "./dto";
 import { appQueueSourceFor, appQueueStatusFor } from "./status";
@@ -101,6 +104,123 @@ export function toOwnTicketDto(ticket: QueueTicket): QueueTicket {
     customerName: maskName(ticket.customerName),
     customerPhone: "",
     customerEmail: ticket.customerEmail && maskEmail(ticket.customerEmail),
+  };
+}
+
+/**
+ * Today's ticket at a branch held under a phone number or email, whoever took
+ * it: the counter, this phone or another one. The one furthest ahead when a
+ * family shares a number; one already finished only when none is in line.
+ */
+export async function ticketHeldBy(
+  branch: { id: string; tenantId: string },
+  contact: string,
+): Promise<{ id: string; inLine: boolean } | null> {
+  const email = contact.includes("@") ? contact.trim().toLowerCase() : null;
+  const phoneKey = email ? "" : phoneKeyOf(contact);
+  if (!email && phoneKey.length < 8) return null;
+  const rows = await prisma.queueTicket.findMany({
+    where: { branchId: branch.id, queueDate: await queueDateForTenant(branch.tenantId) },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      status: true,
+      customerPhone: true,
+      customerEmail: true,
+      customer: { select: { phone: true, email: true } },
+    },
+  });
+  const same = email
+    ? (value?: string | null) => value?.trim().toLowerCase() === email
+    : (value?: string | null) => phoneKeyOf(value) === phoneKey;
+  const theirs = rows.filter((t) =>
+    email
+      ? same(t.customerEmail) || same(t.customer?.email)
+      : same(t.customerPhone) || same(t.customer?.phone),
+  );
+  const waiting = theirs.find((t) => PUBLIC_STATUSES.includes(t.status));
+  const found = waiting ?? theirs[theirs.length - 1];
+  return found ? { id: found.id, inLine: !!waiting } : null;
+}
+
+async function followedTicketId(): Promise<string | null> {
+  const follow = await readFollow();
+  if (!follow) return null;
+  const branch = await prisma.branch.findUnique({
+    where: { id: follow.branchId },
+    select: { id: true, tenantId: true },
+  });
+  return branch ? ((await ticketHeldBy(branch, follow.contact))?.id ?? null) : null;
+}
+
+/**
+ * Today's ticket for this phone: the one it took itself, the one it follows,
+ * or the one its booking became at check-in. One still in the shop wins over
+ * one already finished. Null when they are all from another day.
+ */
+export async function ownTicketToday(): Promise<{
+  id: string;
+  branchId: string;
+  tenantId: string;
+  ticket: QueueTicket;
+} | null> {
+  const [takenId, followedId, bookingId] = await Promise.all([
+    readOwnTicketId(),
+    followedTicketId(),
+    readOwnBookingId(),
+  ]);
+  // A booked customer holds the booking's cookie, not a ticket's: once the
+  // counter checks them in, the ticket linked to that booking is theirs.
+  const bookedId = bookingId
+    ? (
+        await prisma.booking.findUnique({
+          where: { id: bookingId },
+          select: { queueTicketId: true },
+        })
+      )?.queueTicketId
+    : null;
+  const ids = [followedId, takenId, bookedId].filter((id): id is string => !!id);
+  if (ids.length === 0) return null;
+
+  const rows = await prisma.queueTicket.findMany({
+    where: { id: { in: ids } },
+    select: {
+      ...ticketSelect,
+      tenantId: true,
+      queueDate: true,
+      customer: { select: { membership: true, membershipUntil: true } },
+    },
+  });
+  const today: typeof rows = [];
+  for (const id of new Set(ids)) {
+    const row = rows.find((r) => r.id === id);
+    // Yesterday's ticket is history, not a place in today's line.
+    if (
+      row &&
+      row.queueDate.getTime() === (await queueDateForTenant(row.tenantId)).getTime()
+    ) {
+      today.push(row);
+    }
+  }
+  const row = today.find((r) => PUBLIC_STATUSES.includes(r.status)) ?? today[0];
+  if (!row) return null;
+  const viewOnly = row.id !== takenId;
+  const ticket = toOwnTicketDto(toTicketDto(row));
+  return {
+    id: row.id,
+    branchId: row.branchId,
+    tenantId: row.tenantId,
+    ticket: {
+      ...ticket,
+      // The real ids prove a ticket or booking is yours (see `cookie.ts`), so
+      // a phone that only looked one up is given the lobby's.
+      ...(viewOnly && {
+        id: `${row.branchId}:${row.number}`,
+        bookingId: row.id === bookedId ? ticket.bookingId : undefined,
+      }),
+      membership: memberTier(row.customer, await timezoneForTenant(row.tenantId)),
+      viewOnly,
+    },
   };
 }
 
@@ -245,25 +365,7 @@ export async function staffQueueSnapshot(): Promise<QueueSnapshot> {
 export async function publicQueueSnapshot(
   branchId: string | null,
 ): Promise<QueueSnapshot> {
-  // A booked customer holds the booking's cookie, not a ticket's: once the
-  // counter checks them in, the ticket linked to that booking is theirs.
-  const ownBookingId = await readOwnBookingId();
-  const ownId =
-    (await readOwnTicketId()) ??
-    (ownBookingId
-      ? ((
-          await prisma.booking.findUnique({
-            where: { id: ownBookingId },
-            select: { queueTicketId: true },
-          })
-        )?.queueTicketId ?? null)
-      : null);
-  const own = ownId
-    ? await prisma.queueTicket.findUnique({
-        where: { id: ownId },
-        select: { ...ticketSelect, tenantId: true, queueDate: true },
-      })
-    : null;
+  const own = await ownTicketToday();
 
   const tickets: QueueTicket[] = [];
   const branchIds: string[] = [];
@@ -276,15 +378,9 @@ export async function publicQueueSnapshot(
       })
     : null;
 
-  // Yesterday's ticket is history, not a place in today's line.
-  const ownIsCurrent =
-    own !== null &&
-    own.queueDate.getTime() ===
-      (await queueDateForTenant(own.tenantId)).getTime();
-
   const scopes: { branchId: string; tenantId: string }[] = [];
   if (branch) scopes.push({ branchId: branch.id, tenantId: branch.tenantId });
-  if (own && ownIsCurrent && own.branchId !== branch?.id) {
+  if (own && own.branchId !== branch?.id) {
     scopes.push({ branchId: own.branchId, tenantId: own.tenantId });
   }
 
@@ -305,9 +401,9 @@ export async function publicQueueSnapshot(
     }
   }
 
-  if (own && ownIsCurrent) {
-    ownTicketId = own.id;
-    tickets.unshift(toOwnTicketDto(toTicketDto(own)));
+  if (own) {
+    ownTicketId = own.ticket.id;
+    tickets.unshift(own.ticket);
   }
 
   return {

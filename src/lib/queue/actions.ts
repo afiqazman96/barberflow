@@ -11,9 +11,10 @@ import type { ActionResult } from "@/lib/auth/types";
 import { isActingBarber } from "@/lib/auth/roles";
 import { timezoneForTenant } from "@/lib/bookings/queries";
 import { instantToShopTime } from "@/lib/bookings/time";
-import { memberNow } from "@/lib/catalog/queries";
+import { memberNow, memberTier } from "@/lib/catalog/queries";
 import { prisma } from "@/lib/prisma";
 import { hhmmToMins, minsUntilClose } from "@/lib/roster";
+import type { QueueTicket } from "@/lib/types";
 import { phoneKeyOf } from "@/lib/utils";
 
 import {
@@ -22,7 +23,7 @@ import {
   resolveCustomerId,
 } from "@/lib/customers/resolve";
 
-import { readOwnTicketId, rememberOwnTicket } from "./cookie";
+import { followContact, readOwnTicketId, rememberOwnTicket } from "./cookie";
 import { closeEarlierDays } from "./housekeeping";
 import type {
   CreateTicketResult,
@@ -30,7 +31,14 @@ import type {
   TicketPatch,
   WalkInInput,
 } from "./dto";
-import { queueDateForTenant, ticketSelect, toOwnTicketDto, toTicketDto } from "./queries";
+import {
+  ownTicketToday,
+  queueDateForTenant,
+  ticketHeldBy,
+  ticketSelect,
+  toOwnTicketDto,
+  toTicketDto,
+} from "./queries";
 import { waitAtBranch } from "./wait";
 import { prismaQueueStatusFor } from "./status";
 
@@ -183,12 +191,7 @@ async function createTicket({
     // double tap or a second device, not a second customer.
     const inLine = await prisma.queueTicket.findMany({
       where: { branchId: input.branchId, queueDate, status: { in: ACTIVE } },
-      select: {
-        id: true,
-        number: true,
-        customerPhone: true,
-        customerEmail: true,
-      },
+      select: { id: true, customerPhone: true, customerEmail: true },
     });
     const phoneKey = phoneKeyOf(phone);
     const already = inLine.find(
@@ -198,13 +201,17 @@ async function createTicket({
         (phoneKey.length >= 8 && phoneKeyOf(t.customerPhone) === phoneKey),
     );
     if (already) {
-      // Only the device that joined may be told which ticket it is. Anyone
-      // else typing a stored email or phone learns nothing about that person.
-      const own = (await readOwnTicketId()) === already.id;
+      // Most often the counter registered them first: show them that ticket.
+      const byPhone = phoneKeyOf(already.customerPhone) === phoneKey;
+      await followContact({
+        branchId: input.branchId,
+        contact: byPhone ? phoneKey : (email ?? phoneKey),
+      });
+      const own = await ownTicketToday();
       return {
         ok: false,
         error: "Already in the queue with these details",
-        duplicate: own ? { own, number: already.number } : { own },
+        duplicate: own ? { ticket: own.ticket } : undefined,
       };
     }
   }
@@ -320,8 +327,37 @@ export async function joinQueue(join: TicketInput): Promise<CreateTicketResult> 
   const member = !!row?.customer && memberNow(row.customer, timeZone);
   return {
     ok: true,
-    data: { ...result.data, ticket: toOwnTicketDto(result.data.ticket), member },
+    data: {
+      ...result.data,
+      ticket: {
+        ...toOwnTicketDto(result.data.ticket),
+        membership: memberTier(row?.customer, timeZone),
+      },
+      member,
+    },
   };
+}
+
+/**
+ * Opens the ticket the counter already gave this customer on their own phone,
+ * found by phone number. It shows what the lobby screen shows, and can only be
+ * watched: see `followContact`.
+ */
+export async function findMyTicket(
+  branchId: string,
+  phone: string,
+): Promise<{ ok: true; data: { ticket: QueueTicket } } | { ok: false; error: string }> {
+  const branch = await prisma.branch.findUnique({
+    where: { id: branchId },
+    select: { id: true, tenantId: true },
+  });
+  const held = branch && (await ticketHeldBy(branch, phoneKeyOf(phone)));
+  if (!held?.inLine) return { ok: false, error: "That number isn't in today's queue" };
+  await followContact({ branchId, contact: phoneKeyOf(phone) });
+  const own = await ownTicketToday();
+  return own
+    ? { ok: true, data: { ticket: own.ticket } }
+    : { ok: false, error: "That number isn't in today's queue" };
 }
 
 /** The counter registers a walk-in, or checks a booking in to the line. */

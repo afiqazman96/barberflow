@@ -16,6 +16,7 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Input, Label } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState } from "@/components/ui/empty-state";
+import { recognisePhone } from "@/lib/customers/actions";
 import { readDeviceProfile, saveDeviceProfile } from "@/lib/customers/device";
 import { requestMembershipInterest } from "@/lib/catalog/actions";
 import { useAppStore } from "@/lib/store/app-store";
@@ -40,7 +41,21 @@ export default function ProfilePage() {
     setName(saved.name ?? "");
     setPhone(saved.phone ?? "");
     setMembership(saved.membership ?? "none");
-  }, []);
+    if (!saved.phone || !branchId) return;
+    // Membership is bought and renewed at the counter, so the shop has the
+    // last word on it, not this phone.
+    let current = true;
+    void recognisePhone(branchId, saved.phone)
+      .then((found) => {
+        if (!current) return;
+        setMembership(found.membership);
+        saveDeviceProfile({ membership: found.membership });
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [branchId]);
 
   function persist(patch: Partial<{ name: string; phone: string; membership: StoredMembership }>) {
     saveDeviceProfile({ name, phone, membership, ...patch });

@@ -78,10 +78,10 @@ export type CreateTicketResult =
       ok: false;
       error: string;
       /**
-       * Set when the same contact is already in line. `own` says whether it is
-       * this device's ticket; the number is only disclosed when it is.
+       * Set when the same contact is already in line: the ticket they hold, as
+       * their own phone may see it.
        */
-      duplicate?: { own: boolean; number?: string };
+      duplicate?: { ticket: QueueTicket };
     };
 
 /** The only ticket fields a staff screen may change. */

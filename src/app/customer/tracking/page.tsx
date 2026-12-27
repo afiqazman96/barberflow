@@ -258,7 +258,7 @@ export default function TrackingPage() {
     ticket.status === "called" ||
     ticket.status === "in-service";
   const canLeave =
-    ticket.status === "waiting" || ticket.status === "called";
+    !ticket.viewOnly && (ticket.status === "waiting" || ticket.status === "called");
 
   return (
     <div className="space-y-6">
@@ -384,6 +384,13 @@ export default function TrackingPage() {
             </p>
           </div>
         </div>
+        {ticket.membership && ticket.membership !== "none" && (
+          <div className="flex items-center gap-2 border-t border-[var(--border)] pt-3">
+            <span className="text-[var(--text-muted)]">Membership</span>
+            <StatusBadge status={ticket.membership} />
+            <span className="text-xs text-[var(--text-muted)]">Member prices apply</span>
+          </div>
+        )}
         {staffName && (
           <div className="flex items-center gap-2 border-t border-[var(--border)] pt-3">
             <span className="text-[var(--text-muted)]">Preferred barber</span>
@@ -419,6 +426,12 @@ export default function TrackingPage() {
       {ticket.status === "no-show" && (
         <p className="rounded-xl border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-4 py-3 text-center text-sm text-[var(--danger)]">
           You were marked as a no-show. Rejoin the queue any time for a new number.
+        </p>
+      )}
+
+      {ticket.viewOnly && (ticket.status === "waiting" || ticket.status === "called") && (
+        <p className="text-center text-xs text-[var(--text-faint)]">
+          Can&apos;t wait any longer? Tell the counter and they&apos;ll take you off the list.
         </p>
       )}
 

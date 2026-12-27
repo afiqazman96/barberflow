@@ -18,14 +18,40 @@ export async function readOwnTicketId(): Promise<string | null> {
   return store.get(COOKIE)?.value ?? null;
 }
 
+/**
+ * The phone number or email this device looked itself up by, to follow a ticket
+ * the counter (or another phone) took. Knowing somebody's number is not proof
+ * of being them, so it may watch the ticket but not give the place up:
+ * `leaveQueue` reads the other cookie only. It holds what was typed, never the
+ * ticket id, because the id is what proves a ticket is yours.
+ */
+const FOLLOW_COOKIE = "bf_queue_follow";
+
+export type Follow = { branchId: string; contact: string };
+
+export async function readFollow(): Promise<Follow | null> {
+  const store = await cookies();
+  const [branchId, contact] = (store.get(FOLLOW_COOKIE)?.value ?? "").split("|");
+  return branchId && contact ? { branchId, contact } : null;
+}
+
+const OPTIONS = {
+  httpOnly: true,
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+  maxAge: MAX_AGE_SECONDS,
+} as const;
+
 /** Only callable from a Server Action — Server Components cannot set cookies. */
 export async function rememberOwnTicket(ticketId: string): Promise<void> {
   const store = await cookies();
-  store.set(COOKIE, ticketId, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: MAX_AGE_SECONDS,
-  });
+  store.set(COOKIE, ticketId, OPTIONS);
+  store.delete(FOLLOW_COOKIE);
+}
+
+/** Server Actions only, as above. */
+export async function followContact({ branchId, contact }: Follow): Promise<void> {
+  const store = await cookies();
+  store.set(FOLLOW_COOKIE, `${branchId}|${contact}`, OPTIONS);
 }

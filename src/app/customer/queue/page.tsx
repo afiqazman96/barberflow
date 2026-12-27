@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -16,8 +16,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
+  AlreadyInLine,
   CustomerDetailsFields,
   useCustomerDetails,
+  useShowMyTicket,
 } from "@/components/domain/customer-details";
 import { StepIndicator } from "@/components/domain/step-indicator";
 import { joinQueue } from "@/lib/queue/actions";
@@ -32,7 +34,6 @@ import { toast } from "sonner";
 const STEPS = ["Your details", "Services", "Barber"];
 
 function QueueWizard() {
-  const router = useRouter();
   const params = useSearchParams();
   const fromQr = params.get("source") === "qr";
 
@@ -40,9 +41,6 @@ function QueueWizard() {
   const branches = useAppStore((s) => s.branches);
   const services = useAppStore((s) => s.services);
   const staff = useAppStore((s) => s.staff);
-  const addQueueTicket = useAppStore((s) => s.addQueueTicket);
-  const setTrackingTicketId = useAppStore((s) => s.setTrackingTicketId);
-  const setBranchId = useAppStore((s) => s.setBranchId);
   const selectedBranchId = useAppStore((s) => s.branchId);
   // The URL's own branch wins; falling back to a hardcoded demo id would
   // silently put a visitor who opened this page with no branch in the link
@@ -61,6 +59,10 @@ function QueueWizard() {
   const [step, setStep] = useState(0);
   const [joining, setJoining] = useState(false);
   const details = useCustomerDetails(branch.id);
+  const showMyTicket = useShowMyTicket();
+  const isMember = details.membership !== "none";
+  const priceOf = (s: { price: number; membershipPrice: number }) =>
+    isMember ? s.membershipPrice : s.price;
   const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [barberMode, setBarberMode] = useState<"any" | "preferred">("any");
   const [preferredStaffId, setPreferredStaffId] = useState<string | null>(null);
@@ -70,7 +72,7 @@ function QueueWizard() {
     [serviceIds, services],
   );
 
-  const totalPrice = selectedServices.reduce((sum, s) => sum + s.price, 0);
+  const totalPrice = selectedServices.reduce((sum, s) => sum + priceOf(s), 0);
   const totalDuration = selectedServices.reduce(
     (sum, s) => sum + s.durationMins,
     0,
@@ -142,17 +144,12 @@ function QueueWizard() {
     setJoining(false);
 
     if (!result?.ok) {
-      const duplicate = result?.duplicate;
-      // Only this device's own ticket may be reopened. Anyone else typing a
-      // stored email or phone must not be handed that person's tracking view.
-      if (duplicate?.own) {
-        toast.message(`You're already in the queue — ticket ${duplicate.number}`);
-        router.push("/customer/tracking");
-      } else if (duplicate) {
-        toast.error("Already in the queue with these details", {
-          description:
-            "If that's you, reopen the page on the phone you joined with, or ask at the counter.",
-        });
+      if (result?.duplicate) {
+        // The counter, or another phone, already put them in line.
+        const { ticket } = result.duplicate;
+        toast.message(`You're already in the queue: ticket ${ticket.number}`);
+        details.remember();
+        showMyTicket(ticket);
       } else {
         toast.error("We couldn't add you to the queue", {
           description: result?.error ?? "Check your connection and try again",
@@ -168,11 +165,6 @@ function QueueWizard() {
     const { member } = result.data;
 
     details.remember();
-    addQueueTicket(ticket);
-    setTrackingTicketId(ticket.id);
-    setBranchId(branch.id);
-    // Deliberately generic: a phone number isn't proof of identity, so the
-    // name and tier of whoever it matches must not be read back to a stranger.
     if (member) {
       toast.success("Member pricing applied", {
         description: "The counter will confirm your membership",
@@ -181,7 +173,7 @@ function QueueWizard() {
     toast.success("You're in the queue!", {
       description: `Ticket ${number} · ~${ticket.estimatedWaitMins} min wait`,
     });
-    router.push("/customer/tracking");
+    showMyTicket(ticket);
   }
 
   return (
@@ -217,7 +209,7 @@ function QueueWizard() {
       >
         {step === 0 && (
             <div className="space-y-4">
-              {closedNow && (
+              {closedNow && !details.inLine && (
                 <p className="rounded-xl border border-[var(--warning)]/30 bg-[var(--warning)]/10 px-4 py-3 text-sm text-[var(--text-muted)]">
                   {closedNow} You can still{" "}
                   <Link
@@ -229,7 +221,7 @@ function QueueWizard() {
                   .
                 </p>
               )}
-              <CustomerDetailsFields details={details} />
+              <CustomerDetailsFields details={details} forQueue />
             </div>
           )}
 
@@ -273,7 +265,12 @@ function QueueWizard() {
                       </p>
                     </div>
                     <p className="shrink-0 font-semibold text-[var(--gold-soft)]">
-                      {formatCurrency(service.price)}
+                      {isMember && service.membershipPrice < service.price && (
+                        <s className="mr-1.5 text-xs font-normal text-[var(--text-faint)]">
+                          {formatCurrency(service.price)}
+                        </s>
+                      )}
+                      {formatCurrency(priceOf(service))}
                     </p>
                   </button>
                 );
@@ -379,7 +376,9 @@ function QueueWizard() {
                   </span>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <span className="text-[var(--text-muted)]">Total</span>
+                  <span className="text-[var(--text-muted)]">
+                    {isMember ? "Member total" : "Total"}
+                  </span>
                   <span className="text-right">
                     {formatCurrency(totalPrice)} · {totalDuration} min
                   </span>
@@ -423,7 +422,9 @@ function QueueWizard() {
               Back
             </Button>
           )}
-          {step < STEPS.length - 1 ? (
+          {step === 0 && details.inLine ? (
+            <AlreadyInLine details={details} branchId={branch.id} />
+          ) : step < STEPS.length - 1 ? (
             <Button
               className="flex-1"
               disabled={!canProceed()}

@@ -265,6 +265,10 @@ export interface QueueTicket {
   createdAt: string;
   startedAt?: string;
   source: "qr" | "cashier" | "booking";
+  /** On the customer's own ticket only: the membership they hold today. */
+  membership?: Customer["membership"];
+  /** On the customer's own ticket only: this phone may follow it, not leave. */
+  viewOnly?: boolean;
 }
 
 export interface Booking {

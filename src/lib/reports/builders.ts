@@ -1,3 +1,4 @@
+import { stockAt } from "@/lib/catalog/stock";
 import type {
   Booking,
   Branch,
@@ -240,7 +241,11 @@ export function buildServiceReport(
 export function buildProductReport(
   products: Product[],
   sales: Sale[],
+  /** The branches this report covers; stock elsewhere is left out. */
+  branchIds: string[],
 ): BuiltReport {
+  const stockOf = (product: Product) =>
+    branchIds.reduce((sum, id) => sum + stockAt(product, id), 0);
   const rows = products.map((product) => {
     const lines = sales.flatMap((s) =>
       s.items.filter((i) => i.type === "product" && i.name === product.name),
@@ -252,8 +257,8 @@ export function buildProductReport(
       sku: product.sku,
       category: product.category,
       price: money(product.price),
-      stock: product.stock,
-      stockValue: money(product.price * product.stock),
+      stock: stockOf(product),
+      stockValue: money(product.price * stockOf(product)),
       soldQty: qty,
       revenue: money(revenue),
     };
@@ -279,7 +284,7 @@ export function buildProductReport(
       { label: "SKUs", value: String(products.length) },
       {
         label: "Stock value",
-        value: money(products.reduce((sum, p) => sum + p.price * p.stock, 0)),
+        value: money(products.reduce((sum, p) => sum + p.price * stockOf(p), 0)),
       },
       {
         label: "Product revenue",

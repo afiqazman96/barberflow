@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, Download, ExternalLink, QrCode } from "lucide-react";
+import { Copy, Download, ExternalLink, QrCode, Tv } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   getBranchBookingUrl,
+  getBranchDisplayUrl,
   getBranchJoinUrl,
   isPrivateOrigin,
   publicOrigin,
@@ -35,6 +36,7 @@ export function BranchQrPanel({
 
   const url = getBranchJoinUrl(branch.id, origin);
   const bookingUrl = getBranchBookingUrl(branch.id, origin);
+  const displayUrl = getBranchDisplayUrl(branch.id, origin);
 
   function copyLink() {
     void navigator.clipboard?.writeText(url);
@@ -44,6 +46,11 @@ export function BranchQrPanel({
   function copyBookingLink() {
     void navigator.clipboard?.writeText(bookingUrl);
     toast.success("Booking link copied", { description: bookingUrl });
+  }
+
+  function copyDisplayLink() {
+    void navigator.clipboard?.writeText(displayUrl);
+    toast.success("TV link copied", { description: displayUrl });
   }
 
   function downloadSvg(id = `qr-${branch.id}`, kind = "walkin") {
@@ -202,6 +209,32 @@ export function BranchQrPanel({
               </Button>
             </div>
           </div>
+        </div>
+      </div>
+
+      <div className="mt-5 border-t border-[var(--border)] pt-5">
+        <p className="flex items-center gap-2 font-display text-base font-semibold">
+          <Tv className="h-4 w-4 text-[var(--gold-soft)]" />
+          TV queue screen · {branch.name}
+        </p>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">
+          Open this once on the shop&apos;s TV. That device remembers the branch, so next time
+          &ldquo;Queue display&rdquo; on the sign-in page is enough.
+        </p>
+        <div className="mt-3 rounded-xl bg-[var(--bg-muted)] px-3 py-2">
+          <p className="break-all text-xs text-[var(--text-muted)]">{displayUrl}</p>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" onClick={copyDisplayLink}>
+            <Copy className="h-3.5 w-3.5" />
+            Copy TV link
+          </Button>
+          <Button size="sm" variant="outline" asChild>
+            <a href={displayUrl} target="_blank" rel="noreferrer">
+              <ExternalLink className="h-3.5 w-3.5" />
+              Open TV screen
+            </a>
+          </Button>
         </div>
       </div>
     </Card>

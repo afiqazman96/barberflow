@@ -210,7 +210,8 @@ export interface Product {
   name: string;
   category: string;
   price: number;
-  stock: number;
+  /** Units on the shelf at each branch; a branch not listed has none. */
+  stockByBranch: Record<string, number>;
   sku: string;
   /** Data URL or CDN URL — client upload until backend storage exists */
   imageUrl?: string;

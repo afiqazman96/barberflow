@@ -31,6 +31,7 @@ import { PillTabs } from "@/components/ui/pill-tabs";
 import { MembershipPicker } from "@/components/domain/membership-picker";
 import { PosSubnav } from "@/components/domain/pos-subnav";
 import { ReceiptEmailControl } from "@/components/domain/receipt-email";
+import { stockAt } from "@/lib/catalog/stock";
 import { sendReceiptEmail } from "@/lib/email/receipt-client";
 import { useAppStore, calcCommission } from "@/lib/store/app-store";
 import { isActingBarber } from "@/lib/auth/roles";
@@ -196,7 +197,7 @@ export default function CashierPosPage() {
             name: p.name,
             price: p.price,
             category: p.category,
-            stock: p.stock,
+            stock: stockAt(p, branchId),
             type: "product" as const,
           }));
 
@@ -209,7 +210,7 @@ export default function CashierPosPage() {
         i.name.toLowerCase().includes(q) ||
         i.category.toLowerCase().includes(q),
     );
-  }, [tab, catalogSearch, category, PRODUCTS, SERVICES]);
+  }, [tab, catalogSearch, category, PRODUCTS, SERVICES, branchId]);
 
   const categories = useMemo(() => {
     const items = tab === "services" ? SERVICES : PRODUCTS;
@@ -419,6 +420,7 @@ export default function CashierPosPage() {
                     ? item.imageUrl
                     : undefined;
                 const qty = qtyInCart(item.id);
+                const soldOut = "stock" in item && item.stock <= qty;
                 return (
                   <motion.button
                     key={item.id}
@@ -426,7 +428,8 @@ export default function CashierPosPage() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.02 }}
                     onClick={() => handleAdd(item)}
-                    className={`relative flex flex-col gap-2 rounded-2xl border p-3.5 text-left transition active:scale-[0.98] ${
+                    disabled={soldOut}
+                    className={`relative flex flex-col gap-2 rounded-2xl border p-3.5 text-left transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 ${
                       qty > 0
                         ? "border-[var(--gold)]/40 bg-[var(--gold)]/[0.04]"
                         : "border-[var(--border)] bg-[var(--bg-card)]"
@@ -450,7 +453,8 @@ export default function CashierPosPage() {
                       <p className="truncate text-xs text-[var(--text-faint)]">
                         {item.category}
                         {"durationMins" in item && ` · ${item.durationMins} min`}
-                        {"stock" in item && ` · ${item.stock} in stock`}
+                        {"stock" in item &&
+                          (item.stock > 0 ? ` · ${item.stock} in stock` : " · Out of stock")}
                       </p>
                     </div>
                     <div className="flex items-end justify-between">

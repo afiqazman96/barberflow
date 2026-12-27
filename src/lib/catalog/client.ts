@@ -9,6 +9,7 @@ import {
   createCustomer,
   deleteCustomer,
   mergeCustomers,
+  moveProductStock,
   removeMembershipPlan,
   removeProduct,
   removeService,
@@ -59,18 +60,26 @@ export function pushRemoveService(id: string): void {
   persist("Couldn't remove the service", () => removeService(id));
 }
 
-export function pushNewProduct(product: Omit<Product, "id">): void {
+export type NewProduct = Omit<Product, "id" | "stockByBranch"> & {
+  openingStock: { branchId: string; units: number };
+};
+
+export function pushNewProduct(product: NewProduct): void {
   persist("Couldn't add the product", () => saveProduct(null, withImage(product)));
 }
 
-export function pushProductPatch(id: string, patch: Partial<Omit<Product, "stock">>): void {
+export function pushProductPatch(id: string, patch: Partial<Omit<Product, "stockByBranch">>): void {
   const { id: _id, ...rest } = patch;
   void _id;
   persist("Couldn't save the product", () => saveProduct(id, withImage(rest)));
 }
 
-export function pushStockChange(id: string, delta: number): void {
-  persist("Couldn't update the stock", () => adjustProductStock(id, delta));
+export function pushStockChange(id: string, branchId: string, delta: number): void {
+  persist("Couldn't update the stock", () => adjustProductStock(id, branchId, delta));
+}
+
+export function pushStockMove(id: string, from: string, to: string, units: number): void {
+  persist("Couldn't move the stock", () => moveProductStock(id, from, to, units));
 }
 
 export function pushRemoveProduct(id: string): void {

@@ -391,12 +391,21 @@ async function seedTenant(authUsers: Map<string, string>): Promise<void> {
     { id: "p5", name: "Aftershave Balm", category: "Care", sku: "CARE-005", price: 36, stock: 15 },
   ];
 
-  for (const product of products) {
+  for (const { stock, ...product } of products) {
     await prisma.product.upsert({
       where: { id: product.id },
       update: product,
       create: { ...product, tenantId },
     });
+    // Most of it at the first branch, some at the second.
+    const second = Math.floor(stock / 4);
+    for (const [branchId, units] of [["b1", stock - second], ["b2", second]] as const) {
+      await prisma.productStock.upsert({
+        where: { productId_branchId: { productId: product.id, branchId } },
+        update: { stock: units },
+        create: { productId: product.id, branchId, stock: units },
+      });
+    }
   }
 
   const plans = [

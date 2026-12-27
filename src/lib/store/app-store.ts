@@ -63,10 +63,13 @@ import {
   pushRemoveService,
   pushServicePatch,
   pushStockChange,
+  pushStockMove,
   removeCustomer,
   saveCustomerPatch,
   saveNewCustomer,
+  type NewProduct,
 } from "@/lib/catalog/client";
+import { withStockChange } from "@/lib/catalog/stock";
 import {
   checkout,
   resolveRefund as resolveRefundOnServer,
@@ -205,8 +208,12 @@ interface AppState {
     winnerId: string,
     loserId: string,
   ) => Promise<{ ok: true } | { ok: false; error: string }>;
-  addProduct: (product: Omit<Product, "id">) => Product;
-  updateProduct: (id: string, patch: Partial<Product>) => void;
+  addProduct: (product: NewProduct) => Product;
+  updateProduct: (id: string, patch: Partial<Omit<Product, "stockByBranch">>) => void;
+  /** Count units in (or out, when negative) at one branch. */
+  adjustStock: (id: string, branchId: string, delta: number) => void;
+  /** Send units from one branch's shelf to another's. */
+  moveStock: (id: string, fromBranchId: string, toBranchId: string, units: number) => void;
   deleteProduct: (id: string) => void;
   /**
    * Replace the queue for the branches a server snapshot covers. The database
@@ -415,6 +422,25 @@ function closeShiftPatch(
   };
 }
 
+const OWNER_BRANCH_KEY = "barberflow:owner-branch";
+
+/** The branch this device's owner last switched to, so a refresh stays on it. */
+function lastOwnerBranch(): string | null {
+  try {
+    return localStorage.getItem(OWNER_BRANCH_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberOwnerBranch(branchId: string): void {
+  try {
+    localStorage.setItem(OWNER_BRANCH_KEY, branchId);
+  } catch {
+    // Private browsing: it just starts at the first branch next time.
+  }
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   role: null,
   session: null,
@@ -476,11 +502,14 @@ export const useAppStore = create<AppState>((set, get) => ({
       role: session?.role ?? null,
       staffId: session?.staffId ?? null,
       // Owners have no home branch (branchId is null) and can switch freely, so
-      // leave whatever branch they were looking at selected.
-      branchId: session?.branchId ?? s.branchId,
+      // pick up the one they were last looking at on this device. One that has
+      // since closed, or belongs to another shop, is corrected by `hydrateShop`.
+      branchId:
+        session?.branchId ?? (session?.role === "owner" ? lastOwnerBranch() : null) ?? s.branchId,
     })),
   setRole: (role, staffId = null) => set({ role, staffId }),
-  setBranchId: (branchId) =>
+  setBranchId: (branchId) => {
+    if (get().session?.role === "owner") rememberOwnerBranch(branchId);
     set((s) =>
       branchId === s.branchId
         ? {}
@@ -498,7 +527,8 @@ export const useAppStore = create<AppState>((set, get) => ({
             posCheckoutKey: null,
             drawerSession: s.openDrawers.find((d) => d.branchId === branchId) ?? null,
           },
-    ),
+    );
+  },
   updateBusinessProfile: (patch) => {
     set((s) => ({
       businessProfile: { ...s.businessProfile, ...patch },
@@ -939,23 +969,42 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   addProduct: (product) => {
-    const created: Product = { ...product, id: `p-${Date.now()}` };
+    const { openingStock, ...details } = product;
+    const created: Product = {
+      ...details,
+      id: `p-${Date.now()}`,
+      stockByBranch: { [openingStock.branchId]: openingStock.units },
+    };
     set((s) => ({ products: [...s.products, created] }));
     pushNewProduct(product);
     return created;
   },
 
   updateProduct: (id, patch) => {
-    const before = get().products.find((p) => p.id === id);
     set((s) => ({
       products: s.products.map((p) => (p.id === id ? { ...p, ...patch } : p)),
     }));
-    const { stock, ...details } = patch;
-    // Stock goes up as a change, not a total, so it can't undo a sale.
-    if (stock !== undefined && before && stock !== before.stock) {
-      pushStockChange(id, stock - before.stock);
-    }
-    if (Object.keys(details).length > 0) pushProductPatch(id, details);
+    pushProductPatch(id, patch);
+  },
+
+  // Stock goes over as a change, not a new total: the till may have sold one
+  // since this screen last heard.
+  adjustStock: (id, branchId, delta) => {
+    set((s) => ({
+      products: s.products.map((p) => (p.id === id ? withStockChange(p, branchId, delta) : p)),
+    }));
+    pushStockChange(id, branchId, delta);
+  },
+
+  moveStock: (id, fromBranchId, toBranchId, units) => {
+    set((s) => ({
+      products: s.products.map((p) =>
+        p.id === id
+          ? withStockChange(withStockChange(p, fromBranchId, -units), toBranchId, units)
+          : p,
+      ),
+    }));
+    pushStockMove(id, fromBranchId, toBranchId, units);
   },
 
   deleteProduct: (id) => {
@@ -1578,10 +1627,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         products: soldProductIds.size
           ? s.products.map((p) =>
               soldProductIds.has(p.id)
-                ? {
-                    ...p,
-                    stock: Math.max(0, p.stock - (soldProductIds.get(p.id) ?? 0)),
-                  }
+                ? withStockChange(p, sale.branchId, -(soldProductIds.get(p.id) ?? 0))
                 : p,
             )
           : s.products,
@@ -1684,7 +1730,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         products: restock.size
           ? s.products.map((p) =>
               restock.has(p.name)
-                ? { ...p, stock: p.stock + (restock.get(p.name) ?? 0) }
+                ? withStockChange(p, sale.branchId, restock.get(p.name) ?? 0)
                 : p,
             )
           : s.products,
@@ -1801,6 +1847,15 @@ export function getBranchBookingUrl(branchId: string, origin?: string) {
     publicOrigin() ??
     (typeof window !== "undefined" ? window.location.origin : "https://barberflow.app");
   return `${base}/customer/booking?branch=${branchId}`;
+}
+
+/** The lobby TV's queue screen for one branch. */
+export function getBranchDisplayUrl(branchId: string, origin?: string) {
+  const base =
+    origin ??
+    publicOrigin() ??
+    (typeof window !== "undefined" ? window.location.origin : "https://barberflow.app");
+  return `${base}/display?branch=${branchId}`;
 }
 
 export function getBranchJoinUrl(branchId: string, origin?: string) {

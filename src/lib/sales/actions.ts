@@ -8,6 +8,8 @@ import { calcCommission } from "@/lib/commission";
 import { isUniqueViolation } from "@/lib/customers/resolve";
 import { memberNow, TIER_FROM_PRISMA } from "@/lib/catalog/queries";
 import { newUntil, planOffer, type Holding } from "@/lib/membership";
+import { notifyLowStock } from "@/lib/notifications/actions";
+import { LOW_STOCK_THRESHOLD } from "@/lib/notifications/constants";
 import { CASHIER_DISCOUNT_CAP_PCT, computeCharges } from "@/lib/pos-pricing";
 import { prisma } from "@/lib/prisma";
 import { commissionRulesFor, dateColumn, isoOf, shopToday, taxConfigFor } from "@/lib/shop/queries";
@@ -72,6 +74,39 @@ class OutOfStock extends Error {
 class MembershipChanged extends Error {}
 
 const NO_DRAWER = "Open the cash drawer before taking cash";
+
+/** Tell the owner what this sale just ran low. The sale stands whatever happens here. */
+async function warnLowStock(
+  tenantId: string,
+  branch: { id: string; name: string },
+  lines: { id: string; type: string; name: string; quantity: number }[],
+): Promise<void> {
+  const sold = lines.filter((l) => l.type === "product");
+  if (sold.length === 0) return;
+  try {
+    const left = await prisma.productStock.findMany({
+      where: {
+        branchId: branch.id,
+        productId: { in: sold.map((l) => l.id) },
+        stock: { lte: LOW_STOCK_THRESHOLD },
+      },
+      select: { productId: true, stock: true },
+    });
+    for (const { productId, stock } of left) {
+      const line = sold.find((l) => l.id === productId)!;
+      if (stock + line.quantity <= LOW_STOCK_THRESHOLD) continue;
+      await notifyLowStock({
+        tenantId,
+        branchId: branch.id,
+        branchName: branch.name,
+        name: line.name,
+        stock,
+      });
+    }
+  } catch {
+    // Best-effort.
+  }
+}
 
 /** Take payment for a bill, settling the ticket it came from. */
 export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
@@ -421,8 +456,8 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
       // selling the last unit at once can't both succeed, and neither can
       // one sale oversell what's on the shelf.
       for (const line of lines.filter((l) => l.type === "product")) {
-        const sold = await tx.product.updateMany({
-          where: { id: line.id, tenantId, stock: { gte: line.quantity } },
+        const sold = await tx.productStock.updateMany({
+          where: { productId: line.id, branchId: branch.id, stock: { gte: line.quantity } },
           data: { stock: { decrement: line.quantity } },
         });
         if (sold.count === 0) throw new OutOfStock(line.name);
@@ -452,6 +487,7 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
       return sale;
     });
 
+    await warnLowStock(tenantId, branch, lines);
     return { ok: true, sale: toSaleDto(row, timeZone) };
   } catch (error) {
     if (error instanceof NoDrawer) return { ok: false, error: NO_DRAWER };
@@ -462,7 +498,10 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
       return { ok: false, error: `${ticket?.customerName ?? "This customer"} has already been paid for` };
     }
     if (error instanceof OutOfStock) {
-      return { ok: false, error: `Not enough ${error.productName} in stock — update the bill` };
+      return {
+        ok: false,
+        error: `Not enough ${error.productName} in stock at ${branch.name} — update the bill`,
+      };
     }
     if (isUniqueViolation(error)) {
       // The same bill landed twice at once; the first one won.
@@ -582,12 +621,19 @@ export async function voidSale(saleId: string, reason: string): Promise<ActionRe
       });
     }
 
-    // Back on the shelf. A membership line points at a plan, so it matches no product.
+    // Back on the shelf it was sold from. A membership line points at a plan,
+    // so it matches no product.
     for (const item of sale.items) {
       if (item.type !== "PRODUCT" || !item.refId) continue;
-      await tx.product.updateMany({
+      const product = await tx.product.findFirst({
         where: { id: item.refId, tenantId: owner.tenantId },
-        data: { stock: { increment: item.quantity } },
+        select: { id: true },
+      });
+      if (!product) continue;
+      await tx.productStock.upsert({
+        where: { productId_branchId: { productId: product.id, branchId: sale.branchId } },
+        create: { productId: product.id, branchId: sale.branchId, stock: item.quantity },
+        update: { stock: { increment: item.quantity } },
       });
     }
     return true;

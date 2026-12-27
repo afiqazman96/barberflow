@@ -121,9 +121,11 @@ export default function OwnerReportsPage() {
 
   // This page's own scope — independent of the sidebar's "Viewing Branch"
   // switcher, which stays a single real branch for POS/drawer screens and
-  // can't express "every branch". Starts wherever the switcher was when the
-  // page opened, same as before this existed.
-  const [scopeBranchId, setScopeBranchId] = useState<string>(branchId);
+  // can't express "every branch". Follows the switcher until something else is
+  // picked here, and again as soon as the switcher moves: on a fresh load the
+  // real branch only arrives after this page has rendered.
+  const [picked, setPicked] = useState<{ scope: string; switcher: string } | null>(null);
+  const scopeBranchId = picked?.switcher === branchId ? picked.scope : branchId;
   const allBranchesSelected = scopeBranchId === ALL_BRANCHES;
   const branchName = allBranchesSelected
     ? undefined
@@ -218,7 +220,11 @@ export default function OwnerReportsPage() {
       staff: buildStaffReport(staff, sales),
       customers: buildCustomerReport(CUSTOMERS),
       services: buildServiceReport(services, sales),
-      products: buildProductReport(products, sales),
+      products: buildProductReport(
+        products,
+        sales,
+        allBranchesSelected ? branches.map((b) => b.id) : [scopeBranchId],
+      ),
       commission: buildCommissionReport(sales),
       queue: buildQueueReport(rangedQueue),
       bookings: buildBookingReport(rangedBookings),
@@ -241,6 +247,8 @@ export default function OwnerReportsPage() {
     roster,
     leaves,
     branchName,
+    allBranchesSelected,
+    scopeBranchId,
   ]);
 
   const activeReport = tab === "overview" ? null : reports[tab];
@@ -345,7 +353,7 @@ export default function OwnerReportsPage() {
                   <Label>Branch</Label>
                   <Select
                     value={scopeBranchId}
-                    onChange={(e) => setScopeBranchId(e.target.value)}
+                    onChange={(e) => setPicked({ scope: e.target.value, switcher: branchId })}
                     className="w-44"
                   >
                     <option value={ALL_BRANCHES}>All Branches</option>

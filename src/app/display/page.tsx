@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Armchair } from "lucide-react";
+import { Armchair, Tv } from "lucide-react";
 import { QueueSync } from "@/components/domain/queue-sync";
 import { placeholderBranch } from "@/lib/branches/placeholder";
 import { useAppStore } from "@/lib/store/app-store";
@@ -19,15 +19,50 @@ export default function QueueDisplayPage() {
   );
 }
 
-/** One branch's lobby screen: `/display?branch=b2`, defaulting to the first. */
+const DISPLAY_BRANCH_KEY = "barberflow:display-branch";
+
+/**
+ * Which branch this screen is for: the link's `?branch=`, or the one this TV
+ * showed last. Never a guess — any shop's TV can land here.
+ */
 function QueueDisplay() {
-  const params = useSearchParams();
+  const requested = useSearchParams().get("branch");
+  // undefined until the browser has been asked; null when it has nothing.
+  const [saved, setSaved] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let last: string | null = null;
+    try {
+      last = localStorage.getItem(DISPLAY_BRANCH_KEY);
+    } catch {
+      // Storage is off: the link has to name the branch every time.
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSaved(last);
+  }, []);
+
+  const branchId = requested ?? saved;
+  if (branchId) return <BranchDisplay branchId={branchId} />;
+  if (branchId === undefined) return null;
+  return (
+    <div className="app-bg grid min-h-dvh place-items-center p-6">
+      <div className="card-surface max-w-xl p-8 text-center">
+        <Tv className="mx-auto h-10 w-10 text-[var(--gold-soft)]" />
+        <h1 className="mt-4 font-display text-2xl font-bold">Which branch is this screen for?</h1>
+        <p className="mt-3 text-[var(--text-muted)]">
+          The owner can open Settings › QR &amp; Links, find the branch, and copy its TV link. Open
+          that link here once and this screen will remember it.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function BranchDisplay({ branchId }: { branchId: string }) {
   const allQueue = useAppStore((s) => s.queue);
   const staffStatuses = useAppStore((s) => s.staffStatuses);
   const chairs = useAppStore((s) => s.chairs);
   const staffList = useAppStore((s) => s.staff);
   const branches = useAppStore((s) => s.branches);
-  const selectedBranchId = useAppStore((s) => s.branchId);
   const [clock, setClock] = useState("");
 
   useEffect(() => {
@@ -45,12 +80,17 @@ function QueueDisplay() {
     return () => clearInterval(id);
   }, []);
 
-  const requested = params.get("branch");
-  const branch =
-    branches.find((b) => b.id === requested) ??
-    (requested ? placeholderBranch(requested) : undefined) ??
-    branches[0] ??
-    placeholderBranch(selectedBranchId);
+  const known = branches.find((b) => b.id === branchId);
+  const branch = known ?? placeholderBranch(branchId);
+  // Only a branch that turned out to be real is worth remembering.
+  useEffect(() => {
+    if (!known) return;
+    try {
+      localStorage.setItem(DISPLAY_BRANCH_KEY, known.id);
+    } catch {
+      // Not remembered; the link still works.
+    }
+  }, [known]);
   const queue = useMemo(
     () => allQueue.filter((q) => q.branchId === branch.id),
     [allQueue, branch.id],

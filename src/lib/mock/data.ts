@@ -311,7 +311,7 @@ export const PRODUCTS: Product[] = [
     name: "Matte Clay Pomade",
     category: "Styling",
     price: 48,
-    stock: 32,
+    stockByBranch: { b1: 32 },
     sku: "STY-001",
   },
   {
@@ -319,7 +319,7 @@ export const PRODUCTS: Product[] = [
     name: "Beard Oil — Cedar",
     category: "Beard",
     price: 55,
-    stock: 18,
+    stockByBranch: { b1: 18 },
     sku: "BRD-002",
   },
   {
@@ -327,7 +327,7 @@ export const PRODUCTS: Product[] = [
     name: "Sea Salt Spray",
     category: "Styling",
     price: 42,
-    stock: 24,
+    stockByBranch: { b1: 24 },
     sku: "STY-003",
   },
   {
@@ -335,7 +335,7 @@ export const PRODUCTS: Product[] = [
     name: "Shampoo — Daily",
     category: "Care",
     price: 38,
-    stock: 40,
+    stockByBranch: { b1: 40 },
     sku: "CARE-004",
   },
   {
@@ -343,7 +343,7 @@ export const PRODUCTS: Product[] = [
     name: "Aftershave Balm",
     category: "Care",
     price: 36,
-    stock: 15,
+    stockByBranch: { b1: 15 },
     sku: "CARE-005",
   },
   {
@@ -351,7 +351,7 @@ export const PRODUCTS: Product[] = [
     name: "Hair Powder",
     category: "Styling",
     price: 45,
-    stock: 8,
+    stockByBranch: { b1: 8 },
     sku: "STY-006",
   },
 ];

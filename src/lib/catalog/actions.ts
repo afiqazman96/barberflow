@@ -139,10 +139,10 @@ export async function removeService(serviceId: string): Promise<ActionResult> {
 
 export async function saveProduct(
   productId: string | null,
-  input: Partial<Omit<Product, "id" | "stock" | "imageUrl">> & {
+  input: Partial<Omit<Product, "id" | "stockByBranch" | "imageUrl">> & {
     imageUrl?: string | null;
     /** New products only; stock on hand changes through `adjustProductStock`. */
-    stock?: number;
+    openingStock?: { branchId: string; units: number };
   },
 ): Promise<ActionResult<{ id: string }>> {
   const { staff: owner } = await requireRole("OWNER");
@@ -184,7 +184,11 @@ export async function saveProduct(
     if (!data.name || !data.sku || data.price === undefined) {
       return { ok: false, error: "Name, SKU and price are required" };
     }
-    const stock = Number.isInteger(input.stock) && input.stock! >= 0 ? input.stock! : 0;
+    const opening = input.openingStock;
+    const units = Number.isInteger(opening?.units) ? Math.min(Math.max(opening!.units, 0), 100_000) : 0;
+    if (units > 0 && !(await ownBranch(owner.tenantId, opening!.branchId))) {
+      return { ok: false, error: "Branch not found" };
+    }
     const created = await prisma.product.create({
       data: {
         tenantId: owner.tenantId,
@@ -192,8 +196,10 @@ export async function saveProduct(
         category: data.category ?? null,
         sku: data.sku,
         price: data.price,
-        stock: Math.min(stock, 100_000),
         imageUrl: data.imageUrl ?? null,
+        ...(units > 0
+          ? { stocks: { create: { branchId: opening!.branchId, stock: units } } }
+          : {}),
       },
       select: { id: true },
     });
@@ -204,54 +210,108 @@ export async function saveProduct(
   }
 }
 
+/** One of this shop's open branches, or null. */
+function ownBranch(tenantId: string, branchId: string) {
+  return prisma.branch.findFirst({
+    where: { id: branchId, tenantId, archived: false },
+    select: { id: true, name: true },
+  });
+}
+
 /**
- * Count stock in or out. A change, not a new total, so it can't overwrite a
- * sale the till made a moment ago; it stops at zero.
+ * Count stock in or out at one branch. A change, not a new total, so it can't
+ * overwrite a sale the till made a moment ago; it stops at zero.
  */
-export async function adjustProductStock(productId: string, delta: number): Promise<ActionResult> {
+export async function adjustProductStock(
+  productId: string,
+  branchId: string,
+  delta: number,
+): Promise<ActionResult> {
   const { staff: owner } = await requireRole("OWNER");
   if (!Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 100_000) {
     return { ok: false, error: "Check the stock change" };
   }
 
-  const result = await prisma.$transaction(async (tx) => {
-    const before = await tx.product.findFirst({
+  const [product, branch] = await Promise.all([
+    prisma.product.findFirst({
       where: { id: productId, tenantId: owner.tenantId },
-      select: { stock: true, name: true },
-    });
-    if (!before) return null;
+      select: { name: true },
+    }),
+    ownBranch(owner.tenantId, branchId),
+  ]);
+  if (!product) return { ok: false, error: "Product not found" };
+  if (!branch) return { ok: false, error: "Branch not found" };
 
-    const moved = await tx.product.updateMany({
-      where: { id: productId, tenantId: owner.tenantId },
-      data: { stock: { increment: delta } },
-    });
-    if (moved.count > 0) {
-      await tx.product.updateMany({
-        where: { id: productId, stock: { lt: 0 } },
-        data: { stock: 0 },
-      });
-    }
-    const after = await tx.product.findFirst({
-      where: { id: productId },
+  await prisma.$transaction(async (tx) => {
+    const row = { productId_branchId: { productId, branchId } };
+    const moved = await tx.productStock.upsert({
+      where: row,
+      create: { productId, branchId, stock: Math.max(0, delta) },
+      update: { stock: { increment: delta } },
       select: { stock: true },
     });
+    const after = Math.max(0, moved.stock);
+    if (moved.stock < 0) {
+      await tx.productStock.update({ where: row, data: { stock: 0 } });
+    }
 
     // Only when stock just crossed at/under the threshold, not every
     // decrement while it's already low.
-    if (
-      before.stock > LOW_STOCK_THRESHOLD &&
-      after &&
-      after.stock <= LOW_STOCK_THRESHOLD
-    ) {
+    if (delta < 0 && after <= LOW_STOCK_THRESHOLD && moved.stock - delta > LOW_STOCK_THRESHOLD) {
       await notifyLowStock(
-        { tenantId: owner.tenantId, name: before.name, stock: after.stock },
+        {
+          tenantId: owner.tenantId,
+          branchId,
+          branchName: branch.name,
+          name: product.name,
+          stock: after,
+        },
         tx,
       );
     }
-
-    return after?.stock ?? null;
   });
-  if (result === null) return { ok: false, error: "Product not found" };
+  return { ok: true };
+}
+
+/** Send units from one branch's shelf to another's. The shop's total never changes. */
+export async function moveProductStock(
+  productId: string,
+  fromBranchId: string,
+  toBranchId: string,
+  units: number,
+): Promise<ActionResult> {
+  const { staff: owner } = await requireRole("OWNER");
+  if (!Number.isInteger(units) || units <= 0 || units > 100_000) {
+    return { ok: false, error: "Enter how many units to move" };
+  }
+  if (fromBranchId === toBranchId) return { ok: false, error: "Pick a different branch" };
+
+  const [product, from, to] = await Promise.all([
+    prisma.product.findFirst({
+      where: { id: productId, tenantId: owner.tenantId },
+      select: { id: true },
+    }),
+    ownBranch(owner.tenantId, fromBranchId),
+    ownBranch(owner.tenantId, toBranchId),
+  ]);
+  if (!product) return { ok: false, error: "Product not found" };
+  if (!from || !to) return { ok: false, error: "Branch not found" };
+
+  const moved = await prisma.$transaction(async (tx) => {
+    // Conditional, so a sale made a moment ago can't leave the shelf short.
+    const taken = await tx.productStock.updateMany({
+      where: { productId, branchId: from.id, stock: { gte: units } },
+      data: { stock: { decrement: units } },
+    });
+    if (taken.count === 0) return false;
+    await tx.productStock.upsert({
+      where: { productId_branchId: { productId, branchId: to.id } },
+      create: { productId, branchId: to.id, stock: units },
+      update: { stock: { increment: units } },
+    });
+    return true;
+  });
+  if (!moved) return { ok: false, error: `${from.name} doesn't have that many left` };
   return { ok: true };
 }
 

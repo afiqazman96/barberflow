@@ -287,10 +287,11 @@ export async function deleteChair(chairId: string): Promise<ActionResult> {
  * the switcher, POS, booking and every customer-facing QR/booking link
  * (`branchesFor`), while its history stays queryable exactly as it was.
  *
- * Refused in the three states that would otherwise strand something: the
+ * Refused in the four states that would otherwise strand something: the
  * shop's last remaining branch (nothing left to run the business from), a
  * branch staff are still rostered to (their own dashboard has nowhere to
- * resolve to), and one with cash currently in its till.
+ * resolve to), one with cash currently in its till, and one with
+ * products still on its shelf.
  */
 export async function archiveBranch(branchId: string): Promise<ActionResult> {
   const { staff: owner } = await requireRole("OWNER");
@@ -329,6 +330,17 @@ export async function archiveBranch(branchId: string): Promise<ActionResult> {
   });
   if (openDrawer) {
     return { ok: false, error: "A cash drawer is still open at this branch. Close it first." };
+  }
+
+  const shelf = await prisma.productStock.aggregate({
+    where: { branchId, product: { active: true } },
+    _sum: { stock: true },
+  });
+  if (shelf._sum.stock) {
+    return {
+      ok: false,
+      error: `${shelf._sum.stock} units of stock are still here. Move them to another branch in Inventory first.`,
+    };
   }
 
   await prisma.branch.update({

@@ -108,14 +108,20 @@ function BranchSwitcher() {
   const style = BRANCH_STATUS_STYLE[branch?.status ?? "open"] ?? BRANCH_STATUS_STYLE.open;
 
   return (
-    <div className="hidden min-w-0 shrink-0 items-center gap-2 sm:flex">
+    <div
+      className={cn(
+        "hidden min-w-0 shrink-0 items-center gap-2",
+        // With something to switch between, `BranchBar` takes over below `lg`.
+        branches.length > 1 ? "lg:flex" : "sm:flex",
+      )}
+    >
       {branches.length > 1 ? (
         <div className="flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] py-1.5 pl-3 pr-2 text-sm font-medium text-[var(--text)] shadow-[var(--shadow-soft)]">
           <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--text-faint)]" />
           <Select
             value={branchId}
             onChange={(e) => setBranchId(e.target.value)}
-            className="h-auto w-auto max-w-[9rem] gap-1 truncate border-0 bg-transparent p-0 text-sm font-medium text-[var(--text)] focus:ring-0"
+            className="h-auto w-auto max-w-[9rem] gap-1 border-0 bg-transparent p-0 text-sm font-medium text-[var(--text)] focus:ring-0 xl:max-w-[13rem] [&>span]:truncate"
             aria-label="Switch branch"
           >
             {branches.map((b) => (
@@ -133,6 +139,37 @@ function BranchSwitcher() {
       )}
       <span className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold", style.fill)}>
         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white" />
+        {style.label}
+      </span>
+    </div>
+  );
+}
+
+/** The same switcher on phones and tablets, where the header has no room for it. */
+function BranchBar() {
+  const branches = useAppStore((s) => s.branches);
+  const branchId = useAppStore((s) => s.branchId);
+  const setBranchId = useAppStore((s) => s.setBranchId);
+  if (branches.length < 2) return null;
+  const status = branches.find((b) => b.id === branchId)?.status ?? "open";
+  const style = BRANCH_STATUS_STYLE[status] ?? BRANCH_STATUS_STYLE.open;
+
+  return (
+    <div className="flex items-center gap-2 border-b border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-1.5 md:px-6 lg:hidden">
+      <Building2 className="h-4 w-4 shrink-0 text-[var(--text-faint)]" />
+      <Select
+        value={branchId}
+        onChange={(e) => setBranchId(e.target.value)}
+        className="h-11 min-w-0 flex-1 border-0 bg-transparent px-0 text-sm font-semibold text-[var(--text)] focus:ring-0 [&>span]:truncate"
+        aria-label="Switch branch"
+      >
+        {branches.map((b) => (
+          <option key={b.id} value={b.id}>
+            {b.name}
+          </option>
+        ))}
+      </Select>
+      <span className={cn("shrink-0 rounded-full px-3 py-1 text-xs font-semibold", style.fill)}>
         {style.label}
       </span>
     </div>
@@ -159,6 +196,7 @@ export function PortalShell({
         ),
         search: <HeaderSearch />,
         branch: <BranchSwitcher />,
+        branchBar: <BranchBar />,
         bell: <NotificationBell variant="icon" />,
         userChip: <UserChip name={session.name} role="Owner" settingsHref="/owner/settings" />,
       }}

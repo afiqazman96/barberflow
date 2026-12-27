@@ -38,16 +38,17 @@ export async function notifyTicketStatusChanged(
 
 /** Only fires when stock just crossed at/under the threshold, not every decrement while already low. */
 export async function notifyLowStock(
-  product: { tenantId: string; name: string; stock: number },
+  product: { tenantId: string; branchId: string; branchName: string; name: string; stock: number },
   client: Client = prisma,
 ): Promise<void> {
   try {
     await client.notification.create({
       data: {
         tenantId: product.tenantId,
+        branchId: product.branchId,
         type: "LOW_STOCK",
         title: "Low stock",
-        body: `${product.name} is down to ${product.stock} left`,
+        body: `${product.name} is down to ${product.stock} left at ${product.branchName}`,
         visibleToRoles: ["OWNER"],
       },
     });

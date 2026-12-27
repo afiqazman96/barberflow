@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   AlertTriangle,
+  ArrowLeftRight,
   Package,
   PackagePlus,
   Plus,
@@ -26,6 +27,7 @@ import { ImageUpload } from "@/components/ui/image-upload";
 import { FeatureStatCard } from "@/components/domain/feature-stat-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useConfirm } from "@/hooks/use-confirm";
+import { stockAt } from "@/lib/catalog/stock";
 import { useAppStore } from "@/lib/store/app-store";
 import { formatCurrency } from "@/lib/utils";
 import type { Product } from "@/lib/types";
@@ -38,6 +40,10 @@ export default function OwnerInventoryPage() {
   const products = useAppStore((s) => s.products);
   const updateProduct = useAppStore((s) => s.updateProduct);
   const addProduct = useAppStore((s) => s.addProduct);
+  const adjustStockAt = useAppStore((s) => s.adjustStock);
+  const moveStock = useAppStore((s) => s.moveStock);
+  const branches = useAppStore((s) => s.branches);
+  const branchId = useAppStore((s) => s.branchId);
   const deleteProduct = useAppStore((s) => s.deleteProduct);
   const confirm = useConfirm();
 
@@ -47,6 +53,9 @@ export default function OwnerInventoryPage() {
   const [openAdd, setOpenAdd] = useState(false);
   const [reorderFor, setReorderFor] = useState<Product | null>(null);
   const [reorderQty, setReorderQty] = useState("");
+  const [moveFor, setMoveFor] = useState<Product | null>(null);
+  const [moveTo, setMoveTo] = useState("");
+  const [moveQty, setMoveQty] = useState("");
   const [form, setForm] = useState({
     name: "",
     category: "Styling",
@@ -68,28 +77,32 @@ export default function OwnerInventoryPage() {
         p.name.toLowerCase().includes(search.toLowerCase()) ||
         p.sku.toLowerCase().includes(search.toLowerCase());
       const matchCat = categoryFilter === "all" || p.category === categoryFilter;
-      const matchLow = !showLowOnly || p.stock <= LOW_STOCK_THRESHOLD;
+      const matchLow = !showLowOnly || stockAt(p, branchId) <= LOW_STOCK_THRESHOLD;
       return matchSearch && matchCat && matchLow;
     });
-  }, [products, search, categoryFilter, showLowOnly]);
+  }, [products, search, categoryFilter, showLowOnly, branchId]);
 
-  const lowStock = products.filter((p) => p.stock <= LOW_STOCK_THRESHOLD);
-  const totalValue = products.reduce((sum, p) => sum + p.price * p.stock, 0);
-  const totalUnits = products.reduce((sum, p) => sum + p.stock, 0);
+  // Every number on this page is for the branch picked in the header.
+  const branchName = branches.find((b) => b.id === branchId)?.name ?? "this branch";
+  const otherBranches = branches.filter((b) => b.id !== branchId);
+  const onHand = (p: Product) => stockAt(p, branchId);
+  const lowStock = products.filter((p) => onHand(p) <= LOW_STOCK_THRESHOLD);
+  const totalValue = products.reduce((sum, p) => sum + p.price * onHand(p), 0);
+  const totalUnits = products.reduce((sum, p) => sum + onHand(p), 0);
 
   function adjustStock(id: string, delta: number) {
     const p = products.find((x) => x.id === id);
     if (!p) return;
-    const next = Math.max(0, p.stock + delta);
-    updateProduct(id, { stock: next });
+    const next = Math.max(0, onHand(p) + delta);
+    adjustStockAt(id, branchId, delta);
     toast.success("Stock updated", {
-      description: `${p.name}: ${p.stock} → ${next}`,
+      description: `${p.name} at ${branchName}: ${onHand(p)} → ${next}`,
     });
   }
 
   function openReorder(product: Product) {
     setReorderFor(product);
-    setReorderQty(String(Math.max(0, RESTOCK_PAR_LEVEL - product.stock)));
+    setReorderQty(String(Math.max(0, RESTOCK_PAR_LEVEL - onHand(product))));
   }
 
   function handleReorder(e: React.FormEvent) {
@@ -100,10 +113,10 @@ export default function OwnerInventoryPage() {
       toast.error("Enter how many units came in");
       return;
     }
-    const next = reorderFor.stock + qty;
-    updateProduct(reorderFor.id, { stock: next });
+    const next = onHand(reorderFor) + qty;
+    adjustStockAt(reorderFor.id, branchId, qty);
     toast.success("Stock received", {
-      description: `${reorderFor.name}: ${reorderFor.stock} → ${next}`,
+      description: `${reorderFor.name} at ${branchName}: ${onHand(reorderFor)} → ${next}`,
     });
     setReorderFor(null);
     setReorderQty("");
@@ -119,7 +132,7 @@ export default function OwnerInventoryPage() {
       name: form.name.trim(),
       category: form.category,
       price: Math.max(0, Number(form.price) || 0),
-      stock: Math.max(0, Math.floor(Number(form.stock) || 0)),
+      openingStock: { branchId, units: Math.max(0, Math.floor(Number(form.stock) || 0)) },
       sku,
       imageUrl: form.imageUrl,
     });
@@ -147,6 +160,32 @@ export default function OwnerInventoryPage() {
     });
   }
 
+  function openMove(product: Product) {
+    setMoveFor(product);
+    setMoveTo(otherBranches[0]?.id ?? "");
+    setMoveQty("");
+  }
+
+  function handleMove(e: React.FormEvent) {
+    e.preventDefault();
+    // Read again: the till may have sold some while this was open.
+    const product = products.find((p) => p.id === moveFor?.id);
+    if (!product) return;
+    const to = otherBranches.find((b) => b.id === moveTo);
+    const qty = Math.floor(Number(moveQty) || 0);
+    if (!to || qty <= 0) {
+      toast.error("Enter how many units to move");
+      return;
+    }
+    if (qty > onHand(product)) {
+      toast.error(`${branchName} only has ${onHand(product)} left`);
+      return;
+    }
+    moveStock(product.id, branchId, to.id, qty);
+    toast.success(`${qty} moved to ${to.name}`, { description: product.name });
+    setMoveFor(null);
+  }
+
   function stockStatus(stock: number) {
     if (stock <= 5) return { label: "Critical", variant: "danger" as const };
     if (stock <= LOW_STOCK_THRESHOLD)
@@ -165,6 +204,7 @@ export default function OwnerInventoryPage() {
                 type="button"
                 onClick={() => setShowLowOnly(true)}
                 aria-label="Show only low-stock products"
+                className="hidden lg:block"
               >
                 <Badge variant="warning" className="gap-1">
                   <AlertTriangle className="h-3 w-3" />
@@ -181,6 +221,14 @@ export default function OwnerInventoryPage() {
       />
       <PageTransition>
         <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
+          {otherBranches.length > 0 && (
+            <div>
+              <h2 className="font-display text-lg font-semibold">Stock at {branchName}</h2>
+              <p className="text-sm text-[var(--text-muted)]">
+                Each branch keeps its own count. Switch branch at the top to see another one.
+              </p>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <FeatureStatCard
               icon={Package}
@@ -231,7 +279,7 @@ export default function OwnerInventoryPage() {
                         className="flex items-center gap-1.5 rounded-lg border border-[var(--warning)]/30 bg-[var(--bg)] px-2.5 py-1 text-xs font-medium text-[var(--text)] transition hover:bg-[var(--warning)]/10"
                       >
                         <PackagePlus className="h-3.5 w-3.5 text-[var(--warning)]" />
-                        {p.name} · {p.stock} left
+                        {p.name} · {onHand(p)} left
                       </button>
                     ))}
                   </div>
@@ -276,8 +324,9 @@ export default function OwnerInventoryPage() {
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((product, i) => {
-              const status = stockStatus(product.stock);
-              const stockPct = Math.min(100, (product.stock / 50) * 100);
+              const stock = onHand(product);
+              const status = stockStatus(stock);
+              const stockPct = Math.min(100, (stock / 50) * 100);
               return (
                 <motion.div
                   key={product.id}
@@ -335,20 +384,32 @@ export default function OwnerInventoryPage() {
                     <div className="mb-3">
                       <div className="mb-1 flex justify-between text-xs">
                         <span className="text-[var(--text-muted)]">Stock level</span>
-                        <span className="font-semibold">{product.stock} units</span>
+                        <span className="font-semibold">{stock} units</span>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-[var(--bg-muted)]">
                         <div
                           className={`h-full rounded-full transition-all ${
-                            product.stock <= 5
+                            stock <= 5
                               ? "bg-[var(--danger)]"
-                              : product.stock <= LOW_STOCK_THRESHOLD
+                              : stock <= LOW_STOCK_THRESHOLD
                                 ? "bg-[var(--warning)]"
                                 : "gold-gradient"
                           }`}
                           style={{ width: `${stockPct}%` }}
                         />
                       </div>
+                      {otherBranches.length > 0 && (
+                        <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
+                          {otherBranches.map((b) => (
+                            <li key={b.id}>
+                              {b.name}:{" "}
+                              <span className="font-semibold tabular-nums text-[var(--text)]">
+                                {stockAt(product, b.id)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
 
                     <div className="mb-4 flex items-center justify-between">
@@ -356,7 +417,7 @@ export default function OwnerInventoryPage() {
                         {formatCurrency(product.price)}
                       </span>
                       <span className="text-xs text-[var(--text-faint)]">
-                        Value: {formatCurrency(product.price * product.stock)}
+                        Value: {formatCurrency(product.price * stock)}
                       </span>
                     </div>
 
@@ -366,7 +427,7 @@ export default function OwnerInventoryPage() {
                         size="sm"
                         className="flex-1"
                         onClick={() => adjustStock(product.id, -1)}
-                        disabled={product.stock <= 0}
+                        disabled={stock <= 0}
                       >
                         <Minus className="h-4 w-4" />
                         Remove
@@ -389,7 +450,19 @@ export default function OwnerInventoryPage() {
                         +10
                       </Button>
                     </div>
-                    {product.stock <= LOW_STOCK_THRESHOLD && (
+                    {otherBranches.length > 0 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-2 w-full"
+                        onClick={() => openMove(product)}
+                        disabled={stock <= 0}
+                      >
+                        <ArrowLeftRight className="h-4 w-4" />
+                        Move to another branch
+                      </Button>
+                    )}
+                    {stock <= LOW_STOCK_THRESHOLD && (
                       <Button
                         variant="outline"
                         size="sm"
@@ -469,7 +542,9 @@ export default function OwnerInventoryPage() {
               />
             </div>
             <div>
-              <Label>Opening Stock</Label>
+              <Label>
+                {otherBranches.length > 0 ? `Opening stock · ${branchName}` : "Opening Stock"}
+              </Label>
               <Input
                 type="number"
                 min={0}
@@ -492,7 +567,7 @@ export default function OwnerInventoryPage() {
         title={reorderFor ? `Reorder ${reorderFor.name}` : ""}
         description={
           reorderFor
-            ? `Currently ${reorderFor.stock} units · ${reorderFor.sku}`
+            ? `${onHand(reorderFor)} units at ${branchName} · ${reorderFor.sku}`
             : undefined
         }
       >
@@ -516,6 +591,43 @@ export default function OwnerInventoryPage() {
             <Button type="submit" className="w-full">
               <PackagePlus className="h-4 w-4" />
               Record Delivery
+            </Button>
+          </form>
+        )}
+      </Modal>
+
+      <Modal
+        open={!!moveFor}
+        onOpenChange={(open) => !open && setMoveFor(null)}
+        title={moveFor ? `Move ${moveFor.name}` : ""}
+        description={moveFor ? `${branchName} has ${onHand(moveFor)} units` : undefined}
+      >
+        {moveFor && (
+          <form onSubmit={handleMove} className="space-y-4">
+            <div>
+              <Label htmlFor="move-to">Send to</Label>
+              <Select id="move-to" value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
+                {otherBranches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name} (has {stockAt(moveFor, b.id)})
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="move-qty">Units to move</Label>
+              <Input
+                id="move-qty"
+                type="number"
+                min={1}
+                value={moveQty}
+                onChange={(e) => setMoveQty(e.target.value)}
+                autoFocus
+              />
+            </div>
+            <Button type="submit" className="w-full">
+              <ArrowLeftRight className="h-4 w-4" />
+              Move stock
             </Button>
           </form>
         )}

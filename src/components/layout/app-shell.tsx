@@ -43,6 +43,8 @@ export function useMobileNav() {
 type TopbarExtras = {
   brand?: React.ReactNode;
   branch?: React.ReactNode;
+  /** The switcher again below `lg`, on its own row: the header has no room. */
+  branchBar?: React.ReactNode;
   /** The global search field — sits in the header's middle gap, so it only
    * renders where there's room (`lg:` and up); it's still reachable below
    * that width via each module's own in-page search. */
@@ -356,33 +358,36 @@ export function Topbar({
   const extras = useContext(TopbarExtrasContext);
 
   return (
-    <header className="topbar sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg)] px-4 md:px-6">
-      <div className="flex min-w-0 items-center gap-3">
-        {mobileNav && (
-          <button
-            type="button"
-            onClick={() => mobileNav.setOpen(true)}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] shadow-[var(--shadow-soft)] transition hover:border-[var(--gold-dim)] hover:text-[var(--gold-soft)] lg:hidden"
-            aria-label="Open menu"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
+    <>
+      <header className="topbar sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg)] px-4 md:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          {mobileNav && (
+            <button
+              type="button"
+              onClick={() => mobileNav.setOpen(true)}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] shadow-[var(--shadow-soft)] transition hover:border-[var(--gold-dim)] hover:text-[var(--gold-soft)] lg:hidden"
+              aria-label="Open menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          )}
+          {extras?.brand}
+          <h1 className="font-display truncate text-lg font-semibold tracking-tight md:text-xl">
+            {title}
+          </h1>
+        </div>
+        {extras?.search && (
+          <div className="hidden min-w-0 flex-1 justify-center px-4 lg:flex">{extras.search}</div>
         )}
-        {extras?.brand}
-        <h1 className="font-display truncate text-lg font-semibold tracking-tight md:text-xl">
-          {title}
-        </h1>
-      </div>
-      {extras?.search && (
-        <div className="hidden min-w-0 flex-1 justify-center px-4 lg:flex">{extras.search}</div>
-      )}
-      <div className="flex shrink-0 items-center gap-2.5">
-        {extras?.branch}
-        {actions}
-        {extras?.bell}
-        {extras?.userChip}
-      </div>
-    </header>
+        <div className="flex shrink-0 items-center gap-2.5">
+          {extras?.branch}
+          {actions}
+          {extras?.bell}
+          {extras?.userChip}
+        </div>
+      </header>
+      {extras?.branchBar}
+    </>
   );
 }
 

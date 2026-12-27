@@ -90,7 +90,7 @@ export async function productsFor(tenantId: string): Promise<Product[]> {
       category: true,
       sku: true,
       price: true,
-      stock: true,
+      stocks: { select: { branchId: true, stock: true } },
       imageUrl: true,
       updatedAt: true,
     },
@@ -101,7 +101,7 @@ export async function productsFor(tenantId: string): Promise<Product[]> {
     category: r.category ?? "",
     sku: r.sku,
     price: Number(r.price),
-    stock: r.stock,
+    stockByBranch: Object.fromEntries(r.stocks.map((s) => [s.branchId, s.stock])),
     imageUrl: imageUrlFor("product", r),
   }));
 }

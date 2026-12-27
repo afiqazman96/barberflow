@@ -633,7 +633,7 @@ export default function SuperAdminTenantPage() {
               placeholder="Sharp Cuts KL"
             />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label>Owner Name</Label>
               <Input
@@ -654,7 +654,7 @@ export default function SuperAdminTenantPage() {
               />
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label>Package</Label>
               <Select
@@ -686,7 +686,7 @@ export default function SuperAdminTenantPage() {
               </Select>
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <Label>Start As</Label>
               <Select
@@ -778,7 +778,7 @@ export default function SuperAdminTenantPage() {
       >
         {editForm && selected && (
           <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <Label>Business Name</Label>
                 <Input
@@ -799,7 +799,7 @@ export default function SuperAdminTenantPage() {
                 />
               </div>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <Label>Branches</Label>
                 <Input type="number" value={editForm.branches} disabled />

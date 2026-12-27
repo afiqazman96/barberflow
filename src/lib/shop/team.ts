@@ -5,11 +5,12 @@ import { createHash } from "node:crypto";
 import type { StaffRole } from "@/generated/prisma/enums";
 import { appBranchStatusFor } from "@/lib/branches/status";
 import { prisma } from "@/lib/prisma";
+import { queueDateForTenant } from "@/lib/queue/queries";
+import { waitAtBranch } from "@/lib/queue/wait";
 import { appStatusFor } from "@/lib/staff/status";
 import type { Branch, BusinessProfile, Chair, StaffMember } from "@/lib/types";
 
 import { effectiveBranchIdsFor } from "./effective-branch";
-import { dateColumn } from "./queries";
 
 /**
  * Who works where, and the shop's own details — what every screen used to
@@ -144,10 +145,10 @@ export async function teamFor(
 }
 
 /**
- * Every branch in the shop, with how many are waiting there today and the
- * average wait they were quoted — what the customer's shop cards show.
+ * Every branch in the shop, with how many are waiting there today and how long
+ * someone joining now would wait — what the customer's shop cards show.
  */
-export async function branchesFor(tenantId: string, today: string): Promise<Branch[]> {
+export async function branchesFor(tenantId: string): Promise<Branch[]> {
   const rows = await prisma.branch.findMany({
     // Archived branches are retired, not deleted: their history stays in the
     // database, but they must stop appearing anywhere a branch can be picked
@@ -167,19 +168,10 @@ export async function branchesFor(tenantId: string, today: string): Promise<Bran
       _count: { select: { chairs: true } },
     },
   });
-  const waiting = await prisma.queueTicket.groupBy({
-    by: ["branchId"],
-    where: {
-      branchId: { in: rows.map((r) => r.id) },
-      queueDate: dateColumn(today),
-      status: { in: ["WAITING", "CALLED"] },
-    },
-    _count: { _all: true },
-    _avg: { estimatedWaitMins: true },
-  });
-  const line = new Map(waiting.map((w) => [w.branchId, w]));
+  const queueDate = await queueDateForTenant(tenantId);
+  const lines = await Promise.all(rows.map((r) => waitAtBranch(r.id, queueDate)));
 
-  return rows.map((r) => ({
+  return rows.map((r, i) => ({
     id: r.id,
     tenantId: r.tenantId,
     name: r.name,
@@ -189,8 +181,8 @@ export async function branchesFor(tenantId: string, today: string): Promise<Bran
     status: appBranchStatusFor(r.status),
     openHours: r.openHours ?? "",
     chairs: r._count.chairs,
-    queueCount: line.get(r.id)?._count._all ?? 0,
-    avgWaitMins: Math.round(line.get(r.id)?._avg.estimatedWaitMins ?? 0),
+    queueCount: lines[i].waiting,
+    avgWaitMins: lines[i].mins,
   }));
 }
 

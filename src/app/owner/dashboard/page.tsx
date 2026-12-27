@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Wallet,
   Scissors,
+  Store,
   UserCog,
   CalendarPlus,
 } from "lucide-react";
@@ -117,6 +118,15 @@ export default function OwnerDashboardPage() {
   );
 
   const onboardingSteps = [
+    // Everything below hangs off a branch: no chairs, queue or till without one.
+    {
+      key: "branch",
+      label: "Add your branch",
+      description: "Address, opening hours & chairs",
+      href: "/owner/settings?tab=branches",
+      icon: Store,
+      done: branches.length > 0,
+    },
     {
       key: "services",
       label: "Add your services",
@@ -127,9 +137,9 @@ export default function OwnerDashboardPage() {
     },
     {
       key: "staff",
-      label: "Add your staff",
-      description: "Barbers who'll take bookings",
-      href: "/owner/staff",
+      label: "Add your barbers",
+      description: "Working alone? Put yourself on a chair",
+      href: branches.length > 0 && barbers.length === 0 ? "/owner/settings?tab=chairs" : "/owner/staff",
       icon: UserCog,
       done: barbers.length > 0,
     },
@@ -222,7 +232,7 @@ export default function OwnerDashboardPage() {
             />
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <TodaysScheduleCard bookings={todaysBookings} viewAllHref="/owner/appointment" />
             <SalesChart
               data={trend}
@@ -247,7 +257,7 @@ export default function OwnerDashboardPage() {
             </div>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <TodaysQueueCard
               tickets={queue}
               avgWaitLabel={waiting > 0 ? `~${Math.round(avgWait)} min avg wait` : "Queue clear"}

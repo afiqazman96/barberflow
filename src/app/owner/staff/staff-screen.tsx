@@ -606,12 +606,12 @@ export function OwnerStaffScreen({
         title="Staff Management"
         actions={
           <div className="flex items-center gap-3">
-            <span className="hidden text-xs text-[var(--text-faint)] sm:inline">
+            <span className="hidden text-xs text-[var(--text-faint)] 2xl:inline">
               {barbers.length} barbers · {formatCurrency(totalTodaySales)} today
             </span>
             <Button size="sm" onClick={openAddModal}>
               <Plus className="h-4 w-4" />
-              Add Staff
+              <span className="max-sm:sr-only">Add Staff</span>
             </Button>
           </div>
         }
@@ -687,7 +687,7 @@ export function OwnerStaffScreen({
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-faint)]">
                 Barbers
               </h2>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredBarbers.map((member, i) => {
                   const status = statusOf(member);
                   const currentCustomer = queue.find(
@@ -788,6 +788,7 @@ export function OwnerStaffScreen({
                             variant="ghost"
                             size="sm"
                             className="h-9 w-9 shrink-0 p-0"
+                            aria-label={`More about ${member.name}`}
                             onClick={() => openDetail(member)}
                           >
                             <MoreVertical className="h-4 w-4" />
@@ -812,7 +813,7 @@ export function OwnerStaffScreen({
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-faint)]">
                 Management
               </h2>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredManagement.map((member, i) => {
                   const status = statusOf(member);
                   const isActive = member.active ?? true;
@@ -878,11 +879,12 @@ export function OwnerStaffScreen({
               required
             />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="staff-phone">Phone</Label>
               <Input
                 id="staff-phone"
+                inputMode="tel"
                 value={form.phone}
                 onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
                 placeholder="+60 12-345 6789"
@@ -900,7 +902,7 @@ export function OwnerStaffScreen({
               />
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="staff-password">Password</Label>
               <Input
@@ -959,7 +961,7 @@ export function OwnerStaffScreen({
               </span>
             </span>
           </label>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="staff-role">Role</Label>
               <Select
@@ -989,7 +991,7 @@ export function OwnerStaffScreen({
               />
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="staff-branch">Branch</Label>
               <Select
@@ -1143,6 +1145,7 @@ export function OwnerStaffScreen({
                     <Label htmlFor="edit-phone">Phone</Label>
                     <Input
                       id="edit-phone"
+                      inputMode="tel"
                       value={editForm.phone}
                       onChange={(e) =>
                         setEditForm((f) => ({ ...f, phone: e.target.value }))

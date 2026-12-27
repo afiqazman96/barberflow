@@ -45,6 +45,29 @@ const samePrice = (a: number, b: number) => Math.abs(a - b) < 0.005;
 const clean = (value: unknown, max: number) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 
+/**
+ * This branch's receipt code. Receipt numbers are unique across the shop but
+ * counted per branch, so two branches whose names shorten to the same letters
+ * ("Gunting Kajang", "Gunting Klang") need telling apart: the later one gets a
+ * number, "GK2".
+ */
+async function receiptCodeFor(tenantId: string, branchId: string): Promise<string> {
+  const branches = await prisma.branch.findMany({
+    where: { tenantId },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { id: true, name: true },
+  });
+  const used = new Set<string>();
+  for (const b of branches) {
+    const base = receiptPrefix(b.name);
+    let code = base;
+    for (let n = 2; used.has(code); n++) code = `${base}${n}`;
+    if (b.id === branchId) return code;
+    used.add(code);
+  }
+  return "R";
+}
+
 /** "Fade House KL" → "FHKL": short words kept whole, long ones by initial. */
 function receiptPrefix(branchName: string): string {
   const code = branchName
@@ -366,6 +389,9 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
   ];
   const soldService = lines.some((l) => l.type === "service");
 
+  const receiptCode = await receiptCodeFor(tenantId, branch.id);
+  const receiptNoFor = (n: number) => `${receiptCode}-${String(n).padStart(5, "0")}`;
+
   // ---- One transaction: the sale and everything it settles -----------------
 
   try {
@@ -375,6 +401,19 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
         create: { branchId: branch.id, lastNumber: 1 },
         update: { lastNumber: { increment: 1 } },
       });
+      let receiptNo = receiptNoFor(counter.lastNumber);
+      // A renamed branch can land on a code whose numbers are already used;
+      // carry on after the last of them rather than refusing every sale.
+      if (await tx.sale.findUnique({ where: { tenantId_receiptNo: { tenantId, receiptNo } }, select: { id: true } })) {
+        const last = await tx.sale.findFirst({
+          where: { tenantId, receiptNo: { startsWith: `${receiptCode}-` } },
+          orderBy: { receiptNo: "desc" },
+          select: { receiptNo: true },
+        });
+        const next = Number(last?.receiptNo.split("-").pop() ?? counter.lastNumber) + 1;
+        await tx.receiptCounter.update({ where: { branchId: branch.id }, data: { lastNumber: next } });
+        receiptNo = receiptNoFor(next);
+      }
       const now = new Date();
 
       if (ticket) {
@@ -396,7 +435,7 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
           customerId: customer?.id ?? null,
           staffId: credited?.id ?? null,
           queueTicketId: ticket?.id ?? null,
-          receiptNo: `${receiptPrefix(branch.name)}-${String(counter.lastNumber).padStart(5, "0")}`,
+          receiptNo,
           customerName,
           customerEmail,
           staffName: credited?.name ?? null,

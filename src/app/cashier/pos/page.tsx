@@ -28,6 +28,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { PillTabs } from "@/components/ui/pill-tabs";
+import { CustomerPicker } from "@/components/domain/customer-picker";
 import { MembershipPicker } from "@/components/domain/membership-picker";
 import { PosSubnav } from "@/components/domain/pos-subnav";
 import { ReceiptEmailControl } from "@/components/domain/receipt-email";
@@ -526,17 +527,11 @@ export default function CashierPosPage() {
                     · optional
                   </span>
                 </Label>
-                <Select
-                  value={posCustomerId ?? ""}
-                  onChange={(e) => handleSelectCustomer(e.target.value)}
-                >
-                  <option value="">Walk-in</option>
-                  {CUSTOMERS.slice(0, 20).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </Select>
+                <CustomerPicker
+                  customers={CUSTOMERS}
+                  value={posCustomerId}
+                  onChange={handleSelectCustomer}
+                />
               </div>
 
               {customerName && (

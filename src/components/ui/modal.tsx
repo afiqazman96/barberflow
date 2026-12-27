@@ -44,7 +44,10 @@ export function Modal({
                 exit={{ opacity: 0, scale: 0.96, y: 8 }}
                 transition={{ duration: 0.2 }}
               >
-                <Dialog.Close className="absolute right-3 top-3 z-20 rounded-lg bg-[var(--bg-elevated)]/80 p-1.5 text-[var(--text-faint)] backdrop-blur hover:bg-[var(--bg-muted)] hover:text-[var(--text)]">
+                <Dialog.Close
+                  aria-label="Close"
+                  className="absolute right-2 top-2 z-20 rounded-lg bg-[var(--bg-elevated)]/80 p-2.5 text-[var(--text-faint)] backdrop-blur hover:bg-[var(--bg-muted)] hover:text-[var(--text)]"
+                >
                   <X className="h-4 w-4" />
                 </Dialog.Close>
                 <div className="min-h-0 flex-1 overflow-y-auto p-6">

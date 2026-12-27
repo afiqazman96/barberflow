@@ -1,6 +1,8 @@
 import "server-only";
 
 import type { QueueStatus as PrismaQueueStatus } from "@/generated/prisma/enums";
+import { timezoneForTenant } from "@/lib/bookings/queries";
+import { shopTimeToInstant } from "@/lib/bookings/time";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -16,6 +18,9 @@ import { prisma } from "@/lib/prisma";
  * - in service → `AWAITING_PAYMENT`: the service happened but was never sent
  *   to the till, so it is owed;
  * - awaiting payment → left alone.
+ *
+ * An appointment from an earlier day that nobody ever checked in is a no-show
+ * too, or it would sit "confirmed" in the diary for good.
  *
  * Nothing that may still be owed is closed. Unpaid tickets stay open and the
  * staff snapshot carries them past their day (`staffQueueSnapshot`), so the
@@ -49,6 +54,23 @@ export function closeEarlierDays(tenantId: string, today: Date): Promise<void> {
 }
 
 async function sweep(tenantId: string, today: Date): Promise<void> {
+  const midnight = shopTimeToInstant(
+    today.toISOString().slice(0, 10),
+    "00:00",
+    await timezoneForTenant(tenantId),
+  );
+  if (midnight) {
+    await prisma.booking.updateMany({
+      where: {
+        tenantId,
+        status: "CONFIRMED",
+        queueTicketId: null,
+        scheduledAt: { lt: midnight },
+      },
+      data: { status: "NO_SHOW" },
+    });
+  }
+
   const stale = await prisma.queueTicket.findMany({
     where: {
       tenantId,

@@ -54,8 +54,6 @@ export type TicketInput = {
   serviceIds: string[];
   /** Null means "Any Barber". */
   preferredStaffId: string | null;
-  /** The estimate the screen showed the customer, so the two agree. */
-  estimatedWaitMins: number;
 };
 
 export type WalkInInput = TicketInput & {

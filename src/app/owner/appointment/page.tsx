@@ -17,17 +17,16 @@ import { toast } from "sonner";
 import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
 import { BookingCard } from "@/components/domain/booking-card";
+import { NewAppointmentModal } from "@/components/domain/new-appointment-modal";
 import { Button } from "@/components/ui/button";
-import { Input, Label, Select } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { StatusBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PillTabs } from "@/components/ui/pill-tabs";
-import { createStaffBooking } from "@/lib/bookings/actions";
+import { checkInBooking } from "@/lib/queue/actions";
 import { useAppStore } from "@/lib/store/app-store";
-import { isActingBarber } from "@/lib/auth/roles";
-import { isRosteredOn } from "@/lib/roster";
 import type { Booking } from "@/lib/types";
 import { cn, formatDate, todayIso } from "@/lib/utils";
 
@@ -40,45 +39,26 @@ const BORDER_BY_STATUS: Record<string, string> = {
   cancelled: "border-l-[var(--danger)]",
 };
 
-const emptyNewBooking = () => ({
-  customerName: "",
-  customerPhone: "",
-  customerEmail: "",
-  serviceId: "",
-  staffId: "",
-  date: todayIso(),
-  time: "10:00",
-});
-
 function OwnerAppointmentContent() {
   const confirm = useConfirm();
   const params = useSearchParams();
-  const opsRules = useAppStore((s) => s.opsRules);
   const branchId = useAppStore((s) => s.branchId);
   const allBookings = useAppStore((s) => s.bookings);
-  const services = useAppStore((s) => s.services);
-  const staffList = useAppStore((s) => s.staff);
-  const addBooking = useAppStore((s) => s.addBooking);
+  const applyBookingPatch = useAppStore((s) => s.applyBookingPatch);
+  const addQueueTicket = useAppStore((s) => s.addQueueTicket);
   const updateBooking = useAppStore((s) => s.updateBooking);
 
   const bookings = useMemo(
     () => allBookings.filter((b) => b.branchId === branchId),
     [allBookings, branchId],
   );
-  const barbers = staffList.filter(
-    (s) => isActingBarber(s) && s.branchId === branchId && s.active,
-  );
-  const roster = useAppStore((s) => s.roster);
-  const leaves = useAppStore((s) => s.leaves);
-
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [dateFilter, setDateFilter] = useState(todayIso);
   const [selected, setSelected] = useState<Booking | null>(null);
   const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
   const [createOpen, setCreateOpen] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [newBooking, setNewBooking] = useState(emptyNewBooking);
+  const [checkingIn, setCheckingIn] = useState(false);
 
   // The dashboard's New Booking shortcut (`?new=1`) opens this straight away;
   // the header search's `?q=` seeds this page's own customer-name filter.
@@ -88,15 +68,6 @@ function OwnerAppointmentContent() {
     if (q) setSearch(q);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Only barbers actually working on the chosen date can be booked — rostered
-  // for it, or (for today) already clocked in, since an unscheduled/solo
-  // shift leaves no roster row but the barber is plainly available right now.
-  const bookableBarbers = barbers.filter(
-    (b) =>
-      isRosteredOn(roster, leaves, b.id, newBooking.date) ||
-      (newBooking.date === todayIso() && b.status !== "off-duty"),
-  );
 
   const dates = useMemo(() => {
     const set = new Set(bookings.map((b) => b.date));
@@ -185,44 +156,23 @@ function OwnerAppointmentContent() {
     if (next) setDateFilter(next);
   }
 
-  async function handleCreateBooking(e: React.FormEvent) {
-    e.preventDefault();
-    if (creating) return;
-    const service = services.find((s) => s.id === newBooking.serviceId);
-    if (!newBooking.customerName.trim() || !newBooking.customerPhone.trim()) {
-      toast.error("Customer name and phone are required");
-      return;
-    }
-    if (!service) {
-      toast.error("Pick a service");
-      return;
-    }
-    const staffMember = bookableBarbers.find((b) => b.id === newBooking.staffId);
-    setCreating(true);
-    const result = await createStaffBooking({
-      branchId,
-      name: newBooking.customerName,
-      phone: newBooking.customerPhone,
-      email: newBooking.customerEmail,
-      serviceIds: [service.id],
-      staffId: staffMember?.id ?? null,
-      date: newBooking.date,
-      time: newBooking.time,
-      gracePeriodMins: opsRules.gracePeriodMins,
-    }).catch(() => null);
-    setCreating(false);
+  async function handleCheckIn(booking: Booking) {
+    if (checkingIn) return;
+    setCheckingIn(true);
+    const result = await checkInBooking(booking.id).catch(() => null);
+    setCheckingIn(false);
     if (!result?.ok) {
-      toast.error("Couldn't book the appointment", {
+      toast.error("Couldn't check in", {
         description: result?.error ?? "Check your connection and try again",
       });
       return;
     }
-    addBooking(result.data.booking);
-    toast.success("Appointment booked", {
-      description: `${newBooking.customerName} · ${formatDate(newBooking.date)} at ${newBooking.time}`,
+    applyBookingPatch(booking.id, { status: "checked-in" });
+    addQueueTicket(result.data.ticket);
+    toast.success("Checked in", {
+      description: `${booking.customerName} · Queue ${result.data.ticket.number}`,
     });
-    setCreateOpen(false);
-    setNewBooking(emptyNewBooking());
+    setSelected(null);
   }
 
   return (
@@ -233,7 +183,7 @@ function OwnerAppointmentContent() {
         actions={
           <Button size="sm" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
-            New Appointment
+            <span className="max-sm:sr-only">New Appointment</span>
           </Button>
         }
       />
@@ -314,7 +264,7 @@ function OwnerAppointmentContent() {
                     ({dayBookings.length})
                   </span>
                 </h3>
-                <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {dayBookings.map((booking, i) => (
                     <motion.div
                       key={booking.id}
@@ -396,8 +346,19 @@ function OwnerAppointmentContent() {
             </div>
             {!["completed", "no-show", "cancelled"].includes(selected.status) && (
               <div className="space-y-2">
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <Button onClick={() => handleMarkComplete(selected)}>
+                {selected.status === "confirmed" && (
+                  <Button
+                    className="w-full"
+                    size="lg"
+                    loading={checkingIn}
+                    onClick={() => handleCheckIn(selected)}
+                  >
+                    <CheckCircle className="h-4 w-4" />
+                    Check In & Add to Queue
+                  </Button>
+                )}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <Button variant="outline" onClick={() => handleMarkComplete(selected)}>
                     <CheckCircle className="h-4 w-4" />
                     Mark Complete
                   </Button>
@@ -439,118 +400,7 @@ function OwnerAppointmentContent() {
         )}
       </Modal>
 
-      <Modal
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        title="New Appointment"
-        description="Book a slot for a phone-in or walk-up customer."
-      >
-        <form onSubmit={handleCreateBooking} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="bk-name">Customer Name</Label>
-              <Input
-                id="bk-name"
-                value={newBooking.customerName}
-                onChange={(e) =>
-                  setNewBooking((f) => ({ ...f, customerName: e.target.value }))
-                }
-                placeholder="Full name"
-                required
-              />
-            </div>
-            <div>
-              <Label htmlFor="bk-phone">Phone</Label>
-              <Input
-                id="bk-phone"
-                value={newBooking.customerPhone}
-                onChange={(e) =>
-                  setNewBooking((f) => ({ ...f, customerPhone: e.target.value }))
-                }
-                placeholder="+60 12-345 6789"
-                required
-              />
-            </div>
-          </div>
-          <div>
-            <Label htmlFor="bk-email">Email (for the receipt)</Label>
-            <Input
-              id="bk-email"
-              type="email"
-              value={newBooking.customerEmail}
-              onChange={(e) =>
-                setNewBooking((f) => ({ ...f, customerEmail: e.target.value }))
-              }
-              placeholder="Ask the customer — optional"
-            />
-          </div>
-          <div>
-            <Label htmlFor="bk-service">Service</Label>
-            <Select
-              id="bk-service"
-              value={newBooking.serviceId}
-              onChange={(e) =>
-                setNewBooking((f) => ({ ...f, serviceId: e.target.value }))
-              }
-              required
-            >
-              <option value="">Select a service…</option>
-              {services.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} · {s.durationMins} min
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="bk-staff">Barber</Label>
-            <Select
-              id="bk-staff"
-              value={newBooking.staffId}
-              onChange={(e) =>
-                setNewBooking((f) => ({ ...f, staffId: e.target.value }))
-              }
-            >
-              <option value="">Any Barber</option>
-              {bookableBarbers.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="bk-date">Date</Label>
-              <Input
-                id="bk-date"
-                type="date"
-                min={todayIso()}
-                value={newBooking.date}
-                onChange={(e) =>
-                  setNewBooking((f) => ({ ...f, date: e.target.value }))
-                }
-                required
-              />
-            </div>
-            <div>
-              <Label htmlFor="bk-time">Time</Label>
-              <Input
-                id="bk-time"
-                type="time"
-                value={newBooking.time}
-                onChange={(e) =>
-                  setNewBooking((f) => ({ ...f, time: e.target.value }))
-                }
-                required
-              />
-            </div>
-          </div>
-          <Button type="submit" className="w-full" size="lg" loading={creating}>
-            {creating ? "Booking…" : "Book Appointment"}
-          </Button>
-        </form>
-      </Modal>
+      <NewAppointmentModal open={createOpen} onOpenChange={setCreateOpen} />
     </>
   );
 }

@@ -193,7 +193,7 @@ export default function OwnerBillingPage() {
             </div>
           </motion.div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Card className="p-5">
               <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -248,7 +248,7 @@ export default function OwnerBillingPage() {
                 Plan includes
               </CardTitle>
             </CardHeader>
-            <ul className="grid gap-2 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {pkg.features.map((f) => (
                 <li
                   key={f}

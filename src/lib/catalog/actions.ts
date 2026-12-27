@@ -11,6 +11,7 @@ import { notifyLowStock } from "@/lib/notifications/actions";
 import { LOW_STOCK_THRESHOLD } from "@/lib/notifications/constants";
 import { prisma } from "@/lib/prisma";
 import type { Customer, MembershipPlan, Product, Service } from "@/lib/types";
+import { phoneKeyOf } from "@/lib/utils";
 
 import { memberNow, TIER_FROM_PRISMA } from "./queries";
 
@@ -476,15 +477,32 @@ async function customerData(
 }
 
 const DUPLICATE = "Another customer already has that phone number or email";
+/** At the counter a membership is sold on the POS, where it is paid for. */
+const MEMBERSHIP_BY_OWNER = "Sell the membership on the POS — only the owner can set one by hand";
+
+/** The same number typed another way is still the same person. */
+async function phoneTaken(tenantId: string, phone: string, exceptId?: string): Promise<boolean> {
+  const key = phoneKeyOf(phone);
+  if (key.length < 8) return false;
+  const others = await prisma.customer.findMany({
+    where: { tenantId, phone: { not: null }, ...(exceptId ? { id: { not: exceptId } } : {}) },
+    select: { phone: true },
+  });
+  return others.some((c) => phoneKeyOf(c.phone) === key);
+}
 
 export async function createCustomer(
   input: CustomerInput & { name: string; phone: string },
 ): Promise<ActionResult<{ id: string }>> {
   const { staff } = await requireRole("OWNER", "CASHIER");
+  if (staff.role !== "OWNER" && input.membership !== undefined && input.membership !== "none") {
+    return { ok: false, error: MEMBERSHIP_BY_OWNER };
+  }
 
   const built = await customerData(staff.tenantId, input);
   if ("error" in built) return { ok: false, error: built.error! };
   if (!built.data.name || !built.data.phone) return { ok: false, error: "Name and phone are required" };
+  if (await phoneTaken(staff.tenantId, built.data.phone)) return { ok: false, error: DUPLICATE };
 
   try {
     const created = await prisma.customer.create({
@@ -506,17 +524,28 @@ export async function updateCustomer(
 
   const current = await prisma.customer.findFirst({
     where: { id: customerId, tenantId: staff.tenantId },
-    select: { membership: true, membershipUntil: true },
+    select: { phone: true, membership: true, membershipUntil: true },
   });
   if (!current) return { ok: false, error: "Customer not found" };
   const held = memberNow(current, await timezoneForTenant(staff.tenantId))
     ? TIER_FROM_PRISMA[current.membership]
     : "none";
 
+  if (staff.role !== "OWNER" && input.membership !== undefined && input.membership !== held) {
+    return { ok: false, error: MEMBERSHIP_BY_OWNER };
+  }
+
   const built = await customerData(staff.tenantId, input, held);
   if ("error" in built) return { ok: false, error: built.error! };
   if (input.phone !== undefined && !built.data.phone) {
     return { ok: false, error: "Name and phone are required" };
+  }
+  if (
+    built.data.phone &&
+    phoneKeyOf(built.data.phone) !== phoneKeyOf(current.phone) &&
+    (await phoneTaken(staff.tenantId, built.data.phone, customerId))
+  ) {
+    return { ok: false, error: DUPLICATE };
   }
 
   try {
@@ -568,11 +597,12 @@ export async function deleteCustomer(customerId: string): Promise<ActionResult> 
 /**
  * Merge a duplicate into the record being kept: every sale, booking and
  * queue ticket moves from the loser to the winner, then the loser is
- * deleted. The winner's own name, membership and preferred barber are left
- * exactly as they are — this only ever adds history, never overwrites a
- * choice the owner already made on the kept record — except a phone or
- * email the winner is missing, filled in from the loser so the merged
- * record stays reachable, and notes, which are combined.
+ * deleted. The winner's own name and preferred barber are left exactly as
+ * they are — this only ever adds history, never overwrites a choice the owner
+ * already made on the kept record — except a phone or email the winner is
+ * missing, filled in from the loser so the merged record stays reachable, and
+ * notes, which are combined. A membership the loser paid for is never lost:
+ * the better of the two is kept.
  */
 export async function mergeCustomers(
   winnerId: string,
@@ -583,17 +613,28 @@ export async function mergeCustomers(
     return { ok: false, error: "Pick two different customers" };
   }
 
+  const select = {
+    phone: true,
+    email: true,
+    notes: true,
+    lastVisitAt: true,
+    membership: true,
+    membershipPlanId: true,
+    membershipUntil: true,
+  } as const;
   const [winner, loser] = await Promise.all([
-    prisma.customer.findFirst({
-      where: { id: winnerId, tenantId: owner.tenantId },
-      select: { phone: true, email: true, notes: true, lastVisitAt: true },
-    }),
-    prisma.customer.findFirst({
-      where: { id: loserId, tenantId: owner.tenantId },
-      select: { phone: true, email: true, notes: true, lastVisitAt: true },
-    }),
+    prisma.customer.findFirst({ where: { id: winnerId, tenantId: owner.tenantId }, select }),
+    prisma.customer.findFirst({ where: { id: loserId, tenantId: owner.tenantId }, select }),
   ]);
   if (!winner || !loser) return { ok: false, error: "Customer not found" };
+
+  const timeZone = await timezoneForTenant(owner.tenantId);
+  const rank = (c: typeof winner) =>
+    memberNow(c, timeZone) ? ["NONE", "SILVER", "GOLD", "PLATINUM"].indexOf(c.membership) : 0;
+  const until = (c: typeof winner) => c.membershipUntil?.getTime() ?? Infinity;
+  const loserHoldsMore =
+    rank(loser) > rank(winner) ||
+    (rank(loser) > 0 && rank(loser) === rank(winner) && until(loser) > until(winner));
 
   const notes = [winner.notes, loser.notes].filter(Boolean).join("\n");
   const lastVisitAt =
@@ -626,6 +667,13 @@ export async function mergeCustomers(
         email: winner.email ?? loser.email,
         notes: notes || null,
         lastVisitAt,
+        ...(loserHoldsMore
+          ? {
+              membership: loser.membership,
+              membershipPlanId: loser.membershipPlanId,
+              membershipUntil: loser.membershipUntil,
+            }
+          : {}),
       },
     });
   });

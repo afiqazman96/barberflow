@@ -290,13 +290,13 @@ export default function OwnerCustomerPage() {
         title="Customer CRM"
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={handleExport}>
+            <Button variant="ghost" size="sm" onClick={handleExport} aria-label="Export customers">
               <Download className="h-4 w-4" />
-              <span className="hidden sm:inline">Export</span>
+              <span className="max-sm:sr-only">Export</span>
             </Button>
             <Button size="sm" onClick={() => setAddOpen(true)}>
               <UserPlus className="h-4 w-4" />
-              <span className="hidden sm:inline">Add Customer</span>
+              <span className="max-sm:sr-only">Add Customer</span>
             </Button>
           </div>
         }
@@ -428,7 +428,7 @@ export default function OwnerCustomerPage() {
               </div>
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {filtered.slice(0, 24).map((customer, i) => (
                 <motion.button
                   key={customer.id}
@@ -605,6 +605,7 @@ export default function OwnerCustomerPage() {
               <Label htmlFor="edit-phone">Phone</Label>
               <Input
                 id="edit-phone"
+                inputMode="tel"
                 value={editForm.phone}
                 onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
                 required
@@ -692,6 +693,7 @@ export default function OwnerCustomerPage() {
             <Label htmlFor="new-phone">Phone</Label>
             <Input
               id="new-phone"
+              inputMode="tel"
               value={newCustomer.phone}
               onChange={(e) =>
                 setNewCustomer((f) => ({ ...f, phone: e.target.value }))

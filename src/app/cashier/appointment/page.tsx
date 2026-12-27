@@ -4,12 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { CheckCircle, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
+import { NewAppointmentModal } from "@/components/domain/new-appointment-modal";
 import { Topbar } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { StatusBadge } from "@/components/ui/badge";
+import { useConfirm } from "@/hooks/use-confirm";
 import { checkInBooking } from "@/lib/queue/actions";
 import { useAppStore } from "@/lib/store/app-store";
 import type { Booking } from "@/lib/types";
@@ -47,6 +49,9 @@ export default function CashierAppointmentPage() {
   const [selectedDate, setSelectedDate] = useState(todayIso());
   const [selected, setSelected] = useState<Booking | null>(null);
   const [checkingIn, setCheckingIn] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const confirm = useConfirm();
+  const updateBooking = useAppStore((s) => s.updateBooking);
 
   // The header search's `?q=` seeds this page's own customer-name filter.
   useEffect(() => {
@@ -82,7 +87,7 @@ export default function CashierAppointmentPage() {
     setCheckingIn(true);
     // One server call claims the booking and issues its ticket, so two
     // counters checking the same person in cannot make two tickets.
-    const result = await checkInBooking(booking.id, 10).catch(() => null);
+    const result = await checkInBooking(booking.id).catch(() => null);
     setCheckingIn(false);
     if (!result?.ok) {
       toast.error("Couldn't check in", {
@@ -100,13 +105,33 @@ export default function CashierAppointmentPage() {
     setSelected(null);
   }
 
+  function handleClose(booking: Booking, status: "no-show" | "cancelled") {
+    const cancel = status === "cancelled";
+    confirm.ask({
+      title: cancel
+        ? `Cancel ${booking.customerName}'s appointment?`
+        : `Mark ${booking.customerName} as no-show?`,
+      description: "The time opens up for someone else.",
+      confirmLabel: cancel ? "Cancel appointment" : "No-show",
+      run: () => {
+        updateBooking(booking.id, { status });
+        toast.success(cancel ? "Appointment cancelled" : "Marked as no-show", {
+          description: booking.customerName,
+        });
+        setSelected(null);
+      },
+    });
+  }
+
   return (
     <>
+      {confirm.node}
       <Topbar
         title="Appointments"
         actions={
           <button
             type="button"
+            onClick={() => setCreateOpen(true)}
             className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--text)] text-[var(--bg)]"
             aria-label="New appointment"
           >
@@ -257,10 +282,29 @@ export default function CashierAppointmentPage() {
               )}
             </div>
             {selected.status === "confirmed" && (
-              <Button className="w-full" size="lg" onClick={() => handleCheckIn(selected)}>
-                <CheckCircle className="h-4 w-4" />
-                Check In & Add to Queue
-              </Button>
+              <div className="space-y-2">
+                <Button
+                  className="w-full"
+                  size="lg"
+                  loading={checkingIn}
+                  onClick={() => handleCheckIn(selected)}
+                >
+                  <CheckCircle className="h-4 w-4" />
+                  Check In & Add to Queue
+                </Button>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant="outline"
+                    className="text-[var(--danger)]"
+                    onClick={() => handleClose(selected, "no-show")}
+                  >
+                    No-Show
+                  </Button>
+                  <Button variant="outline" onClick={() => handleClose(selected, "cancelled")}>
+                    Cancel Booking
+                  </Button>
+                </div>
+              </div>
             )}
             {selected.status === "checked-in" && (
               <p className="text-center text-sm text-[var(--success)]">
@@ -270,6 +314,8 @@ export default function CashierAppointmentPage() {
           </div>
         )}
       </Modal>
+
+      <NewAppointmentModal open={createOpen} onOpenChange={setCreateOpen} />
     </>
   );
 }

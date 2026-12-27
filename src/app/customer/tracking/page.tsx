@@ -26,6 +26,7 @@ export default function TrackingPage() {
   const opsRules = useAppStore((s) => s.opsRules);
   const bookings = useAppStore((s) => s.bookings);
   const branches = useAppStore((s) => s.branches);
+  const branchId = useAppStore((s) => s.branchId);
   const staffList = useAppStore((s) => s.staff);
   const chairs = useAppStore((s) => s.chairs);
   const trackingTicketId = useAppStore((s) => s.trackingTicketId);
@@ -215,10 +216,10 @@ export default function TrackingPage() {
         </p>
         <div className="mt-6 w-full space-y-3">
           <Button asChild size="lg" className="w-full">
-            <Link href="/customer/queue?branch=b1">Join Queue</Link>
+            <Link href={`/customer/queue?branch=${branchId}`}>Join Queue</Link>
           </Button>
           <Button asChild variant="outline" size="lg" className="w-full">
-            <Link href="/customer/booking?branch=b1">Book Appointment</Link>
+            <Link href={`/customer/booking?branch=${branchId}`}>Book Appointment</Link>
           </Button>
         </div>
       </div>

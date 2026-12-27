@@ -8,10 +8,11 @@ import { isUniqueViolation, resolveCustomerId } from "@/lib/customers/resolve";
 import { notifyNewBooking } from "@/lib/notifications/actions";
 import { memberNow } from "@/lib/catalog/queries";
 import { prisma } from "@/lib/prisma";
-import { closingMins, hhmmToMins, openingMins } from "@/lib/roster";
-import { addDays, dateColumn, opsRulesFor, shopToday } from "@/lib/shop/queries";
+import { bookableHours, closingMins, hhmmToMins, openingMins } from "@/lib/roster";
+import { addDays, dateColumn, opsRulesFor, shopToday, toRoster } from "@/lib/shop/queries";
 
 import { readOwnBookingId, rememberOwnBooking } from "./cookie";
+import { mostAtOnce, type Span } from "./slots";
 import type {
   BookingInput,
   BookingStatusChange,
@@ -46,6 +47,12 @@ const MAY_MOVE_FROM: Record<BookingStatusChange, PrismaBookingStatus[]> = {
 
 const MAX_GRACE_MINS = 120;
 
+/** Appointments one phone or email may hold ahead of time at a shop. */
+const MAX_AHEAD = 3;
+
+/** Longest a booking can run, so overlap checks know how far back to look. */
+const LONGEST_MS = 24 * 60 * 60 * 1000;
+
 /** Raised inside the booking transaction when the slot is already held. */
 class SlotTaken extends Error {}
 
@@ -71,15 +78,16 @@ type CreateArgs = {
 };
 
 /**
- * The barbers rostered on at `time` on `date`, and not on leave — the same
- * rule the booking form greys slots out by. Null when the shop is closed then.
+ * The barbers who can do `durationMins` of work from `time` on `date`: at
+ * work the whole while and not on leave — the same rule the booking form offers
+ * times by. Null when the shop is closed then.
  */
 async function barbersWorkingAt(
   branchId: string,
   barberIds: string[],
   date: string,
   time: string,
-  slotMins: number,
+  durationMins: number,
 ): Promise<Set<string> | null> {
   const branch = await prisma.branch.findUnique({
     where: { id: branchId },
@@ -87,31 +95,27 @@ async function barbersWorkingAt(
   });
   const hours = { openHours: branch?.openHours ?? "" };
   const start = hhmmToMins(time);
-  if (start < openingMins(hours) || start + slotMins > closingMins(hours)) {
+  if (start < openingMins(hours) || start + durationMins > closingMins(hours)) {
     return null;
   }
 
-  const weekday = dateColumn(date).getUTCDay();
   const [days, away] = await Promise.all([
     prisma.rosterDay.findMany({
-      where: { staffId: { in: barberIds }, weekday, off: false },
-      select: { staffId: true, start: true, end: true },
+      where: { staffId: { in: barberIds } },
+      select: { staffId: true, weekday: true, off: true, start: true, end: true },
     }),
     prisma.staffLeave.findMany({
       where: { staffId: { in: barberIds }, date: dateColumn(date) },
       select: { staffId: true },
     }),
   ]);
+  const roster = toRoster(days);
   const onLeave = new Set(away.map((l) => l.staffId));
   return new Set(
-    days
-      .filter(
-        (d) =>
-          !onLeave.has(d.staffId) &&
-          start >= hhmmToMins(d.start) &&
-          start + slotMins <= hhmmToMins(d.end),
-      )
-      .map((d) => d.staffId),
+    barberIds.filter((id) => {
+      const window = bookableHours(hours, roster[id], date, onLeave.has(id));
+      return !!window && start >= window.from && start + durationMins <= window.to;
+    }),
   );
 }
 
@@ -171,6 +175,8 @@ async function createBooking({
     return { ok: false, error: "That barber isn't at this branch" };
   }
 
+  const durationMins = ordered.reduce((sum, s) => sum + s.durationMins, 0);
+
   let barbers = branchBarbers;
   const rules = await opsRulesFor(tenantId);
   if (!allowPast) {
@@ -187,10 +193,13 @@ async function createBooking({
       branchBarbers.map((b) => b.id),
       input.date,
       input.time,
-      rules.slotInterval,
+      durationMins,
     );
     if (!working) {
       return { ok: false, error: "The shop is closed at that time" };
+    }
+    if (working.size === 0) {
+      return { ok: false, error: `No barber is working at ${input.time}` };
     }
     if (barber && !working.has(barber.id)) {
       return { ok: false, error: `${barber.name} isn't working at ${input.time}` };
@@ -204,7 +213,25 @@ async function createBooking({
       ? Math.min(MAX_GRACE_MINS, Math.max(0, Math.round(input.gracePeriodMins!)))
       : rules.gracePeriodMins;
 
+  const wanted: Span = {
+    from: scheduledAt.getTime(),
+    to: scheduledAt.getTime() + durationMins * 60_000,
+  };
+
   const customerId = await resolveCustomerId(tenantId, { name, phone, email });
+
+  if (!allowPast) {
+    // One person cannot sit on the whole day from their phone.
+    const ahead = await prisma.booking.count({
+      where: { tenantId, customerId, status: "CONFIRMED", scheduledAt: { gt: new Date() } },
+    });
+    if (ahead >= MAX_AHEAD) {
+      return {
+        ok: false,
+        error: `You already have ${ahead} appointments booked — please call the shop for more`,
+      };
+    }
+  }
 
   // The same rule the booking form greys slots out by, checked again here
   // because the slot may have gone while the form was open — and checked
@@ -217,14 +244,31 @@ async function createBooking({
   try {
     const row = await prisma.$transaction(
       async (tx) => {
-        const taken = await tx.booking.findMany({
-          where: { branchId: input.branchId, scheduledAt, status: { in: HOLDING } },
-          select: { staffId: true },
-        });
+        // Anyone whose appointment runs into this one, not just those starting
+        // on the same minute: a 60-minute service at 14:00 holds 14:30 too.
+        const taken = (
+          await tx.booking.findMany({
+            where: {
+              branchId: input.branchId,
+              scheduledAt: {
+                gt: new Date(wanted.from - LONGEST_MS),
+                lt: new Date(wanted.to),
+              },
+              status: { in: [...HOLDING, "IN_SERVICE"] },
+            },
+            select: { staffId: true, scheduledAt: true, durationMins: true },
+          })
+        )
+          .map((b) => ({
+            staffId: b.staffId,
+            from: b.scheduledAt.getTime(),
+            to: b.scheduledAt.getTime() + b.durationMins * 60_000,
+          }))
+          .filter((b) => b.to > wanted.from);
         if (barber && taken.some((b) => b.staffId === barber.id)) {
           throw new SlotTaken(`${barber.name} is already booked at ${input.time}`);
         }
-        if (taken.length >= barbers.length) {
+        if (mostAtOnce(taken, wanted) >= barbers.length) {
           throw new SlotTaken(`${input.time} is fully booked`);
         }
 
@@ -238,7 +282,7 @@ async function createBooking({
             customerEmail: email,
             staffId: barber?.id ?? null,
             scheduledAt,
-            durationMins: ordered.reduce((sum, s) => sum + s.durationMins, 0),
+            durationMins,
             gracePeriodMins,
             services: {
               create: ordered.map((s) => ({
@@ -281,9 +325,9 @@ export async function bookAppointment(
 ): Promise<CreateBookingResult> {
   const branch = await prisma.branch.findUnique({
     where: { id: input.branchId },
-    select: { tenantId: true, tenant: { select: { status: true } } },
+    select: { tenantId: true, archived: true, tenant: { select: { status: true } } },
   });
-  if (!branch || branch.tenant.status === "SUSPENDED") {
+  if (!branch || branch.archived || branch.tenant.status === "SUSPENDED") {
     return { ok: false, error: "This shop isn't taking bookings right now" };
   }
   if (!input.email?.trim()) {
@@ -352,6 +396,10 @@ export async function updateBookingStatus(
   }
   if (booking.status === target) {
     return { ok: true };
+  }
+  // A visit is completed by its payment; by hand it would leave no sale.
+  if (target === "COMPLETED" && staff.role !== "OWNER") {
+    return { ok: false, error: "Check them in and take the payment on the POS" };
   }
 
   const moved = await prisma.$transaction(async (tx) => {

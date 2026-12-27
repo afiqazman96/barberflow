@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Coffee, LogOut, Play, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/ui/badge";
@@ -53,10 +52,11 @@ function useClockIn(staffId: string) {
   };
 }
 
-/** Clock in/out and breaks for a cashier. */
-export function CashierShiftControls() {
-  const staffId = useSession().staffId ?? "";
-  const { status, start, end, breakOn, resume } = useClockIn(staffId);
+/**
+ * Starting a shift: straight in for a one-branch shop, otherwise asks which
+ * branch first, since they may be covering elsewhere today.
+ */
+function useStartShift(staffId: string, start: (branchId?: string) => void) {
   const staff = useAppStore((s) => s.staff.find((m) => m.id === staffId));
   const branches = useAppStore((s) => s.branches);
   const [branchModalOpen, setBranchModalOpen] = useState(false);
@@ -76,6 +76,42 @@ export function CashierShiftControls() {
     setBranchModalOpen(false);
   }
 
+  const modal = (
+    <Modal
+      open={branchModalOpen}
+      onOpenChange={setBranchModalOpen}
+      title="Working at"
+      description="Pick which branch you're covering today"
+    >
+      <Label>Branch</Label>
+      <Select
+        value={selectedBranchId}
+        onChange={(e) => setSelectedBranchId(e.target.value)}
+      >
+        {branches.map((b) => (
+          <option key={b.id} value={b.id}>
+            {b.name}
+            {b.id === (staff?.homeBranchId ?? staff?.branchId) ? " (home)" : ""}
+          </option>
+        ))}
+      </Select>
+      <Button className="mt-5 w-full" size="lg" onClick={confirmStart}>
+        Start Shift
+      </Button>
+    </Modal>
+  );
+
+  // Until the shop has loaded there is no roster, branch list or account to
+  // start against: pressing early used to answer "This account is disabled".
+  return { handleStart, modal, ready: !!staff };
+}
+
+/** Clock in/out and breaks for a cashier. */
+export function CashierShiftControls() {
+  const staffId = useSession().staffId ?? "";
+  const { status, start, end, breakOn, resume } = useClockIn(staffId);
+  const { handleStart, modal, ready } = useStartShift(staffId, start);
+
   return (
     <Card>
       <CardHeader>
@@ -83,33 +119,12 @@ export function CashierShiftControls() {
         <StatusBadge status={status} />
       </CardHeader>
       {status === "off-duty" && (
-        <Button size="lg" className="w-full" onClick={handleStart}>
+        <Button size="lg" className="w-full" onClick={handleStart} disabled={!ready}>
           <Play className="h-4 w-4" />
           Start Shift
         </Button>
       )}
-      <Modal
-        open={branchModalOpen}
-        onOpenChange={setBranchModalOpen}
-        title="Working at"
-        description="Pick which branch you're covering today"
-      >
-        <Label>Branch</Label>
-        <Select
-          value={selectedBranchId}
-          onChange={(e) => setSelectedBranchId(e.target.value)}
-        >
-          {branches.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-              {b.id === (staff?.homeBranchId ?? staff?.branchId) ? " (home)" : ""}
-            </option>
-          ))}
-        </Select>
-        <Button className="mt-5 w-full" size="lg" onClick={confirmStart}>
-          Start Shift
-        </Button>
-      </Modal>
+      {modal}
       {status === "available" && (
         <div className="grid grid-cols-2 gap-3">
           <Button variant="secondary" onClick={breakOn}>
@@ -142,25 +157,13 @@ export function CashierShiftControls() {
 export function CashierShiftBanner() {
   const session = useSession();
   const staffId = session.staffId ?? "";
-  const router = useRouter();
   const { status, queueHydrated, start } = useClockIn(staffId);
-  const branches = useAppStore((s) => s.branches);
+  const { handleStart, modal, ready } = useStartShift(staffId, start);
   // Nothing has been heard from the database yet, so "off-duty" here is a
   // placeholder, not a confirmed status — showing the warning on it would be
   // a false alarm for someone who is actually clocked in.
-  if (session.role !== "cashier" || !queueHydrated || status !== "off-duty") {
+  if (session.role !== "cashier" || !queueHydrated || !ready || status !== "off-duty") {
     return null;
-  }
-
-  // More than one branch means they might be covering elsewhere today —
-  // send them to the full shift card so they can pick, rather than
-  // one-tapping them straight into their home branch here.
-  function handleStart() {
-    if (branches.length > 1) {
-      router.push("/cashier/dashboard");
-      return;
-    }
-    start();
   }
 
   return (
@@ -171,6 +174,7 @@ export function CashierShiftBanner() {
       <Button size="sm" onClick={handleStart}>
         Start Shift
       </Button>
+      {modal}
     </div>
   );
 }

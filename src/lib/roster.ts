@@ -75,16 +75,46 @@ export function formatDuration(mins: number): string {
   return r === 0 ? `${h}h` : `${h}h ${r}m`;
 }
 
-/** Opening time of a branch as minutes past midnight, from "10:00 – 22:00". */
-export function openingMins(branch?: Pick<Branch, "openHours">): number {
-  const m = branch?.openHours.match(/(\d{1,2}):(\d{2})\s*[–-]\s*\d{1,2}:\d{2}/);
-  return m ? Number(m[1]) * 60 + Number(m[2]) : 0;
+const DAY_MINS = 24 * 60;
+
+/** "10:00 – 22:00" as its two `HH:MM` halves, or null when it isn't one. */
+export function parseOpenHours(text: string | undefined | null): { open: string; close: string } | null {
+  const m = (text ?? "").trim().match(/^(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const [oh, om, ch, cm] = m.slice(1).map(Number);
+  if (oh > 23 || om > 59 || cm > 59 || ch > 24 || (ch === 24 && cm > 0)) return null;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return { open: `${pad(oh)}:${pad(om)}`, close: `${pad(ch % 24)}:${pad(cm)}` };
 }
 
-/** Closing time of a branch as minutes past midnight, from "10:00 – 22:00". */
+/** Opening time of a branch as minutes past midnight, from "10:00 – 22:00". */
+export function openingMins(branch?: Pick<Branch, "openHours">): number {
+  const hours = parseOpenHours(branch?.openHours);
+  return hours ? hhmmToMins(hours.open) : 0;
+}
+
+/**
+ * Closing time of a branch, in minutes past the midnight it opened on. A shop
+ * that closes at or after midnight ("12:00 – 00:00", "14:00 – 02:00") closes
+ * on the next day, so this is 1440 or more — never smaller than the opening.
+ */
 export function closingMins(branch?: Pick<Branch, "openHours">): number {
-  const m = branch?.openHours.match(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);
-  return m ? Number(m[3]) * 60 + Number(m[4]) : 23 * 60 + 59;
+  const hours = parseOpenHours(branch?.openHours);
+  if (!hours) return DAY_MINS - 1;
+  const close = hhmmToMins(hours.close);
+  return close <= hhmmToMins(hours.open) ? close + DAY_MINS : close;
+}
+
+/**
+ * Minutes left before a branch closes when its clock reads `mins`, or null
+ * when it is shut. After midnight a late shop is still in last night's hours.
+ */
+export function minsUntilClose(branch: Pick<Branch, "openHours">, mins: number): number | null {
+  const open = openingMins(branch);
+  const close = closingMins(branch);
+  if (mins >= open && mins < close) return close - mins;
+  if (mins + DAY_MINS < close) return close - mins - DAY_MINS;
+  return null;
 }
 
 export function rosterFor(
@@ -101,6 +131,33 @@ export function leaveOn(
   iso: string,
 ): LeaveEntry | undefined {
   return leaves.find((l) => l.staffId === staffId && l.date === iso);
+}
+
+/**
+ * The hours someone can be booked on a date, in minutes past its midnight, or
+ * null on a rest day or leave. Somebody whose roster was never filled in works
+ * the shop's own hours: otherwise a one-man shop, which has no use for a
+ * roster, could never be booked online.
+ */
+export function bookableHours(
+  branch: Pick<Branch, "openHours">,
+  week: RosterDay[] | undefined,
+  iso: string,
+  onLeave: boolean,
+): { from: number; to: number } | null {
+  if (onLeave) return null;
+  const from = openingMins(branch);
+  const to = closingMins(branch);
+  if (!week) return { from, to };
+  const day = week[weekdayOf(iso)];
+  if (!day || day.off) return null;
+  const start = hhmmToMins(day.start);
+  const end = hhmmToMins(day.end);
+  // A shift ending at or after midnight ends on the next day.
+  return {
+    from: Math.max(from, start),
+    to: Math.min(to, end <= start ? end + DAY_MINS : end),
+  };
 }
 
 /** Whether the roster has this person working that date (and not on leave). */

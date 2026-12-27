@@ -214,7 +214,7 @@ export default function OwnerInventoryPage() {
             )}
             <Button size="sm" onClick={() => setOpenAdd(true)}>
               <Plus className="h-4 w-4" />
-              Add Product
+              <span className="max-sm:sr-only">Add Product</span>
             </Button>
           </div>
         }
@@ -322,7 +322,7 @@ export default function OwnerInventoryPage() {
             </button>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((product, i) => {
               const stock = onHand(product);
               const status = stockStatus(stock);

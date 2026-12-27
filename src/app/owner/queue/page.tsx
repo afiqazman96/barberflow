@@ -31,10 +31,9 @@ import { PillTabs } from "@/components/ui/pill-tabs";
 import { registerWalkIn } from "@/lib/queue/actions";
 import { useAppStore } from "@/lib/store/app-store";
 import { isActingBarber } from "@/lib/auth/roles";
-import { findCustomerByPhone } from "@/lib/mock/data";
 import { assignStaffChair } from "@/lib/staff/actions";
 import type { QueueStatus, QueueTicket } from "@/lib/types";
-import { formatTime, initials, queueSourceLabel } from "@/lib/utils";
+import { formatTime, initials, phoneKeyOf, queueSourceLabel } from "@/lib/utils";
 
 const STATUS_FILTERS: { value: QueueStatus | "all"; label: string }[] = [
   { value: "all", label: "All" },
@@ -56,6 +55,8 @@ function OwnerQueueContent() {
   const customers = useAppStore((s) => s.customers);
   const staffStatuses = useAppStore((s) => s.staffStatuses);
   const assignChair = useAppStore((s) => s.assignChair);
+  const startShift = useAppStore((s) => s.startShift);
+  const endShift = useAppStore((s) => s.endShift);
   const addQueueTicket = useAppStore((s) => s.addQueueTicket);
   const updateQueueTicket = useAppStore((s) => s.updateQueueTicket);
   const loadPosTicket = useAppStore((s) => s.loadPosTicket);
@@ -75,7 +76,10 @@ function OwnerQueueContent() {
   >(null);
 
   const matchedCustomer = useMemo(
-    () => (phone.trim() ? (findCustomerByPhone(customers, phone) ?? null) : null),
+    () => {
+      const key = phoneKeyOf(phone);
+      return key.length < 8 ? null : (customers.find((c) => phoneKeyOf(c.phone) === key) ?? null);
+    },
     [phone, customers],
   );
   useEffect(() => {
@@ -147,6 +151,21 @@ function OwnerQueueContent() {
     setDetailTicket({ ...ticket, status: "called" });
   }
 
+  /** The owner's own shift, on their own chair. A one-man shop has no barber
+   * portal to clock in from, and nothing can be served until someone has. */
+  function handleOwnShift(ownerId: string, chairId: string, on: boolean) {
+    const res = on
+      ? startShift(ownerId, { by: "owner", note: "Owner on the chair", chairId })
+      : endShift(ownerId, { by: "owner", note: "Owner finished" });
+    if (!res.ok) {
+      toast.error(on ? "Couldn't start your shift" : "Can't end your shift yet", {
+        description: res.error,
+      });
+      return;
+    }
+    toast.success(on ? "Shift started" : "Shift ended");
+  }
+
   function handleStartAssign(ticket: QueueTicket) {
     const free = barbers.filter((b) => staffStatuses[b.id] === "available");
     const preferred = ticket.preferredStaffId
@@ -164,8 +183,13 @@ function OwnerQueueContent() {
     }
     const assignee = free.find((b) => b.id === ticket.preferredStaffId) ?? free[0];
     if (!assignee) {
-      toast.error("No barber is free", {
-        description: "Nobody on shift is available right now",
+      const onShift = barbers.some(
+        (b) => (staffStatuses[b.id] ?? "off-duty") !== "off-duty",
+      );
+      toast.error(onShift ? "No barber is free" : "No barber has started a shift", {
+        description: onShift
+          ? "Everyone on shift is busy or on a break"
+          : "Start a shift first — yours is on your chair card, others clock in themselves",
       });
       return;
     }
@@ -215,6 +239,21 @@ function OwnerQueueContent() {
     });
   }
 
+  /** Someone who was served and left without paying: nothing is recorded. */
+  function handleWriteOff(ticket: QueueTicket) {
+    confirm.ask({
+      title: `Write off ${ticket.customerName}'s visit?`,
+      description:
+        "Use this only if they left without paying. No sale or commission is recorded, and the till can be closed again.",
+      confirmLabel: "Write off",
+      run: () => {
+        updateQueueTicket(ticket.id, { status: "cancelled" });
+        toast.success("Visit written off", { description: ticket.customerName });
+        setDetailTicket(null);
+      },
+    });
+  }
+
   function handleSendToPos(ticket: QueueTicket) {
     clearPos();
     updateQueueTicket(ticket.id, { status: "awaiting-payment" });
@@ -256,7 +295,6 @@ function OwnerQueueContent() {
       email,
       serviceIds: [service.id],
       preferredStaffId: barberPref === "any" ? null : barberPref,
-      estimatedWaitMins: 15 + Math.floor(Math.random() * 20),
       source: "cashier",
     }).catch(() => null);
     setRegistering(false);
@@ -294,7 +332,7 @@ function OwnerQueueContent() {
             onClick={() => setRegisterOpen(true)}
           >
             <Plus className="h-4 w-4" />
-            <span className="hidden sm:inline">Walk-in</span>
+            <span className="max-sm:sr-only">Walk-in</span>
           </Button>
         }
       />
@@ -310,7 +348,7 @@ function OwnerQueueContent() {
               <Armchair className="h-5 w-5 text-[var(--gold-soft)]" />
               <h2 className="font-display text-lg font-semibold">Chair Management</h2>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {branchChairs.map((chair, i) => {
                 const assigned = staff.find((s) => s.id === chair.staffId);
                 const status = assigned
@@ -360,6 +398,17 @@ function OwnerQueueContent() {
                           Serving {activeTicket.customerName} · {activeTicket.number}
                         </p>
                       )}
+                      {assigned?.role === "owner" && !activeTicket && (
+                        <Button
+                          className="mb-3 w-full"
+                          variant={status === "off-duty" ? undefined : "outline"}
+                          onClick={() =>
+                            handleOwnShift(assigned.id, chair.id, status === "off-duty")
+                          }
+                        >
+                          {status === "off-duty" ? "Start Shift" : "End Shift"}
+                        </Button>
+                      )}
                       <Select
                         value={chair.staffId ?? ""}
                         onChange={(e) => handleReassign(chair.id, e.target.value)}
@@ -392,7 +441,7 @@ function OwnerQueueContent() {
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <AnimatePresence mode="popLayout">
                 {filtered.map((ticket, i) => (
                   <motion.div
@@ -448,6 +497,7 @@ function OwnerQueueContent() {
           <div>
             <Label>Phone</Label>
             <Input
+              inputMode="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+60 12-345 6789"
@@ -533,7 +583,7 @@ function OwnerQueueContent() {
               </p>
             </div>
 
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {(detailTicket.status === "waiting" ||
                 detailTicket.status === "called") && (
                 <Button variant="secondary" onClick={() => handleCall(detailTicket)}>
@@ -577,6 +627,16 @@ function OwnerQueueContent() {
                 >
                   <UserX className="h-4 w-4" />
                   Cancel
+                </Button>
+              )}
+              {detailTicket.status === "awaiting-payment" && (
+                <Button
+                  variant="outline"
+                  onClick={() => handleWriteOff(detailTicket)}
+                  className="border-[var(--danger)]/30 text-[var(--danger)] hover:bg-[var(--danger)]/10"
+                >
+                  <UserX className="h-4 w-4" />
+                  Left Without Paying
                 </Button>
               )}
             </div>

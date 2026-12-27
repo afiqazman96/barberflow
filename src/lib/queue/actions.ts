@@ -13,8 +13,8 @@ import { timezoneForTenant } from "@/lib/bookings/queries";
 import { instantToShopTime } from "@/lib/bookings/time";
 import { memberNow } from "@/lib/catalog/queries";
 import { prisma } from "@/lib/prisma";
-import { closingMins, hhmmToMins, openingMins } from "@/lib/roster";
-import { digitsOf } from "@/lib/utils";
+import { hhmmToMins, minsUntilClose } from "@/lib/roster";
+import { phoneKeyOf } from "@/lib/utils";
 
 import { isUniqueViolation, resolveCustomerId } from "@/lib/customers/resolve";
 
@@ -27,6 +27,7 @@ import type {
   WalkInInput,
 } from "./dto";
 import { queueDateForTenant, ticketSelect, toTicketDto } from "./queries";
+import { waitAtBranch } from "./wait";
 import { prismaQueueStatusFor } from "./status";
 
 /**
@@ -59,9 +60,14 @@ const MAY_MOVE_FROM: Record<PrismaQueueStatus, PrismaQueueStatus[]> = {
   NO_SHOW: ["WAITING", "CALLED"],
   // IN_SERVICE included so a ticket stuck here — the barber's tab crashed,
   // or the customer walked out mid-service — can be released without
-  // forcing it through a payment that never happened.
-  CANCELLED: ["WAITING", "CALLED", "IN_SERVICE"],
+  // forcing it through a payment that never happened. AWAITING_PAYMENT is
+  // the same for someone who left without paying: owner only (`updateTicket`),
+  // because it writes off money, and until it is settled the till can't close.
+  CANCELLED: ["WAITING", "CALLED", "IN_SERVICE", "AWAITING_PAYMENT"],
 };
+
+/** What a customer may give up from their own phone. */
+const CUSTOMER_MAY_LEAVE: PrismaQueueStatus[] = ["WAITING", "CALLED"];
 
 /**
  * What happens to the booking a ticket was checked in from when the ticket
@@ -89,7 +95,6 @@ async function bookingFollows(ticketId: string, target: PrismaQueueStatus) {
   });
 }
 
-const MAX_ESTIMATE_MINS = 600;
 const NUMBER_RETRIES = 3;
 
 type CreateArgs = {
@@ -148,6 +153,10 @@ async function createTicket({
         OR: [
           { branchId: input.branchId, role: "BARBER" },
           {
+            role: "BARBER",
+            shifts: { some: { endedAt: null, branchId: input.branchId } },
+          },
+          {
             role: "OWNER",
             chairId: { not: null },
             chair: { branchId: input.branchId },
@@ -177,12 +186,12 @@ async function createTicket({
         customerEmail: true,
       },
     });
-    const phoneKey = digitsOf(phone);
+    const phoneKey = phoneKeyOf(phone);
     const already = inLine.find(
       (t) =>
         (email !== null &&
           (t.customerEmail ?? "").trim().toLowerCase() === email) ||
-        (phoneKey.length >= 8 && digitsOf(t.customerPhone) === phoneKey),
+        (phoneKey.length >= 8 && phoneKeyOf(t.customerPhone) === phoneKey),
     );
     if (already) {
       // Only the device that joined may be told which ticket it is. Anyone
@@ -202,9 +211,8 @@ async function createTicket({
     customerHintId,
   );
 
-  const estimatedWaitMins = Number.isFinite(input.estimatedWaitMins)
-    ? Math.min(MAX_ESTIMATE_MINS, Math.max(0, Math.round(input.estimatedWaitMins)))
-    : 0;
+  // Worked out from the line and who is cutting, never taken from the request.
+  const estimatedWaitMins = (await waitAtBranch(input.branchId, queueDate)).mins;
 
   for (let attempt = 1; ; attempt++) {
     try {
@@ -262,13 +270,19 @@ async function createTicket({
 export async function joinQueue(input: TicketInput): Promise<CreateTicketResult> {
   const branch = await prisma.branch.findUnique({
     where: { id: input.branchId },
-    select: { tenantId: true, openHours: true, tenant: { select: { status: true } } },
+    select: {
+      tenantId: true,
+      openHours: true,
+      status: true,
+      archived: true,
+      tenant: { select: { status: true } },
+    },
   });
-  if (!branch) {
+  if (!branch || branch.archived || branch.tenant.status === "SUSPENDED") {
     return { ok: false, error: "This shop isn't taking walk-ins right now" };
   }
-  if (branch.tenant.status === "SUSPENDED") {
-    return { ok: false, error: "This shop isn't taking walk-ins right now" };
+  if (branch.status === "CLOSED") {
+    return { ok: false, error: "This shop is closed right now" };
   }
   if (!input.email?.trim()) {
     // The receipt is emailed, so a self-service join must leave an address.
@@ -281,8 +295,7 @@ export async function joinQueue(input: TicketInput): Promise<CreateTicketResult>
   // calling the action directly.
   const timeZone = await timezoneForTenant(branch.tenantId);
   const nowMins = hhmmToMins(instantToShopTime(new Date(), timeZone).time);
-  const hours = { openHours: branch.openHours ?? "" };
-  if (nowMins < openingMins(hours) || nowMins >= closingMins(hours)) {
+  if (minsUntilClose({ openHours: branch.openHours ?? "" }, nowMins) === null) {
     return { ok: false, error: "This shop is closed right now" };
   }
 
@@ -334,10 +347,7 @@ export async function registerWalkIn(
  * The booking is claimed first, conditionally, so two counters checking the
  * same person in at once produce one ticket, not two.
  */
-export async function checkInBooking(
-  bookingId: string,
-  estimatedWaitMins: number,
-): Promise<CreateTicketResult> {
+export async function checkInBooking(bookingId: string): Promise<CreateTicketResult> {
   const { staff } = await requireRole("OWNER", "CASHIER");
 
   const booking = await prisma.booking.findFirst({
@@ -377,7 +387,6 @@ export async function checkInBooking(
         email: booking.customerEmail ?? undefined,
         serviceIds: booking.services.map((s) => s.serviceId),
         preferredStaffId: booking.staffId,
-        estimatedWaitMins,
       },
       source: "BOOKING",
       customerHintId: booking.customerId,
@@ -436,6 +445,7 @@ export async function updateTicket(
       branchId: true,
       status: true,
       assignedStaffId: true,
+      queueDate: true,
     },
   });
   if (!ticket || (staff.branchId && staff.branchId !== ticket.branchId)) {
@@ -455,6 +465,18 @@ export async function updateTicket(
     if (target === "AWAITING_PAYMENT" && ticket.assignedStaffId !== staff.id) {
       return { ok: false, error: "That isn't your customer" };
     }
+  }
+  // Checkout is what completes a visit. Done by hand it leaves no sale behind,
+  // so a cashier could take the cash and nothing would ever show it.
+  if (target === "COMPLETED" && staff.role !== "OWNER") {
+    return { ok: false, error: "Take the payment on the POS to complete this visit" };
+  }
+  if (
+    target === "CANCELLED" &&
+    ticket.status === "AWAITING_PAYMENT" &&
+    staff.role !== "OWNER"
+  ) {
+    return { ok: false, error: "Only the owner can write off an unpaid visit" };
   }
 
   const now = new Date();
@@ -486,11 +508,30 @@ export async function updateTicket(
     data.completedAt = now;
   }
 
-  const moved = await prisma.queueTicket.updateMany({
-    where: { id: ticket.id, status: { in: MAY_MOVE_FROM[target] } },
-    data,
+  const moved = await prisma.$transaction(async (tx) => {
+    if (data.assignedStaffId) {
+      // Two starts at the same moment both saw this barber free. Holding their
+      // row makes the second wait, and then find them busy.
+      await tx.$queryRaw`SELECT id FROM staff WHERE id = ${data.assignedStaffId} FOR UPDATE`;
+      const busy = await tx.queueTicket.count({
+        where: {
+          assignedStaffId: data.assignedStaffId,
+          status: "IN_SERVICE",
+          queueDate: ticket.queueDate,
+        },
+      });
+      if (busy > 0) return null;
+    }
+    const updated = await tx.queueTicket.updateMany({
+      where: { id: ticket.id, status: { in: MAY_MOVE_FROM[target] } },
+      data,
+    });
+    return updated.count;
   });
-  if (moved.count === 0) {
+  if (moved === null) {
+    return { ok: false, error: "That barber is with another customer" };
+  }
+  if (moved === 0) {
     return { ok: false, error: "That ticket has already moved on" };
   }
 
@@ -526,6 +567,7 @@ async function startServiceData(
       active: true,
       OR: [
         { branchId, role: "BARBER" },
+        { role: "BARBER", shifts: { some: { endedAt: null, branchId } } },
         { role: "OWNER", chairId: { not: null }, chair: { branchId } },
       ],
     },
@@ -578,7 +620,7 @@ export async function leaveQueue(): Promise<ActionResult> {
   }
 
   const left = await prisma.queueTicket.updateMany({
-    where: { id: ticketId, status: { in: MAY_MOVE_FROM.CANCELLED } },
+    where: { id: ticketId, status: { in: CUSTOMER_MAY_LEAVE } },
     data: { status: "CANCELLED" },
   });
   if (left.count === 0) {

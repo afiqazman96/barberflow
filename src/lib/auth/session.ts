@@ -70,13 +70,20 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const user = await getAuthUser();
   if (!user) return null;
 
-  const staff = await prisma.staff.findUnique({
+  const row = await prisma.staff.findUnique({
     where: { authUserId: user.id },
+    include: {
+      shifts: { where: { endedAt: null }, select: { branchId: true }, take: 1 },
+    },
   });
-  if (staff) {
-    return staff.active
-      ? { kind: "shop", authUserId: user.id, staff }
-      : null;
+  if (row) {
+    if (!row.active) return null;
+    const { shifts, ...staff } = row;
+    // Someone covering at another branch works there until they clock out:
+    // every action checks a ticket, sale or till against this branch, so it
+    // has to be the one they are standing in, not the one they are hired at.
+    if (staff.role !== "OWNER") staff.branchId = shifts[0]?.branchId ?? staff.branchId;
+    return { kind: "shop", authUserId: user.id, staff };
   }
 
   const admin = await prisma.platformAdmin.findUnique({

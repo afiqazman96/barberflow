@@ -142,7 +142,7 @@ function BranchDisplay({ branchId }: { branchId: string }) {
           <p className="mb-4 text-sm font-medium uppercase tracking-wider text-[var(--text-faint)]">
             Now Serving
           </p>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <AnimatePresence mode="popLayout">
               {nowServing.length === 0 && (
                 <div className="card-surface col-span-full p-10 text-center text-[var(--text-muted)]">
@@ -181,7 +181,7 @@ function BranchDisplay({ branchId }: { branchId: string }) {
           </div>
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <section className="lg:col-span-2">
             <p className="mb-4 text-sm font-medium uppercase tracking-wider text-[var(--text-faint)]">
               Waiting Queue

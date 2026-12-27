@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/auth/types";
 import { prisma } from "@/lib/prisma";
+import { parseOpenHours } from "@/lib/roster";
 import type { Branch } from "@/lib/types";
 
 import { prismaBranchStatusFor } from "./status";
@@ -33,13 +34,21 @@ type BranchInput = {
 };
 
 /** Empty text boxes are stored as null, not "" — see `BranchDetail`. */
+/** Every rule about being open reads this, so it is stored one way only. */
+function normalHours(text: string): string | null {
+  const hours = parseOpenHours(text);
+  return hours ? `${hours.open} – ${hours.close}` : null;
+}
+
+const HOURS_NEEDED = "Set the opening and closing time";
+
 function branchData(input: BranchInput) {
   return {
     name: input.name.trim(),
     address: input.address.trim() || null,
     city: input.city.trim() || null,
     phone: input.phone.trim() || null,
-    openHours: input.openHours.trim() || null,
+    openHours: normalHours(input.openHours),
     status: prismaBranchStatusFor(input.status),
   };
 }
@@ -79,6 +88,9 @@ export async function createBranch(
   }
   if (!Number.isInteger(input.chairs) || input.chairs < 0) {
     return { ok: false, error: "Chairs must be a whole number" };
+  }
+  if (!data.openHours) {
+    return { ok: false, error: HOURS_NEEDED };
   }
 
   const branchId = await prisma.$transaction(async (tx) => {
@@ -133,6 +145,9 @@ export async function updateBranchDetails(
   }
   if (!Number.isInteger(input.chairs) || input.chairs < 0) {
     return { ok: false, error: "Chairs must be a whole number" };
+  }
+  if (!data.openHours) {
+    return { ok: false, error: HOURS_NEEDED };
   }
 
   const existing = branch._count.chairs;

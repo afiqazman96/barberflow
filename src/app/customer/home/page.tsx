@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 
 export default function CustomerHomePage() {
   const BRANCHES = useAppStore((s) => s.branches);
+  const shopName = useAppStore((s) => s.businessProfile.name);
   return (
     <div className="space-y-6">
       <motion.header
@@ -45,8 +46,17 @@ export default function CustomerHomePage() {
       <div className="flex items-center gap-2 rounded-xl border border-[var(--gold)]/20 bg-[var(--gold)]/5 px-3 py-2.5">
         <Sparkles className="h-4 w-4 shrink-0 text-[var(--gold-soft)]" />
         <p className="text-xs text-[var(--text-muted)]">
-          <span className="font-medium text-[var(--gold-soft)]">Fade House</span>{" "}
-          — {BRANCHES.length} locations across Malaysia
+          {BRANCHES.length === 0 ? (
+            "Scan the QR code at your barbershop to see its live queue here"
+          ) : (
+            <>
+              <span className="font-medium text-[var(--gold-soft)]">
+                {shopName || BRANCHES[0].name}
+              </span>{" "}
+              — {BRANCHES.length} {BRANCHES.length === 1 ? "shop" : "shops"} open for
+              walk-ins and bookings
+            </>
+          )}
         </p>
       </div>
 

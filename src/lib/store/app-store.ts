@@ -441,6 +441,40 @@ function rememberOwnerBranch(branchId: string): void {
   }
 }
 
+const NO_FIGURES = {
+  todaySales: 0,
+  todayCommission: 0,
+  todayCustomers: 0,
+  monthlySales: 0,
+  monthlyCommission: 0,
+};
+
+/**
+ * The figures on each person's card, from the same sales the screens list.
+ * Takings are the goods (no tip, service charge or SST); their take is
+ * commission plus tips, as at the till.
+ */
+function staffFigures(sales: Sale[]) {
+  const today = localIso(new Date());
+  const month = today.slice(0, 7);
+  const totals = new Map<string, typeof NO_FIGURES>();
+  for (const sale of sales) {
+    if (sale.voided || !sale.staffId || sale.createdAt.slice(0, 7) !== month) continue;
+    const t = totals.get(sale.staffId) ?? { ...NO_FIGURES };
+    const goods = round2(sale.total - sale.tip - (sale.serviceCharge ?? 0) - (sale.tax ?? 0));
+    const take = round2(sale.commission + sale.tip);
+    t.monthlySales = round2(t.monthlySales + goods);
+    t.monthlyCommission = round2(t.monthlyCommission + take);
+    if (sale.createdAt.slice(0, 10) === today) {
+      t.todaySales = round2(t.todaySales + goods);
+      t.todayCommission = round2(t.todayCommission + take);
+      t.todayCustomers += 1;
+    }
+    totals.set(sale.staffId, t);
+  }
+  return totals;
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   role: null,
   session: null,
@@ -1138,6 +1172,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       // queue snapshot recorded — `busy` is derived there, not stored.
       const before = new Map(s.staff.map((m) => [m.id, m]));
       const incoming = new Set((team ?? []).map((m) => m.id));
+      // On a fresh page the sales can land before the team does. Someone new to
+      // this device takes their figures from those, or they would read RM 0.00
+      // until the next refresh.
+      const figures = staffFigures(s.sales);
       const nextStaff = team
         ? [
             ...team.map((m) => {
@@ -1145,11 +1183,15 @@ export const useAppStore = create<AppState>((set, get) => ({
               return {
                 ...m,
                 status: s.staffStatuses[m.id] ?? old?.status ?? m.status,
-                todaySales: old?.todaySales ?? 0,
-                todayCommission: old?.todayCommission ?? 0,
-                todayCustomers: old?.todayCustomers ?? 0,
-                monthlySales: old?.monthlySales ?? 0,
-                monthlyCommission: old?.monthlyCommission ?? 0,
+                ...(old
+                  ? {
+                      todaySales: old.todaySales,
+                      todayCommission: old.todayCommission,
+                      todayCustomers: old.todayCustomers,
+                      monthlySales: old.monthlySales,
+                      monthlyCommission: old.monthlyCommission,
+                    }
+                  : (figures.get(m.id) ?? NO_FIGURES)),
               };
             }),
             // Elsewhere in the shop, for a snapshot that speaks for one branch.
@@ -1164,10 +1206,16 @@ export const useAppStore = create<AppState>((set, get) => ({
       // would re-append the same uncovered branches' chairs each time.
       const nextChairs = chairs ?? s.chairs;
       // An owner looking at a branch that no longer exists moves to the first.
+      // Everyone else works at the one branch the server answers for — which
+      // is not their own while they are covering somewhere.
       const branchId =
-        branches?.length && !branches.some((b) => b.id === s.branchId) && s.session?.role === "owner"
-          ? branches[0].id
-          : s.branchId;
+        s.session?.role === "owner"
+          ? branches?.length && !branches.some((b) => b.id === s.branchId)
+            ? branches[0].id
+            : s.branchId
+          : s.session && branchIds.length === 1
+            ? branchIds[0]
+            : s.branchId;
       // Everyone the snapshot speaks for, rostered or not.
       const people = new Set(Object.keys(staffChairs));
 
@@ -1227,33 +1275,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const isCovered = (sale: Sale) =>
         covered.has(sale.branchId) && (!onlyStaffId || sale.staffId === onlyStaffId);
 
-      // The figures on each person's card, from the same sales the screens list.
-      // Takings are the goods (no tip, service charge or SST); their take is
-      // commission plus tips, as at the till.
-      const today = localIso(new Date());
-      const month = today.slice(0, 7);
-      const zero = {
-        todaySales: 0,
-        todayCommission: 0,
-        todayCustomers: 0,
-        monthlySales: 0,
-        monthlyCommission: 0,
-      };
-      const totals = new Map<string, typeof zero>();
-      for (const sale of incoming) {
-        if (sale.voided || !sale.staffId || sale.createdAt.slice(0, 7) !== month) continue;
-        const t = totals.get(sale.staffId) ?? { ...zero };
-        const goods = round2(sale.total - sale.tip - (sale.serviceCharge ?? 0) - (sale.tax ?? 0));
-        const take = round2(sale.commission + sale.tip);
-        t.monthlySales = round2(t.monthlySales + goods);
-        t.monthlyCommission = round2(t.monthlyCommission + take);
-        if (sale.createdAt.slice(0, 10) === today) {
-          t.todaySales = round2(t.todaySales + goods);
-          t.todayCommission = round2(t.todayCommission + take);
-          t.todayCustomers += 1;
-        }
-        totals.set(sale.staffId, t);
-      }
+      const totals = staffFigures(incoming);
       const counted = (m: StaffMember) =>
         onlyStaffId ? m.id === onlyStaffId : covered.has(m.branchId);
 
@@ -1278,7 +1300,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         ...tills,
         sales: [...incoming, ...s.sales.filter((x) => !isCovered(x))],
         staff: s.staff.map((m) =>
-          counted(m) ? { ...m, ...(totals.get(m.id) ?? zero) } : m,
+          counted(m) ? { ...m, ...(totals.get(m.id) ?? NO_FIGURES) } : m,
         ),
       };
     }),

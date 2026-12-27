@@ -94,7 +94,14 @@ export function FeatureStatCard({
               trend chip otherwise squeezes the value into an ellipsis even
               for a short figure like "RM 0.00". */}
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <p className="max-w-full truncate font-display text-2xl font-bold leading-none tracking-tight">
+            <p
+              className={cn(
+                "max-w-full truncate font-display font-bold leading-none tracking-tight",
+                // Two tiles share a phone's width: a long amount has to
+                // shrink, since "RM 15,95…" is not a number anyone can use.
+                value.length > 9 ? "text-base sm:text-2xl" : "text-2xl",
+              )}
+            >
               {value}
             </p>
             {trend && (
@@ -102,6 +109,9 @@ export function FeatureStatCard({
                 className={cn(
                   "inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
                   TREND_CHIP_TONE[tone],
+                  trend.direction === "down" &&
+                    tone !== "charcoal" &&
+                    "bg-[var(--danger)]/10 text-[var(--danger)]",
                 )}
               >
                 {trend.direction === "up" ? (

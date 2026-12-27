@@ -238,7 +238,7 @@ export function toShiftDto(row: ShiftRow): ShiftRecord {
  * any row gets a full week (missing days read as rest days); someone with
  * none is left out, which the screens show as "no roster set".
  */
-function toRoster(
+export function toRoster(
   rows: { staffId: string; weekday: number; off: boolean; start: string; end: string }[],
 ): Record<string, RosterDay[]> {
   const roster: Record<string, RosterDay[]> = {};
@@ -260,6 +260,11 @@ async function staffChairsAt(branchIds: string[]) {
       active: true,
       OR: [
         { branchId: { in: branchIds }, role: { not: "OWNER" } },
+        // Covering here today from another branch.
+        {
+          role: { not: "OWNER" },
+          shifts: { some: { endedAt: null, branchId: { in: branchIds } } },
+        },
         {
           role: "OWNER",
           chairId: { not: null },
@@ -306,7 +311,7 @@ export async function staffShopSnapshot(): Promise<ShopSnapshot> {
       branchIds: isOwner ? undefined : branchIds,
       withContacts: isOwner,
     }),
-    branchesFor(staff.tenantId, shopToday(timeZone)),
+    branchesFor(staff.tenantId),
     // Every branch's chairs, not just today's — the clock-in branch picker
     // lets a barber or cashier choose any branch to cover, and needs that
     // branch's chairs available before they've actually clocked in there.
@@ -398,7 +403,7 @@ export async function publicShopSnapshot(branchId: string | null): Promise<ShopS
     servicesFor(branch.tenantId),
     membershipPlansFor(branch.tenantId, timeZone),
     teamFor(branch.tenantId, { branchIds: [branch.id], barbersOnly: true, withContacts: false }),
-    branchesFor(branch.tenantId, today),
+    branchesFor(branch.tenantId),
     chairsAt([branch.id]),
     businessProfileFor(branch.tenantId),
     prisma.rosterDay.findMany({

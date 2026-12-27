@@ -281,6 +281,10 @@ export async function transferStaffBranch(
   if (!branch) {
     return { ok: false, error: "Branch not found" };
   }
+  // Mid-shift they would keep working, and selling, at the old branch.
+  if (await hasOpenShift(staffId)) {
+    return { ok: false, error: `${target.name} is on shift, clock them out first` };
+  }
 
   await prisma.staff.update({
     where: { id: staffId },

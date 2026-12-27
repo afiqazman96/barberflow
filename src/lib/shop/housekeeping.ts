@@ -2,15 +2,14 @@ import "server-only";
 
 import { instantToShopTime, shopTimeToInstant } from "@/lib/bookings/time";
 import { prisma } from "@/lib/prisma";
-import { AUTO_CLOSE_GRACE_MINS, closingMins, hhmmToMins } from "@/lib/roster";
+import { AUTO_CLOSE_GRACE_MINS, closingMins } from "@/lib/roster";
 
 /**
  * Ends shifts somebody forgot to end — the same rule the screens used to apply
  * in the browser, now applied once for everyone:
  *
- * - a shift from an earlier day is closed at that day's closing time;
- * - today's is closed at closing time once closing + `AUTO_CLOSE_GRACE_MINS`
- *   has passed. A shift started after closing (stock take, late clean-up)
+ * - a shift is closed at its own day's closing time (which for a late shop is
+ *   after midnight) once closing + `AUTO_CLOSE_GRACE_MINS` has passed. A shift started after closing (stock take, late clean-up)
  *   stays open until the next day rather than closing with zero minutes;
  * - nobody is clocked out mid-service.
  *
@@ -23,9 +22,6 @@ import { AUTO_CLOSE_GRACE_MINS, closingMins, hhmmToMins } from "@/lib/roster";
 
 const RECHECK_MS = 5 * 60 * 1000;
 const lastRun = new Map<string, number>();
-
-const hhmm = (mins: number) =>
-  `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
 
 export async function closeStaleShifts(tenantId: string, timeZone: string): Promise<void> {
   const nowMs = Date.now();
@@ -75,16 +71,18 @@ async function closeShifts(tenantId: string, timeZone: string, now: Date) {
   });
   if (open.length === 0) return;
 
-  const { date: today, time: nowTime } = instantToShopTime(now, timeZone);
-  const nowMins = hhmmToMins(nowTime);
+  const { date: today } = instantToShopTime(now, timeZone);
 
   for (const shift of open) {
     const date = shift.date.toISOString().slice(0, 10);
     const close = closingMins({ openHours: shift.branch.openHours ?? "" });
-    const startedMins = hhmmToMins(instantToShopTime(shift.startedAt, timeZone).time);
+    const midnight = shopTimeToInstant(date, "00:00", timeZone);
+    if (!midnight) continue;
+    const closeAt = new Date(midnight.getTime() + close * 60_000);
     const stale =
-      date < today ||
-      (date === today && startedMins < close && nowMins >= close + AUTO_CLOSE_GRACE_MINS);
+      shift.startedAt < closeAt
+        ? now.getTime() >= closeAt.getTime() + AUTO_CLOSE_GRACE_MINS * 60_000
+        : date < today;
     if (!stale) continue;
 
     const serving = await prisma.queueTicket.count({
@@ -92,9 +90,7 @@ async function closeShifts(tenantId: string, timeZone: string, now: Date) {
     });
     if (serving > 0) continue;
 
-    const closeAt = shopTimeToInstant(date, hhmm(Math.min(close, 23 * 60 + 59)), timeZone);
-    const endedAt =
-      closeAt && closeAt > shift.startedAt ? closeAt : shift.startedAt;
+    const endedAt = closeAt > shift.startedAt ? closeAt : shift.startedAt;
 
     await prisma.$transaction(async (tx) => {
       const closed = await tx.shift.updateMany({

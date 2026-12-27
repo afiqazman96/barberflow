@@ -35,6 +35,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
+import { OpenHoursField } from "@/components/domain/open-hours-field";
 import { useAppStore } from "@/lib/store/app-store";
 import {
   archiveBranch,
@@ -797,7 +798,7 @@ export function OwnerSettingsScreen({
                           previewClassName="h-28 w-28"
                         />
                       </div>
-                      <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                           <Label>Business Name</Label>
                           <Input
@@ -819,6 +820,7 @@ export function OwnerSettingsScreen({
                         <div>
                           <Label>Phone</Label>
                           <Input
+                            inputMode="tel"
                             value={profile.phone}
                             onChange={(e) =>
                               setProfile({ ...profile, phone: e.target.value })
@@ -934,7 +936,7 @@ export function OwnerSettingsScreen({
                             )}
                           </button>
                           {tax.sstEnabled && (
-                            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                               <div>
                                 <Label>Rate (%)</Label>
                                 <Input
@@ -1081,7 +1083,7 @@ export function OwnerSettingsScreen({
                                   <option value="closed">Closed</option>
                                 </Select>
                               </div>
-                              <div className="grid gap-3 sm:grid-cols-2">
+                              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <Input
                                   value={draft.address}
                                   placeholder="Address"
@@ -1101,8 +1103,9 @@ export function OwnerSettingsScreen({
                                   }
                                 />
                               </div>
-                              <div className="grid gap-3 sm:grid-cols-3">
+                              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                                 <Input
+                                  inputMode="tel"
                                   value={draft.phone}
                                   placeholder="Phone"
                                   onChange={(e) =>
@@ -1111,13 +1114,10 @@ export function OwnerSettingsScreen({
                                     })
                                   }
                                 />
-                                <Input
+                                <OpenHoursField
                                   value={draft.openHours}
-                                  placeholder="Open hours"
-                                  onChange={(e) =>
-                                    patchBranchDraft(branch.id, {
-                                      openHours: e.target.value,
-                                    })
+                                  onChange={(openHours) =>
+                                    patchBranchDraft(branch.id, { openHours })
                                   }
                                 />
                                 <Input
@@ -1193,7 +1193,7 @@ export function OwnerSettingsScreen({
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </div>
-                            <div className="grid gap-3 sm:grid-cols-5">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
                               <Input
                                 value={draft.name}
                                 placeholder="Name"
@@ -1395,7 +1395,7 @@ export function OwnerSettingsScreen({
                       <CardHeader>
                         <CardTitle>Queue Rules</CardTitle>
                       </CardHeader>
-                      <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                           <Label>Grace Period (minutes)</Label>
                           <Input
@@ -1438,7 +1438,7 @@ export function OwnerSettingsScreen({
                       <CardHeader>
                         <CardTitle>Booking Rules</CardTitle>
                       </CardHeader>
-                      <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                           <Label>Advance Booking (days)</Label>
                           <Input
@@ -1612,7 +1612,7 @@ export function OwnerSettingsScreen({
               placeholder="Street address"
             />
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label>City</Label>
               <Input
@@ -1626,6 +1626,7 @@ export function OwnerSettingsScreen({
             <div>
               <Label>Phone</Label>
               <Input
+                inputMode="tel"
                 value={newBranchForm.phone}
                 onChange={(e) =>
                   setNewBranchForm({ ...newBranchForm, phone: e.target.value })
@@ -1634,16 +1635,13 @@ export function OwnerSettingsScreen({
               />
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label>Open Hours</Label>
-              <Input
+              <OpenHoursField
                 value={newBranchForm.openHours}
-                onChange={(e) =>
-                  setNewBranchForm({
-                    ...newBranchForm,
-                    openHours: e.target.value,
-                  })
+                onChange={(openHours) =>
+                  setNewBranchForm({ ...newBranchForm, openHours })
                 }
               />
             </div>
@@ -1705,7 +1703,7 @@ export function OwnerSettingsScreen({
               }
             />
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <Label>Duration (min)</Label>
               <Input
@@ -1770,7 +1768,7 @@ export function OwnerSettingsScreen({
               required
             />
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <Label>Tier</Label>
               <Select

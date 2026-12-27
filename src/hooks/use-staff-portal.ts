@@ -107,18 +107,25 @@ export function useStaffPortal() {
   };
 }
 
+/**
+ * The customer this barber should take next. Someone the counter has already
+ * called is standing up and comes before anyone still waiting: leaving them
+ * out sent the barber the next number while the called one was passed over.
+ */
 export function findNextQueueTicket(
   queue: QueueTicket[],
   staffId: string,
   branchId?: string,
 ): QueueTicket | undefined {
-  const waiting = queue.filter(
-    (q) => q.status === "waiting" && (!branchId || q.branchId === branchId),
+  const mine = queue.filter(
+    (q) =>
+      (q.status === "waiting" || q.status === "called") &&
+      (!branchId || q.branchId === branchId) &&
+      (!q.assignedStaffId || q.assignedStaffId === staffId) &&
+      (!q.preferredStaffId || q.preferredStaffId === staffId),
   );
-  const preferred = waiting.filter((q) => q.preferredStaffId === staffId);
-  const any = waiting.filter((q) => !q.preferredStaffId);
+  const rank = (q: QueueTicket) =>
+    (q.status === "called" ? 0 : 2) + (q.preferredStaffId === staffId ? 0 : 1);
 
-  if (preferred.length > 0) return [...preferred].sort(byQueueOrder)[0];
-  if (any.length > 0) return [...any].sort(byQueueOrder)[0];
-  return undefined;
+  return mine.sort((a, b) => rank(a) - rank(b) || byQueueOrder(a, b))[0];
 }

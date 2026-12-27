@@ -86,7 +86,8 @@ export function initials(name: string) {
 }
 
 /**
- * Queue order, oldest first. Ticket numbers only ever count up, so they are a
+ * Queue order: someone who booked ahead goes before the walk-ins — that is
+ * what the booking was for — and within each, oldest first. Ticket numbers only ever count up, so they are a
  * safer key than timestamps (seed data and live tickets are stamped in
  * different clocks). Timestamps break ties between different prefixes.
  */
@@ -97,17 +98,24 @@ export function queueSourceLabel(source: "qr" | "cashier" | "booking"): string {
   return source === "cashier" ? "Front Desk" : source === "booking" ? "Booking" : "QR";
 }
 
-/** Strips everything but digits, so phone numbers typed with different
- * spacing/dashes/country-code prefixes ("012-345 6789" vs "+60123456789")
- * still compare equal. */
+/** Strips everything but digits. */
 export function digitsOf(value: string | null | undefined): string {
   return (value ?? "").replace(/\D/g, "");
 }
 
+/** The same Malaysian number however it was typed: "012-345 6789",
+ * "+60 12-345 6789" and "60123456789" all give "0123456789". Compare phone
+ * numbers with this, never with the raw text. */
+export function phoneKeyOf(value: string | null | undefined): string {
+  return digitsOf(value).replace(/^(?:00)?60(?=\d{8})/, "0").replace(/^0+(?=\d)/, "0");
+}
+
 export function byQueueOrder(
-  a: { number: string; createdAt: string },
-  b: { number: string; createdAt: string },
+  a: { number: string; createdAt: string; source?: string },
+  b: { number: string; createdAt: string; source?: string },
 ): number {
+  const booked = Number(b.source === "booking") - Number(a.source === "booking");
+  if (booked !== 0) return booked;
   const seq = (n: string) => parseInt(n.replace(/\D/g, ""), 10) || 0;
   return seq(a.number) - seq(b.number) || a.createdAt.localeCompare(b.createdAt);
 }

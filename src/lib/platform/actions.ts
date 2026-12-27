@@ -142,6 +142,9 @@ export async function createTenant(input: {
   });
   if (takenEmail) return { ok: false, error: "Someone already uses this email" };
 
+  // Anyone may sign up for a trial; only the platform hands out an active plan.
+  if (input.startAs === "active") await requirePlatformSession();
+
   const billing = BILLING_TO_PRISMA[input.billing ?? "monthly"];
   const status = input.startAs === "active" ? "ACTIVE" : "TRIAL";
   const trialEndsAt =
@@ -339,6 +342,10 @@ export async function convertTrialToActive(
     include: { package: { select: { price: true, yearlyPrice: true } } },
   });
   if (!tenant) return { ok: false, error: "Tenant not found" };
+  // Owners may call this for their own shop, so it must not lift a suspension.
+  if (tenant.status !== "TRIAL") {
+    return { ok: false, error: "This shop isn't on a trial" };
+  }
 
   await prisma.tenant.update({
     where: { id: tenantId },

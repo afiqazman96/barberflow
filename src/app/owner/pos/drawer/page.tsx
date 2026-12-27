@@ -326,7 +326,7 @@ export default function OwnerCashDrawerPage() {
                   <p className="text-sm font-medium">
                     {moveType === "pay-in" ? "Add cash to the drawer" : "Take cash out"}
                   </p>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                       <Label htmlFor="mv-cat">Reason</Label>
                       <Select
@@ -504,7 +504,7 @@ export default function OwnerCashDrawerPage() {
                           {expanded && (
                             <tr className="bg-[var(--bg-muted)]/30">
                               <td colSpan={9} className="space-y-4 px-6 py-4 text-sm">
-                                <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                   <div>
                                     <p className="mb-2 text-xs font-medium uppercase tracking-wide text-[var(--text-faint)]">
                                       Movements

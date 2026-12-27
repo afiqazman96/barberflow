@@ -407,7 +407,7 @@ export default function OwnerRosterPage() {
           )}
 
           {tab === "leave" && (
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,360px)_1fr]">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,360px)_1fr]">
               <Card className="p-4">
                 <p className="mb-3 font-display text-sm font-semibold">Add leave</p>
                 <form onSubmit={handleAddLeave} className="space-y-3">

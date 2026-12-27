@@ -20,24 +20,20 @@ import { Input, Label, Select } from "@/components/ui/input";
 import { QueueSync } from "@/components/domain/queue-sync";
 import { StepIndicator } from "@/components/domain/step-indicator";
 import { bookAppointment } from "@/lib/bookings/actions";
-import { TIME_SLOTS } from "@/lib/mock/data";
+import { slotsFor } from "@/lib/bookings/slots";
 import { placeholderBranch } from "@/lib/branches/placeholder";
 import { useAppStore } from "@/lib/store/app-store";
 import { isActingBarber } from "@/lib/auth/roles";
 import { useNow } from "@/hooks/use-now";
 import {
-  closingMins,
-  hhmmToMins,
-  isRosteredOn,
   localIso,
   minsOfDay,
-  openingMins,
-  rosterFor,
 } from "@/lib/roster";
 import { cn, formatCurrency, formatDate, initials } from "@/lib/utils";
 import { toast } from "sonner";
 
-const STEPS = ["Details", "Date & Time", "Service", "Barber", "Confirm"];
+// Service before time: how long it takes decides which times are free.
+const STEPS = ["Details", "Service", "Date & Time", "Barber", "Confirm"];
 
 function getNextDays(count: number) {
   const days: { iso: string; label: string; weekday: string }[] = [];
@@ -68,9 +64,10 @@ function BookingWizard() {
   const bookings = useAppStore((s) => s.bookings);
   const now = useNow();
 
-  const [branchId, setBranchId] = useState(
-    paramBranchId ?? BRANCHES[0]?.id ?? "b1",
-  );
+  // The layout keeps the store's selected branch live; a different branch
+  // picked here needs its own taken slots.
+  const selectedBranchId = useAppStore((s) => s.branchId);
+  const [branchId, setBranchId] = useState(paramBranchId ?? selectedBranchId);
   const branch = BRANCHES.find((b) => b.id === branchId) ?? placeholderBranch(branchId);
   const branchBarbers = STAFF.filter(
     (s) => isActingBarber(s) && s.branchId === branch.id && s.active,
@@ -82,35 +79,18 @@ function BookingWizard() {
     () => getNextDays(opsRules.advanceDays),
     [opsRules.advanceDays],
   );
-  const step_ = opsRules.slotInterval;
-  const slots = useMemo(() => {
-    const first = hhmmToMins(TIME_SLOTS[0]);
-    const last = hhmmToMins(TIME_SLOTS[TIME_SLOTS.length - 1]);
-    const out: string[] = [];
-    for (let m = first; m <= last; m += step_) {
-      out.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
-    }
-    return out;
-  }, [step_]);
 
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [date, setDate] = useState(days[0]?.iso ?? "");
-  // Only barbers actually working that day (not on rest day or leave).
-  const barbers = branchBarbers.filter((b) =>
-    isRosteredOn(roster, leaves, b.id, date),
-  );
   const [time, setTime] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [barberMode, setBarberMode] = useState<"any" | "preferred">("any");
   const [preferredStaffId, setPreferredStaffId] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  // The layout keeps the store's selected branch live; a different branch
-  // picked here needs its own taken slots.
-  const selectedBranchId = useAppStore((s) => s.branchId);
 
   const service = SERVICES.find((s) => s.id === serviceId);
   const staff =
@@ -118,35 +98,23 @@ function BookingWizard() {
       ? STAFF.find((s) => s.id === preferredStaffId)
       : null;
 
-  // A slot is only offered if the shop is open, it hasn't passed, at least one
-  // rostered barber is working then, and they aren't all already booked.
-  const takenSlots = (() => {
-    const open = openingMins(branch);
-    const close = closingMins(branch);
-    const today = now ? localIso(now) : "";
-    const nowMins = now ? minsOfDay(now) : -1;
-    const blocked = new Set<string>();
-    for (const slot of slots) {
-      const start = hhmmToMins(slot);
-      const working = branchBarbers.filter((b) => {
-        if (!isRosteredOn(roster, leaves, b.id, date)) return false;
-        const day = rosterFor(roster, b.id, date);
-        return !!day && start >= hhmmToMins(day.start) && start + step_ <= hhmmToMins(day.end);
-      });
-      const booked = bookings.filter(
-        (b) =>
-          b.branchId === branch.id &&
-          b.date === date &&
-          b.time === slot &&
-          (b.status === "confirmed" || b.status === "checked-in"),
-      ).length;
-      const past = date === today && start <= nowMins;
-      if (start < open || start + step_ > close || past || working.length === 0 || booked >= working.length) {
-        blocked.add(slot);
-      }
-    }
-    return blocked;
-  })();
+  // A time is only offered while somebody who works then has the whole length
+  // of the service free. The server decides by the same rule.
+  const slots = slotsFor({
+    branch,
+    barberIds: branchBarbers.map((b) => b.id),
+    roster,
+    leaves,
+    bookings,
+    date,
+    slotMins: opsRules.slotInterval,
+    durationMins: service?.durationMins ?? opsRules.slotInterval,
+    after: now && date === localIso(now) ? minsOfDay(now) : -1,
+  });
+  const chosen = slots.find((s) => s.time === time);
+  const timeFree = !!chosen && chosen.free.length > 0;
+  // Only barbers free for the time picked.
+  const barbers = branchBarbers.filter((b) => chosen?.free.includes(b.id));
 
   function canProceed() {
     if (step === 0)
@@ -155,15 +123,12 @@ function BookingWizard() {
         phone.trim().length >= 8 &&
         /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
       );
-    if (step === 1) return !!date && !!time && !takenSlots.has(time);
-    if (step === 2) return !!serviceId;
+    if (step === 1) return !!service;
+    if (step === 2) return !!date && timeFree;
     if (step === 3) {
-      if (barberMode === "preferred" && barbers.length > 0) {
-        return barbers.some((b) => b.id === preferredStaffId);
-      }
-      return true;
+      return barberMode === "any" || barbers.some((b) => b.id === preferredStaffId);
     }
-    return true;
+    return timeFree;
   }
 
   async function handleConfirm() {
@@ -348,6 +313,35 @@ function BookingWizard() {
           )}
 
           {step === 1 && (
+            <div className="space-y-2">
+              {SERVICES.map((svc) => (
+                <button
+                  key={svc.id}
+                  type="button"
+                  onClick={() => setServiceId(svc.id)}
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition",
+                    serviceId === svc.id
+                      ? "border-[var(--gold)]/50 bg-[var(--gold)]/10"
+                      : "border-[var(--border)] hover:border-[var(--gold-dim)]",
+                  )}
+                >
+                  <Scissors className="h-5 w-5 shrink-0 text-[var(--gold-soft)]" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{svc.name}</p>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      {svc.durationMins} min
+                    </p>
+                  </div>
+                  <span className="font-semibold text-[var(--gold-soft)]">
+                    {formatCurrency(svc.price)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {step === 2 && (
             <div className="space-y-4">
               <div>
                 <Label>Date</Label>
@@ -377,9 +371,16 @@ function BookingWizard() {
               </div>
               <div>
                 <Label>Time</Label>
+                {!slots.some((s) => s.free.length > 0) && (
+                  <p className="mb-2 rounded-xl bg-[var(--bg-muted)] px-4 py-3 text-sm text-[var(--text-muted)]">
+                    {slots.length === 0
+                      ? "The shop isn't taking bookings this day. Try another date."
+                      : "No times left this day. Try another date."}
+                  </p>
+                )}
                 <div className="grid grid-cols-4 gap-2">
-                  {slots.map((slot) => {
-                    const taken = takenSlots.has(slot);
+                  {slots.map(({ time: slot, free }) => {
+                    const taken = free.length === 0;
                     return (
                       <button
                         key={slot}
@@ -387,7 +388,7 @@ function BookingWizard() {
                         disabled={taken}
                         onClick={() => setTime(slot)}
                         className={cn(
-                          "rounded-xl py-2 text-xs font-medium transition",
+                          "rounded-xl py-3 text-xs font-medium transition",
                           taken && "cursor-not-allowed opacity-30 line-through",
                           time === slot
                             ? "bg-[var(--gold)] text-[var(--on-gold)]"
@@ -400,35 +401,6 @@ function BookingWizard() {
                   })}
                 </div>
               </div>
-            </div>
-          )}
-
-          {step === 2 && (
-            <div className="space-y-2">
-              {SERVICES.map((svc) => (
-                <button
-                  key={svc.id}
-                  type="button"
-                  onClick={() => setServiceId(svc.id)}
-                  className={cn(
-                    "flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition",
-                    serviceId === svc.id
-                      ? "border-[var(--gold)]/50 bg-[var(--gold)]/10"
-                      : "border-[var(--border)] hover:border-[var(--gold-dim)]",
-                  )}
-                >
-                  <Scissors className="h-5 w-5 shrink-0 text-[var(--gold-soft)]" />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">{svc.name}</p>
-                    <p className="text-xs text-[var(--text-muted)]">
-                      {svc.durationMins} min
-                    </p>
-                  </div>
-                  <span className="font-semibold text-[var(--gold-soft)]">
-                    {formatCurrency(svc.price)}
-                  </span>
-                </button>
-              ))}
             </div>
           )}
 
@@ -546,7 +518,7 @@ function BookingWizard() {
               <ArrowRight className="h-4 w-4" />
             </Button>
           ) : (
-            <Button className="flex-1" disabled={!canProceed() || submitting} onClick={handleConfirm}>
+            <Button className="flex-1" disabled={!canProceed()} loading={submitting} onClick={handleConfirm}>
               Confirm Booking
             </Button>
           )}

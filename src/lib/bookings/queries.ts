@@ -167,7 +167,7 @@ export async function publicBookingsSnapshot(
     const rows = await prisma.booking.findMany({
       where: {
         branchId: branch.id,
-        status: { in: HOLDING },
+        status: { in: [...HOLDING, "IN_SERVICE"] },
         scheduledAt: {
           gte: new Date(now - DAY_MS),
           lte: new Date(now + PUBLIC_AHEAD_DAYS * DAY_MS),

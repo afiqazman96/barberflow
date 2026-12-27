@@ -24,7 +24,7 @@ import { QueueSync } from "@/components/domain/queue-sync";
 import { placeholderBranch } from "@/lib/branches/placeholder";
 import { useAppStore } from "@/lib/store/app-store";
 import { isActingBarber } from "@/lib/auth/roles";
-import { closingMins, minsOfDay, openingMins } from "@/lib/roster";
+import { minsOfDay, minsUntilClose, openingMins, parseOpenHours } from "@/lib/roster";
 import { cn, formatCurrency, initials } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -85,16 +85,9 @@ function QueueWizard() {
     (sum, s) => sum + s.durationMins,
     0,
   );
-  // One estimate, used in the summary and written onto the ticket, so the
-  // number the customer sees here matches the one on the tracking screen.
-  // Fewer barbers on shift than the shop normally runs means a longer line.
-  const staffingFactor =
-    barbers.length > 0 && barbers.length < branchBarbers.length
-      ? branchBarbers.length / barbers.length
-      : 1;
-  const estWaitMins =
-    Math.round(branch.avgWaitMins * staffingFactor) +
-    Math.min(serviceIds.length * 4, 16);
+  // The server's own estimate — the work already in line, shared between the
+  // barbers on shift — which is also what it writes onto the ticket.
+  const estWaitMins = branch.avgWaitMins;
 
   // Email is mandatory — we no longer print receipts, so it's the only way
   // to get the customer their receipt. Phone stays optional, for the shop to
@@ -111,15 +104,17 @@ function QueueWizard() {
   // Walk-ins only make sense while the shop is open and there is still time to
   // be served: a haircut started at closing time isn't a queue spot.
   function closedReason(now: Date, needMins = 0): string | null {
+    if (branch.status === "closed") return `${branch.name} is closed right now.`;
     const mins = minsOfDay(now);
-    const open = openingMins(branch);
-    const close = closingMins(branch);
-    const hhmm = (m: number) =>
-      `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-    if (mins < open) return `${branch.name} opens at ${hhmm(open)}.`;
-    if (mins >= close) return `${branch.name} is closed for today (closed ${hhmm(close)}).`;
-    if (needMins > 0 && mins + needMins > close) {
-      return `There isn't enough time left before closing at ${hhmm(close)} — try tomorrow or book a slot.`;
+    const hours = parseOpenHours(branch.openHours);
+    const left = minsUntilClose(branch, mins);
+    if (left === null) {
+      return mins < openingMins(branch)
+        ? `${branch.name} opens at ${hours?.open}.`
+        : `${branch.name} is closed for today (closed ${hours?.close}).`;
+    }
+    if (needMins > 0 && needMins > left) {
+      return `There isn't enough time left before closing at ${hours?.close ?? "midnight"} — try tomorrow or book a slot.`;
     }
     return null;
   }
@@ -161,7 +156,6 @@ function QueueWizard() {
       email,
       serviceIds,
       preferredStaffId: barberMode === "preferred" ? preferredStaffId : null,
-      estimatedWaitMins: estWaitMins,
     }).catch(() => null);
     setJoining(false);
 
@@ -497,6 +491,7 @@ function QueueWizard() {
             <Button
               className="flex-1"
               disabled={!canProceed()}
+              loading={joining}
               onClick={handleSubmit}
             >
               Get Queue Number

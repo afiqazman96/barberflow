@@ -457,12 +457,12 @@ export default function OwnerReportsPage() {
                 </p>
               </Card>
 
-              <div className="grid gap-6 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <SalesChart data={now ? weeklyTrend(branchSales, now) : []} title="Last 7 Days" />
                 <PeakHoursChart data={peakHours(sales)} />
               </div>
 
-              <div className="grid gap-6 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -640,7 +640,7 @@ function ReportPanel({
       </Card>
 
       {report.summary && report.summary.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {report.summary.map((item) => (
             <Card key={item.label} className="p-4">
               <p className="text-xs uppercase tracking-wide text-[var(--text-faint)]">

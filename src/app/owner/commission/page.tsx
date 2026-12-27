@@ -271,13 +271,13 @@ export default function OwnerCommissionPage() {
         actions={
           <Button size="sm" onClick={openAddRule}>
             <Plus className="h-4 w-4" />
-            Add Rule
+            <span className="max-sm:sr-only">Add Rule</span>
           </Button>
         }
       />
       <PageTransition>
         <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <FeatureStatCard
               icon={DollarSign}
               tone="coral"
@@ -301,7 +301,7 @@ export default function OwnerCommissionPage() {
             />
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -524,7 +524,7 @@ export default function OwnerCommissionPage() {
               required
             />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="rule-type">Type</Label>
               <Select

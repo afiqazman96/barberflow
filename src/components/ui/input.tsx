@@ -63,6 +63,16 @@ type OptionElement = React.ReactElement<React.OptionHTMLAttributes<HTMLOptionEle
  * that plain CSS can't restyle, which is why it kept showing a default blue
  * highlight no matter what the closed control looked like.
  */
+/** The options, including any grouped in a fragment by a condition: left out,
+ * the box shows nothing and opens empty. */
+function optionsIn(children: React.ReactNode): OptionElement[] {
+  return React.Children.toArray(children).flatMap((child) => {
+    if (!React.isValidElement<{ children?: React.ReactNode }>(child)) return [];
+    if (child.type === React.Fragment) return optionsIn(child.props.children);
+    return child.type === "option" ? [child as OptionElement] : [];
+  });
+}
+
 export function Select({
   className,
   children,
@@ -73,9 +83,7 @@ export function Select({
   id,
   "aria-label": ariaLabel,
 }: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  const options = React.Children.toArray(children).filter(
-    (child): child is OptionElement => React.isValidElement(child) && child.type === "option",
-  );
+  const options = optionsIn(children);
 
   return (
     <SelectPrimitive.Root

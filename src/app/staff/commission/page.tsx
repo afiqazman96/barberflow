@@ -95,19 +95,19 @@ export default function StaffCommissionPage() {
         {ledger ? (
           <div className="grid grid-cols-3 gap-3 text-center">
             <div>
-              <p className="font-display text-lg font-semibold">
+              <p className="font-display text-sm sm:text-lg font-semibold">
                 {formatCurrency(ledger.earned)}
               </p>
               <p className="text-xs text-[var(--text-faint)]">Earned</p>
             </div>
             <div>
-              <p className="font-display text-lg font-semibold">
+              <p className="font-display text-sm sm:text-lg font-semibold">
                 {formatCurrency(ledger.paid)}
               </p>
               <p className="text-xs text-[var(--text-faint)]">Paid out</p>
             </div>
             <div>
-              <p className="font-display text-lg font-semibold text-[var(--gold-soft)]">
+              <p className="font-display text-sm sm:text-lg font-semibold text-[var(--gold-soft)]">
                 {formatCurrency(ledger.owed)}
               </p>
               <p className="text-xs text-[var(--text-faint)]">Still owed</p>

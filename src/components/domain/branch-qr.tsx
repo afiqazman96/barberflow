@@ -92,7 +92,7 @@ export function BranchQrPanel({
               Booking link
             </Button>
             <Button size="sm" variant="ghost" className="h-7 px-2" asChild>
-              <a href={url} target="_blank" rel="noreferrer">
+              <a href={url} target="_blank" rel="noreferrer" aria-label="Open walk-in page">
                 <ExternalLink className="h-3 w-3" />
               </a>
             </Button>
@@ -149,7 +149,7 @@ export function BranchQrPanel({
               Download
             </Button>
             <Button size="sm" variant="outline" asChild>
-              <a href={url} target="_blank" rel="noreferrer">
+              <a href={url} target="_blank" rel="noreferrer" aria-label="Open walk-in page">
                 <ExternalLink className="h-3.5 w-3.5" />
                 Open join page
               </a>

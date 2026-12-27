@@ -27,6 +27,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { PillTabs } from "@/components/ui/pill-tabs";
+import { CustomerPicker } from "@/components/domain/customer-picker";
 import { MembershipPicker } from "@/components/domain/membership-picker";
 import { PosSubnav } from "@/components/domain/pos-subnav";
 import { stockAt } from "@/lib/catalog/stock";
@@ -474,21 +475,14 @@ export default function OwnerPosPage() {
                 <CardTitle>Cart</CardTitle>
               </CardHeader>
 
-              <div className="mb-3 grid gap-3 sm:grid-cols-2">
+              <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <Label>Customer (optional)</Label>
-                  <Select
-                    value={posCustomerId ?? ""}
-                    onChange={(e) => handleSelectCustomer(e.target.value)}
-                    className="mt-1"
-                  >
-                    <option value="">Walk-in</option>
-                    {CUSTOMERS.slice(0, 20).map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </Select>
+                  <CustomerPicker
+                    customers={CUSTOMERS}
+                    value={posCustomerId}
+                    onChange={handleSelectCustomer}
+                  />
                 </div>
                 <div>
                   <Label>Barber {!needsBarber && "(optional)"}</Label>

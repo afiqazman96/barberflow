@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { QueueStatus as PrismaQueueStatus } from "@/generated/prisma/enums";
 import { requireShopSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
+import { AUTO_CLOSE_GRACE_MINS, closingMins } from "@/lib/roster";
 import type { QueueTicket, StaffStatus } from "@/lib/types";
 import { appStatusFor } from "@/lib/staff/status";
 import { maskName } from "@/lib/utils";
@@ -111,12 +112,44 @@ export function queueDateIn(timezone: string, now: Date = new Date()): Date {
 }
 
 export async function queueDateForTenant(tenantId: string): Promise<Date> {
-  const settings = await prisma.tenantSettings.findUnique({
-    where: { tenantId },
-    select: { timezone: true },
-  });
-  return queueDateIn(settings?.timezone ?? DEFAULT_TIMEZONE);
+  const [settings, branches] = await Promise.all([
+    prisma.tenantSettings.findUnique({
+      where: { tenantId },
+      select: { timezone: true },
+    }),
+    prisma.branch.findMany({
+      where: { tenantId, archived: false },
+      select: { openHours: true },
+    }),
+  ]);
+  // A shop open past midnight is still working through last night's queue: its
+  // day turns over once the latest branch has closed, not on the stroke of 12.
+  const lateMins = Math.max(
+    0,
+    ...branches.map((b) => closingMins({ openHours: b.openHours ?? "" }) - 24 * 60),
+  );
+  const overrun = lateMins > 0 ? lateMins + AUTO_CLOSE_GRACE_MINS : 0;
+  return queueDateIn(
+    settings?.timezone ?? DEFAULT_TIMEZONE,
+    new Date(Date.now() - overrun * 60_000),
+  );
 }
+
+/** Staff working at any of these branches right now, covering ones included. */
+const workingAt = (branchIds: string[]) => ({
+  OR: [
+    { branchId: { in: branchIds }, role: { not: "OWNER" as const } },
+    {
+      role: { not: "OWNER" as const },
+      shifts: { some: { endedAt: null, branchId: { in: branchIds } } },
+    },
+    {
+      role: "OWNER" as const,
+      chairId: { not: null },
+      chair: { branchId: { in: branchIds } },
+    },
+  ],
+});
 
 /**
  * Who is on the floor at these branches. Just ids and statuses — the same
@@ -129,14 +162,7 @@ async function branchStaffStatuses(
   const rows = await prisma.staff.findMany({
     where: {
       active: true,
-      OR: [
-        { branchId: { in: branchIds }, role: { not: "OWNER" } },
-        {
-          role: "OWNER",
-          chairId: { not: null },
-          chair: { branchId: { in: branchIds } },
-        },
-      ],
+      ...workingAt(branchIds),
     },
     select: { id: true, status: true },
   });

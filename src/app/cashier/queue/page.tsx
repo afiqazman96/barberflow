@@ -32,7 +32,7 @@ import { registerWalkIn } from "@/lib/queue/actions";
 import { useAppStore } from "@/lib/store/app-store";
 import { isActingBarber } from "@/lib/auth/roles";
 import type { QueueStatus, QueueTicket } from "@/lib/types";
-import { digitsOf, formatTime, queueSourceLabel } from "@/lib/utils";
+import { byQueueOrder, formatTime, phoneKeyOf, queueSourceLabel } from "@/lib/utils";
 
 const STATUS_FILTERS: { value: QueueStatus | "all"; label: string }[] = [
   { value: "all", label: "All" },
@@ -84,9 +84,9 @@ function QueuePageContent() {
   // Same digits-only comparison and 8-digit floor as resolveCustomerId, so
   // what the cashier sees here matches what actually gets matched on submit.
   const matchedCustomer = useMemo(() => {
-    const phoneKey = digitsOf(phone);
+    const phoneKey = phoneKeyOf(phone);
     if (phoneKey.length < 8) return null;
-    return customers.find((c) => digitsOf(c.phone) === phoneKey) ?? null;
+    return customers.find((c) => phoneKeyOf(c.phone) === phoneKey) ?? null;
   }, [phone, customers]);
 
   useEffect(() => {
@@ -118,7 +118,7 @@ function QueuePageContent() {
 
   const waitingTickets = queue
     .filter((q) => q.status === "waiting")
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    .sort(byQueueOrder);
 
   /** The ticket that would be called next for this barber, if any. */
   function nextTicketFor(barberId: string): QueueTicket | undefined {
@@ -184,7 +184,6 @@ function QueuePageContent() {
       email,
       serviceIds: [service.id],
       preferredStaffId: barberPref === "any" ? null : barberPref,
-      estimatedWaitMins: 15 + Math.floor(Math.random() * 20),
       source: "cashier",
     }).catch(() => null);
     setRegistering(false);
@@ -316,7 +315,7 @@ function QueuePageContent() {
             onClick={() => setRegisterOpen(true)}
           >
             <Plus className="h-4 w-4" />
-            Walk-in
+            <span className="max-sm:sr-only">Walk-in</span>
           </Button>
         }
       />
@@ -355,7 +354,7 @@ function QueuePageContent() {
             />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <AnimatePresence mode="popLayout">
               {filtered.map((ticket, i) => (
                 <motion.div
@@ -410,6 +409,7 @@ function QueuePageContent() {
           <div>
             <Label>Phone</Label>
             <Input
+              inputMode="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+60 12-345 6789"
@@ -495,7 +495,7 @@ function QueuePageContent() {
               </p>
             </div>
 
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {(detailTicket.status === "waiting" ||
                 detailTicket.status === "called") && (
                 <Button variant="secondary" onClick={() => handleCall(detailTicket)}>
@@ -542,6 +542,12 @@ function QueuePageContent() {
                 </Button>
               )}
             </div>
+            {detailTicket.status === "awaiting-payment" && (
+              <p className="text-xs text-[var(--text-faint)]">
+                Left without paying? Only the owner can write this visit off, from
+                their own Queue screen.
+              </p>
+            )}
           </div>
         )}
       </Modal>

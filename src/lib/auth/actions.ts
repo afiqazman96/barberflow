@@ -196,21 +196,33 @@ export async function createStaff(input: {
 }): Promise<ActionResult<{ staffId: string }>> {
   const { staff: owner } = await requireRole("OWNER");
 
+  if (input.role !== "BARBER" && input.role !== "CASHIER") {
+    return { ok: false, error: "Pick barber or cashier" };
+  }
+  if (!input.name.trim() || !input.email.trim()) {
+    return { ok: false, error: "Name and email are required" };
+  }
+  if (!(input.temporaryPassword?.length >= 6)) {
+    return { ok: false, error: "The password must be at least 6 characters" };
+  }
+  // No branch means every branch, which only an owner may see.
+  if (!input.branchId) {
+    return { ok: false, error: "Pick a branch" };
+  }
+
   // Validate the shop-side references before creating an auth user, so a bad
   // branch or an occupied chair does not leave a login behind to clean up.
-  if (input.branchId) {
-    const branch = await prisma.branch.findFirst({
-      where: { id: input.branchId, tenantId: owner.tenantId },
-      select: { id: true },
-    });
-    if (!branch) {
-      return { ok: false, error: "Branch not found" };
-    }
+  const branch = await prisma.branch.findFirst({
+    where: { id: input.branchId, tenantId: owner.tenantId, archived: false },
+    select: { id: true },
+  });
+  if (!branch) {
+    return { ok: false, error: "Branch not found" };
   }
 
   if (input.chairId) {
     const chair = await prisma.chair.findFirst({
-      where: { id: input.chairId, branchId: input.branchId ?? undefined },
+      where: { id: input.chairId, branchId: branch.id },
       select: { id: true, label: true, staff: { select: { id: true } } },
     });
     if (!chair) {
@@ -242,8 +254,8 @@ export async function createStaff(input: {
     const staff = await prisma.staff.create({
       data: {
         tenantId: owner.tenantId,
-        branchId: input.branchId,
-        name: input.name,
+        branchId: branch.id,
+        name: input.name.trim(),
         email,
         phone: input.phone,
         role: input.role,
@@ -277,6 +289,9 @@ export async function resetStaffPassword(
 ): Promise<ActionResult> {
   await assertNotImpersonating();
   const { staff: owner } = await requireRole("OWNER");
+  if (!(temporaryPassword?.length >= 6)) {
+    return { ok: false, error: "The password must be at least 6 characters" };
+  }
 
   const target = await prisma.staff.findFirst({
     where: { id: staffId, tenantId: owner.tenantId },
@@ -329,6 +344,18 @@ export async function setStaffActive(
 
   if (!target) {
     return { ok: false, error: "Staff member not found" };
+  }
+  if (!active) {
+    // Nobody else could let them back in.
+    if (target.id === owner.id) {
+      return { ok: false, error: "You can't disable your own account" };
+    }
+    const [serving, till] = await Promise.all([
+      prisma.queueTicket.count({ where: { assignedStaffId: target.id, status: "IN_SERVICE" } }),
+      prisma.drawerSession.count({ where: { cashierId: target.id, closedAt: null } }),
+    ]);
+    if (serving > 0) return { ok: false, error: "They are with a customer, finish that first" };
+    if (till > 0) return { ok: false, error: "Close their cash drawer first" };
   }
 
   if (target.authUserId) {

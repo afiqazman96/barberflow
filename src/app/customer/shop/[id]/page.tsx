@@ -18,7 +18,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/badge";
 import { BranchQrPanel } from "@/components/domain/branch-qr";
-import { TIME_SLOTS } from "@/lib/mock/data";
+import { QueueSync } from "@/components/domain/queue-sync";
+import { useNow } from "@/hooks/use-now";
+import { slotsFor } from "@/lib/bookings/slots";
+import { localIso, minsOfDay } from "@/lib/roster";
 import { useAppStore } from "@/lib/store/app-store";
 import { isActingBarber } from "@/lib/auth/roles";
 import { cn, initials } from "@/lib/utils";
@@ -42,10 +45,22 @@ export default function ShopDetailPage({
   const staff = useAppStore((s) => s.staff);
   const branch = branches.find((b) => b.id === id);
   const staffStatuses = useAppStore((s) => s.staffStatuses);
+  const selectedBranchId = useAppStore((s) => s.branchId);
+  const services = useAppStore((s) => s.services);
+  const bookings = useAppStore((s) => s.bookings);
+  const roster = useAppStore((s) => s.roster);
+  const leaves = useAppStore((s) => s.leaves);
+  const slotMins = useAppStore((s) => s.opsRules.slotInterval);
+  const now = useNow();
+  // The layout follows the selected branch; this page may be another one.
+  const sync = id !== selectedBranchId && (
+    <QueueSync scope="public" branchId={id} bookings />
+  );
 
   if (!branch) {
     return (
       <div className="py-12 text-center">
+        {sync}
         <p className="text-[var(--text-muted)]">Shop not found</p>
         <Button asChild variant="outline" className="mt-4">
           <Link href="/customer/home">Back to Home</Link>
@@ -60,11 +75,25 @@ export default function ShopDetailPage({
   const availableBarbers = barbers.filter(
     (b) => staffStatuses[b.id] === "available",
   );
-  const bookedSlots = TIME_SLOTS.filter((_, i) => i % 3 === 0).length;
-  const openSlots = TIME_SLOTS.length - bookedSlots;
+  // Times still open today for the shortest service on the menu.
+  const open = now
+    ? slotsFor({
+        branch,
+        barberIds: barbers.map((b) => b.id),
+        roster,
+        leaves,
+        bookings,
+        date: localIso(now),
+        slotMins,
+        durationMins: Math.min(...services.map((s) => s.durationMins), 60),
+        after: minsOfDay(now),
+      }).filter((s) => s.free.length > 0)
+    : [];
+  const openSlots = open.length;
 
   return (
     <div className="space-y-6">
+      {sync}
       <Link
         href="/customer/home"
         className="inline-flex items-center gap-1.5 text-sm text-[var(--text-muted)] hover:text-[var(--text)]"
@@ -188,10 +217,12 @@ export default function ShopDetailPage({
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <StatusBadge status={status} />
-                    <span className="flex items-center gap-0.5 text-[10px] text-[var(--text-faint)]">
-                      <Star className="h-3 w-3 text-[var(--gold-soft)]" />
-                      {barber.rating}
-                    </span>
+                    {barber.rating > 0 && (
+                      <span className="flex items-center gap-0.5 text-[10px] text-[var(--text-faint)]">
+                        <Star className="h-3 w-3 text-[var(--gold-soft)]" />
+                        {barber.rating}
+                      </span>
+                    )}
                   </div>
                 </Card>
               );
@@ -209,27 +240,26 @@ export default function ShopDetailPage({
           <div>
             <CardTitle>Booking Availability</CardTitle>
             <CardDescription>
-              {openSlots} time slots open today
+              {openSlots === 0
+                ? "No times left today. You can still book another day"
+                : `${openSlots} time ${openSlots === 1 ? "slot" : "slots"} open today`}
             </CardDescription>
           </div>
         </CardHeader>
         <div className="flex flex-wrap gap-2">
-          {TIME_SLOTS.slice(0, 8).map((slot) => (
+          {open.slice(0, 8).map((slot) => (
             <span
-              key={slot}
-              className={cn(
-                "rounded-full px-2.5 py-1.5 text-xs font-medium",
-                slot.endsWith("30")
-                  ? "bg-[var(--bg-muted)] text-[var(--text-muted)]"
-                  : "border border-[var(--gold)]/25 bg-[var(--gold)]/10 text-[var(--gold-soft)]",
-              )}
+              key={slot.time}
+              className="rounded-full border border-[var(--gold)]/25 bg-[var(--gold)]/10 px-2.5 py-1.5 text-xs font-medium text-[var(--gold-soft)]"
             >
-              {slot}
+              {slot.time}
             </span>
           ))}
-          <span className="rounded-full bg-[var(--bg-muted)] px-2.5 py-1.5 text-xs text-[var(--text-faint)]">
-            +{Math.max(0, openSlots - 8)} more
-          </span>
+          {openSlots > 8 && (
+            <span className="rounded-full bg-[var(--bg-muted)] px-2.5 py-1.5 text-xs text-[var(--text-faint)]">
+              +{openSlots - 8} more
+            </span>
+          )}
         </div>
       </section>
 

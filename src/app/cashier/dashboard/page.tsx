@@ -6,7 +6,6 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   CalendarDays,
-  ChevronDown,
   Clock,
   ListOrdered,
   Users,
@@ -106,7 +105,7 @@ export default function CashierDashboardPage() {
                 Here&apos;s what&apos;s happening on the floor today.
               </p>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2 text-sm font-medium text-[var(--text)] shadow-[var(--shadow-soft)] lg:self-auto">
+            <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2 text-sm font-medium text-[var(--text)] lg:self-auto">
               <CalendarDays className="h-4 w-4 text-[var(--gold)]" />
               {new Intl.DateTimeFormat("en-MY", {
                 weekday: "long",
@@ -114,7 +113,6 @@ export default function CashierDashboardPage() {
                 month: "short",
                 year: "numeric",
               }).format(now)}
-              <ChevronDown className="h-3.5 w-3.5 text-[var(--text-faint)]" />
             </span>
           </div>
 

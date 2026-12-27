@@ -17,7 +17,6 @@ import {
   Armchair,
   Wallet,
   CalendarDays,
-  ChevronDown,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Topbar } from "@/components/layout/app-shell";
@@ -220,7 +219,7 @@ export default function StaffDashboardPage() {
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-2 self-start lg:self-auto">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2 text-sm font-medium text-[var(--text)] shadow-[var(--shadow-soft)]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2 text-sm font-medium text-[var(--text)]">
             <CalendarDays className="h-4 w-4 text-[var(--gold)]" />
             {new Intl.DateTimeFormat("en-MY", {
               weekday: "long",
@@ -228,7 +227,6 @@ export default function StaffDashboardPage() {
               month: "short",
               year: "numeric",
             }).format(nowStatic)}
-            <ChevronDown className="h-3.5 w-3.5 text-[var(--text-faint)]" />
           </span>
           <StatusBadge status={status} />
         </div>

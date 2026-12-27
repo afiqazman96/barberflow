@@ -11,6 +11,7 @@ import type { ActionResult } from "@/lib/auth/types";
 import { isActingBarber } from "@/lib/auth/roles";
 import { timezoneForTenant } from "@/lib/bookings/queries";
 import { instantToShopTime } from "@/lib/bookings/time";
+import { memberNow } from "@/lib/catalog/queries";
 import { prisma } from "@/lib/prisma";
 import { closingMins, hhmmToMins, openingMins } from "@/lib/roster";
 import { digitsOf } from "@/lib/utils";
@@ -296,9 +297,9 @@ export async function joinQueue(input: TicketInput): Promise<CreateTicketResult>
   await rememberOwnTicket(result.data.ticket.id);
   const row = await prisma.queueTicket.findUnique({
     where: { id: result.data.ticket.id },
-    select: { customer: { select: { membership: true } } },
+    select: { customer: { select: { membership: true, membershipUntil: true } } },
   });
-  const member = !!row?.customer && row.customer.membership !== "NONE";
+  const member = !!row?.customer && memberNow(row.customer, timeZone);
   return { ok: true, data: { ...result.data, member } };
 }
 
@@ -444,19 +445,14 @@ export async function updateTicket(
     return { ok: true };
   }
 
-  if (isActingBarber(staff)) {
+  // Only a literal barber is limited here. An owner who has also taken a
+  // chair keeps full admin reach — calling, no-shows and cancelling included —
+  // so this must not be widened to `isActingBarber`.
+  if (staff.role === "BARBER") {
     if (!barberMay(target)) {
       return { ok: false, error: "Ask the counter to do that" };
     }
-    // Only a literal barber is confined to their own customers here — an
-    // owner who has also taken a chair keeps full admin reach, same as the
-    // assignment check above, so they can still send any barber's ticket
-    // (their own included) on to payment.
-    if (
-      staff.role === "BARBER" &&
-      target === "AWAITING_PAYMENT" &&
-      ticket.assignedStaffId !== staff.id
-    ) {
+    if (target === "AWAITING_PAYMENT" && ticket.assignedStaffId !== staff.id) {
       return { ok: false, error: "That isn't your customer" };
     }
   }

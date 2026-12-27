@@ -3,11 +3,16 @@
 import type { MembershipTier } from "@/generated/prisma/enums";
 import { requireRole } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/auth/types";
+import { timezoneForTenant } from "@/lib/bookings/queries";
+import { instantToShopTime } from "@/lib/bookings/time";
 import { isUniqueViolation, resolveCustomerId } from "@/lib/customers/resolve";
+import { yearAfter } from "@/lib/membership";
 import { notifyLowStock } from "@/lib/notifications/actions";
 import { LOW_STOCK_THRESHOLD } from "@/lib/notifications/constants";
 import { prisma } from "@/lib/prisma";
 import type { Customer, MembershipPlan, Product, Service } from "@/lib/types";
+
+import { memberNow, TIER_FROM_PRISMA } from "./queries";
 
 /**
  * Every write to the catalogue and the customer list. The owner runs the
@@ -345,7 +350,12 @@ type CustomerInput = Partial<
   Pick<Customer, "name" | "phone" | "email" | "membership" | "notes" | "preferredStaffId">
 >;
 
-async function customerData(tenantId: string, input: CustomerInput) {
+/** `held` is the tier they have today, so saving the form unchanged keeps its end date. */
+async function customerData(
+  tenantId: string,
+  input: CustomerInput,
+  held: Customer["membership"] = "none",
+) {
   const data: {
     name?: string;
     phone?: string | null;
@@ -353,6 +363,7 @@ async function customerData(tenantId: string, input: CustomerInput) {
     notes?: string | null;
     membership?: MembershipTier;
     membershipPlanId?: string | null;
+    membershipUntil?: Date | null;
     preferredStaffId?: string | null;
   } = {};
   if (input.name !== undefined) {
@@ -366,10 +377,17 @@ async function customerData(tenantId: string, input: CustomerInput) {
     data.email = email || null;
   }
   if (input.notes !== undefined) data.notes = clean(input.notes, 1000) || null;
-  if (input.membership !== undefined) {
+  if (input.membership !== undefined && input.membership !== held) {
     const tier = TIER_TO_PRISMA[input.membership];
     if (!tier) return { error: "Unknown membership" } as const;
     data.membership = tier;
+    // Set by hand, it runs a year from today like one that was sold.
+    data.membershipUntil =
+      tier === "NONE"
+        ? null
+        : new Date(
+            `${yearAfter(instantToShopTime(new Date(), await timezoneForTenant(tenantId)).date)}T00:00:00.000Z`,
+          );
     data.membershipPlanId =
       tier === "NONE"
         ? null
@@ -426,7 +444,16 @@ export async function updateCustomer(
 ): Promise<ActionResult> {
   const { staff } = await requireRole("OWNER", "CASHIER");
 
-  const built = await customerData(staff.tenantId, input);
+  const current = await prisma.customer.findFirst({
+    where: { id: customerId, tenantId: staff.tenantId },
+    select: { membership: true, membershipUntil: true },
+  });
+  if (!current) return { ok: false, error: "Customer not found" };
+  const held = memberNow(current, await timezoneForTenant(staff.tenantId))
+    ? TIER_FROM_PRISMA[current.membership]
+    : "none";
+
+  const built = await customerData(staff.tenantId, input, held);
   if ("error" in built) return { ok: false, error: built.error! };
   if (input.phone !== undefined && !built.data.phone) {
     return { ok: false, error: "Name and phone are required" };

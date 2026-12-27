@@ -330,7 +330,7 @@ export async function staffShopSnapshot(): Promise<ShopSnapshot> {
     commissionRulesFor(staff.tenantId),
     servicesFor(staff.tenantId),
     productsFor(staff.tenantId),
-    membershipPlansFor(staff.tenantId),
+    membershipPlansFor(staff.tenantId, timeZone),
     seesCustomers ? customersFor(staff.tenantId, timeZone) : undefined,
     prisma.rosterDay.findMany({
       where: { tenantId: staff.tenantId, staffId: { in: ids } },
@@ -396,7 +396,7 @@ export async function publicShopSnapshot(branchId: string | null): Promise<ShopS
 
   const [services, plans, team, branches, chairs, businessProfile, rosterRows, leaveRows] = await Promise.all([
     servicesFor(branch.tenantId),
-    membershipPlansFor(branch.tenantId),
+    membershipPlansFor(branch.tenantId, timeZone),
     teamFor(branch.tenantId, { branchIds: [branch.id], barbersOnly: true, withContacts: false }),
     branchesFor(branch.tenantId, today),
     chairsAt([branch.id]),

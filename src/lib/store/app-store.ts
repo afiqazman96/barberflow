@@ -29,7 +29,9 @@ import type {
   TaxConfig,
   UserRole,
 } from "@/lib/types";
+import { newUntil, planOffer } from "@/lib/membership";
 import { DEFAULT_TAX_CONFIG } from "@/lib/pos-pricing";
+import { todayIso } from "@/lib/utils";
 import { isPrivateOrigin, publicOrigin } from "@/lib/public-origin";
 import { pushTicketPatch, requestQueueRefetch } from "@/lib/queue/client";
 import type { QueueSnapshot } from "@/lib/queue/dto";
@@ -297,6 +299,15 @@ export { calcCommission } from "@/lib/commission";
 export type { CloseDrawerResult } from "@/lib/sales/dto";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Services on the bill at the price this customer pays: member or not. */
+function repriced(items: PosItem[], services: Service[], member: boolean): PosItem[] {
+  return items.map((item) => {
+    if (item.type !== "service") return item;
+    const svc = services.find((v) => v.id === item.id);
+    return svc ? { ...item, unitPrice: member ? svc.membershipPrice : svc.price } : item;
+  });
+}
 
 /**
  * A barber is "busy" exactly when a ticket is in service under them. Keeps the
@@ -904,6 +915,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     set((s) => ({
       customers: s.customers.map((c) => (c.id === id ? { ...c, ...patch } : c)),
     }));
+    // The server decides when a membership set by hand runs out.
+    if (patch.membership !== undefined) requestQueueRefetch();
     return { ok: true };
   },
 
@@ -1286,7 +1299,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     // loaded ticket is dropped along with its cart.
     if (get().posTicketId) get().clearPos();
     if (!id) {
-      set({ posCustomerId: null, posTicketId: null, posStaffId: null });
+      set((s) => ({
+        posCustomerId: null,
+        posTicketId: null,
+        posStaffId: null,
+        posItems: repriced(s.posItems, s.services, s.posMembershipPlanId !== null),
+      }));
       return;
     }
     const ticket = get().queue.find(
@@ -1298,25 +1316,39 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (ticket) {
       get().loadPosTicket(ticket.id);
     } else {
-      set({ posCustomerId: id, posTicketId: null, posStaffId: null });
+      set((s) => {
+        const customer = s.customers.find((c) => c.id === id);
+        const plan = s.membershipPlans.find((p) => p.id === s.posMembershipPlanId);
+        // A plan picked before we knew who was paying may not be one this
+        // customer can buy.
+        const keep =
+          !!plan &&
+          !!planOffer(
+            { tier: customer?.membership ?? "none", until: customer?.membershipUntil },
+            plan.tier,
+            todayIso(),
+          );
+        const member = keep || (!!customer && customer.membership !== "none");
+        return {
+          posCustomerId: id,
+          posTicketId: null,
+          posStaffId: null,
+          posMembershipPlanId: keep ? plan.id : null,
+          posItems: repriced(s.posItems, s.services, member),
+        };
+      });
     }
   },
 
   setPosMembershipPlan: (posMembershipPlanId) =>
     set((s) => {
-      const member = posMembershipPlanId !== null;
+      const customer = s.customers.find((c) => c.id === s.posCustomerId);
+      const member =
+        posMembershipPlanId !== null || (!!customer && customer.membership !== "none");
       // Re-price services on the cart to match — that discount is the pitch.
       return {
         posMembershipPlanId,
-        posItems: s.posItems.map((item) => {
-          if (item.type !== "service") return item;
-          const svc = s.services.find((v) => v.id === item.id);
-          if (!svc) return item;
-          return {
-            ...item,
-            unitPrice: member ? svc.membershipPrice : svc.price,
-          };
-        }),
+        posItems: repriced(s.posItems, s.services, member),
       };
     }),
   setPosStaffId: (posStaffId) => set({ posStaffId }),
@@ -1474,6 +1506,13 @@ export const useAppStore = create<AppState>((set, get) => ({
                 (digits.length >= 7 && c.phone.replace(/\D/g, "").endsWith(tail)),
             )
           : undefined);
+      const held = { tier: known?.membership ?? ("none" as const), until: known?.membershipUntil };
+      const offer = plan ? planOffer(held, plan.tier, today) : null;
+      const joined = {
+        membership: plan?.tier,
+        membershipUntil: offer ? newUntil(offer, held, today) : undefined,
+        lapsedMembership: undefined,
+      } as Pick<Customer, "membership" | "membershipUntil" | "lapsedMembership">;
       let customers = s.customers;
       if (known) {
         customers = s.customers.map((c) =>
@@ -1483,7 +1522,7 @@ export const useAppStore = create<AppState>((set, get) => ({
                 visits: c.visits + (soldService ? 1 : 0),
                 totalSpent: round2(c.totalSpent + sale.total),
                 lastVisit: today,
-                membership: plan ? plan.tier : c.membership,
+                ...(plan ? joined : {}),
               }
             : c,
         );
@@ -1494,7 +1533,8 @@ export const useAppStore = create<AppState>((set, get) => ({
             name: ticket.customerName,
             phone: ticket.customerPhone,
             email: ticket.customerEmail,
-            membership: plan ? plan.tier : "none",
+            membership: "none" as const,
+            ...(plan ? joined : {}),
             visits: soldService ? 1 : 0,
             totalSpent: sale.total,
             lastVisit: today,
@@ -1530,7 +1570,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         posStaffId: null,
         posMembershipPlanId: null,
         posCheckoutKey: null,
-        membershipPlans: plan
+        membershipPlans: plan && offer !== "renew"
           ? s.membershipPlans.map((p) =>
               p.id === plan.id ? { ...p, members: p.members + 1 } : p,
             )
@@ -1650,6 +1690,8 @@ export const useAppStore = create<AppState>((set, get) => ({
           : s.products,
       };
     });
+    // A membership sold on it is undone by the server: read back what they hold.
+    requestQueueRefetch();
     return { ok: true };
   },
 

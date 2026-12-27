@@ -11,6 +11,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useAppStore } from "@/lib/store/app-store";
+import { MembershipValidity } from "@/components/domain/membership-picker";
 import type { Customer } from "@/lib/types";
 import { formatCurrency, formatDate, initials } from "@/lib/utils";
 
@@ -152,8 +153,9 @@ export default function CashierCustomerPage() {
               </div>
               <div>
                 <StatusBadge status={selected.membership} />
+                <MembershipValidity customer={selected} />
                 <p className="mt-1 text-sm text-[var(--text-muted)]">
-                  Member since{" "}
+                  Last visit{" "}
                   {selected.lastVisit ? formatDate(selected.lastVisit) : "—"}
                 </p>
               </div>

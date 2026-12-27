@@ -360,7 +360,7 @@ export function SalesHistory() {
         title="Void this sale?"
         description={
           selected
-            ? `${selected.receiptNo} · ${formatCurrency(selected.total)}. This reverses the barber's takings and restocks products${
+            ? `${selected.receiptNo} · ${formatCurrency(selected.total)}. This reverses the barber's takings, restocks products and undoes any membership sold on it${
               selected.paymentMethod === "cash"
                 ? ", and logs a cash refund from the drawer."
                 : ". The refund goes back to the customer's card or wallet outside BarberFlow."

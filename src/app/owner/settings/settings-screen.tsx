@@ -1527,7 +1527,7 @@ export function OwnerSettingsScreen({
                                 <StatusBadge status={plan.tier} />
                               </div>
                               <p className="mt-1 text-sm text-[var(--gold-soft)]">
-                                {formatCurrency(plan.price)}/mo ·{" "}
+                                {formatCurrency(plan.price)}/year ·{" "}
                                 {plan.discountPercent}% off
                               </p>
                               <ul className="mt-2 space-y-1 text-xs text-[var(--text-muted)]">
@@ -1788,7 +1788,7 @@ export function OwnerSettingsScreen({
               </Select>
             </div>
             <div>
-              <Label>Price (RM/mo)</Label>
+              <Label>Price (RM/year)</Label>
               <Input
                 type="number"
                 min={0}

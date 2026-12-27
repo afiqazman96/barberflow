@@ -33,6 +33,7 @@ import { PillTabs } from "@/components/ui/pill-tabs";
 import { FeatureStatCard } from "@/components/domain/feature-stat-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useAppStore } from "@/lib/store/app-store";
+import { MembershipValidity } from "@/components/domain/membership-picker";
 import type { Customer } from "@/lib/types";
 import { formatCurrency, formatDate, initials, todayIso } from "@/lib/utils";
 import { toast } from "sonner";
@@ -117,6 +118,7 @@ export default function OwnerCustomerPage() {
       "Phone",
       "Email",
       "Membership",
+      "Membership Until",
       "Visits",
       "Total Spent",
       "Last Visit",
@@ -127,6 +129,7 @@ export default function OwnerCustomerPage() {
       c.phone,
       c.email ?? "",
       c.membership,
+      c.membershipUntil ?? "",
       String(c.visits),
       c.totalSpent.toFixed(2),
       c.lastVisit,
@@ -495,6 +498,7 @@ export default function OwnerCustomerPage() {
               </div>
               <div className="min-w-0 flex-1">
                 <StatusBadge status={selected.membership} />
+                <MembershipValidity customer={selected} />
                 <p className="mt-1 text-sm text-[var(--text-muted)]">
                   Last visit{" "}
                   {selected.lastVisit ? formatDate(selected.lastVisit) : "—"}
@@ -633,8 +637,8 @@ export default function OwnerCustomerPage() {
                 <option value="platinum">Platinum</option>
               </Select>
               <p className="mt-1.5 text-xs text-[var(--text-faint)]">
-                Changing this doesn&apos;t charge the customer or record a sale —
-                for a paid upgrade, sell the plan at POS instead.
+                Changing this starts a new 1-year membership without charging the
+                customer or recording a sale. For a paid one, use POS instead.
               </p>
             </div>
             <div>

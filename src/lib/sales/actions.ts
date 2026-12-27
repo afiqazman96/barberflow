@@ -6,10 +6,12 @@ import type { ActionResult } from "@/lib/auth/types";
 import { timezoneForTenant } from "@/lib/bookings/queries";
 import { calcCommission } from "@/lib/commission";
 import { isUniqueViolation } from "@/lib/customers/resolve";
+import { memberNow, TIER_FROM_PRISMA } from "@/lib/catalog/queries";
+import { newUntil, planOffer, type Holding } from "@/lib/membership";
 import { CASHIER_DISCOUNT_CAP_PCT, computeCharges } from "@/lib/pos-pricing";
 import { prisma } from "@/lib/prisma";
-import { commissionRulesFor, taxConfigFor } from "@/lib/shop/queries";
-import type { PaymentMethod, PosItem } from "@/lib/types";
+import { commissionRulesFor, dateColumn, isoOf, shopToday, taxConfigFor } from "@/lib/shop/queries";
+import type { MembershipPlan, PaymentMethod, PosItem } from "@/lib/types";
 
 import type { CheckoutInput, CheckoutResult } from "./dto";
 import { saleSelect, toSaleDto } from "./queries";
@@ -65,6 +67,9 @@ class OutOfStock extends Error {
     super();
   }
 }
+
+/** Raised inside the transaction when their membership changed a moment ago. */
+class MembershipChanged extends Error {}
 
 const NO_DRAWER = "Open the cash drawer before taking cash";
 
@@ -144,32 +149,7 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
     return { ok: false, error: "That membership plan is no longer offered" };
   }
 
-  const lines: PosItem[] = [];
-  for (const [key, line] of quantities) {
-    const id = key.split(":")[1];
-    const entry =
-      line.type === "service"
-        ? services.find((s) => s.id === id)
-        : products.find((p) => p.id === id);
-    if (!entry) return { ok: false, error: "Something on the bill is no longer sold" };
-
-    // The member price is the only other price a line may carry.
-    const allowed = [Number(entry.price)];
-    if ("membershipPrice" in entry) allowed.push(Number(entry.membershipPrice));
-    if (!allowed.some((p) => samePrice(p, line.unitPrice))) {
-      return { ok: false, error: `The price of ${entry.name} has changed — reload the POS` };
-    }
-    lines.push({
-      id,
-      type: line.type,
-      name: entry.name,
-      quantity: line.quantity,
-      unitPrice: round2(line.unitPrice),
-    });
-  }
-  if (lines.length === 0 && !plan) return { ok: false, error: "There is nothing to charge" };
-
-  // ---- Whose bill, and who is credited --------------------------------------
+  // ---- Whose bill -----------------------------------------------------------
 
   const ticket = input.ticketId
     ? await prisma.queueTicket.findFirst({
@@ -196,6 +176,79 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
     };
   }
 
+  const customerId = ticket?.customerId ?? input.customerId;
+  const customer = customerId
+    ? await prisma.customer.findFirst({
+        where: { id: customerId, tenantId },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          membership: true,
+          membershipPlanId: true,
+          membershipUntil: true,
+        },
+      })
+    : null;
+  const typedEmail = clean(input.customerEmail, 200).toLowerCase();
+  const customerName =
+    ticket?.customerName ?? customer?.name ?? (clean(input.customerName, 120) || "Walk-in Customer");
+  const customerEmail =
+    ticket?.customerEmail ??
+    (ticket ? null : customer?.email) ??
+    (EMAIL_RE.test(typedEmail) ? typedEmail : null);
+
+  // ---- Their membership, and the one being sold -----------------------------
+
+  const today = shopToday(timeZone);
+  const member = !!customer && memberNow(customer, timeZone);
+  let membershipUntil: Date | null = null;
+  if (plan) {
+    if (!customer) return { ok: false, error: "Pick the customer this membership is for" };
+    const held: Holding = {
+      tier: TIER_FROM_PRISMA[customer.membership],
+      until: customer.membershipUntil && isoOf(customer.membershipUntil),
+    };
+    const offer = planOffer(held, TIER_FROM_PRISMA[plan.tier] as MembershipPlan["tier"], today);
+    if (!offer) {
+      return {
+        ok: false,
+        error: `${customerName} already has an active ${held.tier} membership — take the plan off the bill`,
+      };
+    }
+    membershipUntil = dateColumn(newUntil(offer, held, today));
+  }
+
+  const lines: PosItem[] = [];
+  for (const [key, line] of quantities) {
+    const id = key.split(":")[1];
+    const entry =
+      line.type === "service"
+        ? services.find((s) => s.id === id)
+        : products.find((p) => p.id === id);
+    if (!entry) return { ok: false, error: "Something on the bill is no longer sold" };
+
+    // The member price is the only other price a line may carry, and only for
+    // someone whose membership is good today or who is buying one now.
+    const allowed = [Number(entry.price)];
+    if ("membershipPrice" in entry && (member || plan)) {
+      allowed.push(Number(entry.membershipPrice));
+    }
+    if (!allowed.some((p) => samePrice(p, line.unitPrice))) {
+      return { ok: false, error: `The price of ${entry.name} has changed — reload the POS` };
+    }
+    lines.push({
+      id,
+      type: line.type,
+      name: entry.name,
+      quantity: line.quantity,
+      unitPrice: round2(line.unitPrice),
+    });
+  }
+  if (lines.length === 0 && !plan) return { ok: false, error: "There is nothing to charge" };
+
+  // ---- Who is credited -------------------------------------------------------
+
   const creditedId = input.staffId || ticket?.assignedStaffId || ticket?.preferredStaffId || null;
   const credited = creditedId
     ? await prisma.staff.findFirst({
@@ -208,20 +261,6 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
       })
     : null;
   if (input.staffId && !credited) return { ok: false, error: "That barber isn't in this shop" };
-
-  const customer = ticket?.customerId
-    ? { id: ticket.customerId, name: null, email: null }
-    : input.customerId
-      ? await prisma.customer.findFirst({
-          where: { id: input.customerId, tenantId },
-          select: { id: true, name: true, email: true },
-        })
-      : null;
-  const typedEmail = clean(input.customerEmail, 200).toLowerCase();
-  const customerName =
-    ticket?.customerName ?? customer?.name ?? (clean(input.customerName, 120) || "Walk-in Customer");
-  const customerEmail =
-    ticket?.customerEmail ?? customer?.email ?? (EMAIL_RE.test(typedEmail) ? typedEmail : null);
 
   // ---- The money -------------------------------------------------------------
 
@@ -327,6 +366,14 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
           customerEmail,
           staffName: credited?.name ?? null,
           membershipPlanId: plan?.id ?? null,
+          ...(plan && customer
+            ? {
+                membershipUntil,
+                prevMembership: customer.membership,
+                prevMembershipPlanId: customer.membershipPlanId,
+                prevMembershipUntil: customer.membershipUntil,
+              }
+            : {}),
           subtotal: charges.subtotal,
           discount: charges.discount,
           discountReason:
@@ -381,13 +428,24 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
         if (sold.count === 0) throw new OutOfStock(line.name);
       }
 
-      if (customer && (soldService || plan)) {
+      if (customer && plan) {
+        // Only from what was read above, so two tills cannot both sell this
+        // person a plan.
+        const joined = await tx.customer.updateMany({
+          where: {
+            id: customer.id,
+            membership: customer.membership,
+            membershipPlanId: customer.membershipPlanId,
+            membershipUntil: customer.membershipUntil,
+          },
+          data: { membership: plan.tier, membershipPlanId: plan.id, membershipUntil },
+        });
+        if (joined.count === 0) throw new MembershipChanged();
+      }
+      if (customer && soldService) {
         await tx.customer.update({
           where: { id: customer.id },
-          data: {
-            ...(soldService ? { lastVisitAt: now } : {}),
-            ...(plan ? { membership: plan.tier, membershipPlanId: plan.id } : {}),
-          },
+          data: { lastVisitAt: now },
         });
       }
 
@@ -397,6 +455,9 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
     return { ok: true, sale: toSaleDto(row, timeZone) };
   } catch (error) {
     if (error instanceof NoDrawer) return { ok: false, error: NO_DRAWER };
+    if (error instanceof MembershipChanged) {
+      return { ok: false, error: `${customerName}'s membership just changed — reload the POS` };
+    }
     if (error instanceof AlreadySettled) {
       return { ok: false, error: `${ticket?.customerName ?? "This customer"} has already been paid for` };
     }
@@ -419,7 +480,8 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
 /**
  * The owner reverses a sale. The ticket stays completed — the customer was
  * served — but the sale stops counting: no takings, no commission, and the
- * products go back on the shelf. A cash refund comes out of the branch's open
+ * products go back on the shelf, and a membership sold on it is undone. A cash
+ * refund comes out of the branch's open
  * till; with none open it is flagged so it is paid out when one is.
  */
 export async function voidSale(saleId: string, reason: string): Promise<ActionResult> {
@@ -436,6 +498,12 @@ export async function voidSale(saleId: string, reason: string): Promise<ActionRe
       receiptNo: true,
       total: true,
       paymentMethod: true,
+      customerId: true,
+      membershipPlanId: true,
+      membershipUntil: true,
+      prevMembership: true,
+      prevMembershipPlanId: true,
+      prevMembershipUntil: true,
       items: { select: { type: true, refId: true, quantity: true } },
     },
   });
@@ -476,6 +544,40 @@ export async function voidSale(saleId: string, reason: string): Promise<ActionRe
           saleId: sale.id,
           byId: owner.id,
           byName: owner.name,
+        },
+      });
+    }
+
+    if (sale.customerId && sale.membershipPlanId) {
+      const before = {
+        membershipPlanId: sale.prevMembershipPlanId,
+        membershipUntil: sale.prevMembershipUntil,
+      };
+      // Back to what they held before — unless a later sale or the owner has
+      // changed it since, which this void has no say over.
+      await tx.customer.updateMany({
+        where: {
+          id: sale.customerId,
+          tenantId: owner.tenantId,
+          membershipPlanId: sale.membershipPlanId,
+          membershipUntil: sale.membershipUntil,
+        },
+        data: { membership: sale.prevMembership ?? "NONE", ...before },
+      });
+      // A later upgrade remembers this membership as the one to go back to.
+      await tx.sale.updateMany({
+        where: {
+          tenantId: owner.tenantId,
+          customerId: sale.customerId,
+          id: { not: sale.id },
+          voidedAt: null,
+          prevMembershipPlanId: sale.membershipPlanId,
+          prevMembershipUntil: sale.membershipUntil,
+        },
+        data: {
+          prevMembership: sale.prevMembership ?? "NONE",
+          prevMembershipPlanId: before.membershipPlanId,
+          prevMembershipUntil: before.membershipUntil,
         },
       });
     }

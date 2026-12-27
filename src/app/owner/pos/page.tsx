@@ -27,6 +27,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { PillTabs } from "@/components/ui/pill-tabs";
+import { MembershipPicker } from "@/components/domain/membership-picker";
 import { PosSubnav } from "@/components/domain/pos-subnav";
 import { useAppStore } from "@/lib/store/app-store";
 import { isActingBarber } from "@/lib/auth/roles";
@@ -240,8 +241,12 @@ export default function OwnerPosPage() {
   }
 
   function openPayment() {
-    if (posItems.length === 0) {
+    if (posItems.length === 0 && !upsellPlan) {
       toast.error("Cart is empty");
+      return;
+    }
+    if (upsellPlan && !posCustomerId) {
+      toast.error("Pick the customer this membership is for");
       return;
     }
     if (needsBarber && !posStaffId) {
@@ -512,38 +517,13 @@ export default function OwnerPosPage() {
                 </div>
               )}
 
-              <div className="mb-3">
-                <Label className="flex items-center gap-1.5 text-xs">
-                  <Sparkles className="h-3.5 w-3.5 text-[var(--gold-soft)]" />
-                  Membership
-                  <span className="font-normal text-[var(--text-faint)]">
-                    · sell a plan on this visit
-                  </span>
-                </Label>
-                <Select
-                  value={posMembershipPlanId ?? ""}
-                  onChange={(e) => setPosMembershipPlan(e.target.value || null)}
-                  className="mt-1"
-                >
-                  <option value="">No membership</option>
-                  {membershipPlans.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} · {formatCurrency(p.price)}/mo
-                    </option>
-                  ))}
-                </Select>
-                {upsellPlan ? (
-                  <p className="mt-1.5 text-xs text-[var(--gold-soft)]">
-                    {upsellPlan.name} added to this sale · {formatCurrency(upsellPlan.price)}
-                  </p>
-                ) : (
-                  memberSaving > 0 && (
-                    <p className="mt-1.5 text-xs text-[var(--text-faint)]">
-                      Adding a plan saves {formatCurrency(memberSaving)} on this visit
-                    </p>
-                  )
-                )}
-              </div>
+              <MembershipPicker
+                customer={customer}
+                plans={membershipPlans}
+                planId={posMembershipPlanId}
+                onChange={setPosMembershipPlan}
+                saving={memberSaving}
+              />
 
               {membership !== "none" && !upsellPlan && (
                 <p className="mb-3 rounded-lg border border-[var(--gold)]/20 bg-[var(--gold)]/5 px-3 py-2 text-xs text-[var(--gold-soft)]">
@@ -553,7 +533,9 @@ export default function OwnerPosPage() {
 
               {posItems.length === 0 ? (
                 <p className="py-6 text-center text-sm text-[var(--text-muted)]">
-                  Cart is empty. Add services or products.
+                  {upsellPlan
+                    ? "Only the membership is on this bill."
+                    : "Cart is empty. Add services or products."}
                 </p>
               ) : (
                 <div className="max-h-64 space-y-2 overflow-y-auto">
@@ -681,7 +663,7 @@ export default function OwnerPosPage() {
                   className="w-full"
                   size="lg"
                   onClick={openPayment}
-                  disabled={posItems.length === 0}
+                  disabled={posItems.length === 0 && !upsellPlan}
                 >
                   Pay {formatCurrency(total)}
                 </Button>

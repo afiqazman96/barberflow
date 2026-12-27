@@ -231,7 +231,12 @@ export interface Customer {
   name: string;
   phone: string;
   email?: string;
+  /** What they hold today: a membership past its last day reads as "none". */
   membership: "none" | "silver" | "gold" | "platinum";
+  /** The last day of that membership, or of the one that lapsed. */
+  membershipUntil?: string;
+  /** The tier that ran out, when nothing has replaced it. */
+  lapsedMembership?: "silver" | "gold" | "platinum";
   visits: number;
   totalSpent: number;
   lastVisit: string;

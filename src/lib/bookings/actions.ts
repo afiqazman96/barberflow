@@ -6,6 +6,7 @@ import { requireRole } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/auth/types";
 import { isUniqueViolation, resolveCustomerId } from "@/lib/customers/resolve";
 import { notifyNewBooking } from "@/lib/notifications/actions";
+import { memberNow } from "@/lib/catalog/queries";
 import { prisma } from "@/lib/prisma";
 import { closingMins, hhmmToMins, openingMins } from "@/lib/roster";
 import { addDays, dateColumn, opsRulesFor, shopToday } from "@/lib/shop/queries";
@@ -299,9 +300,10 @@ export async function bookAppointment(
   await rememberOwnBooking(result.data.booking.id);
   const row = await prisma.booking.findUnique({
     where: { id: result.data.booking.id },
-    select: { customer: { select: { membership: true } } },
+    select: { customer: { select: { membership: true, membershipUntil: true } } },
   });
-  const member = !!row?.customer && row.customer.membership !== "NONE";
+  const member =
+    !!row?.customer && memberNow(row.customer, await timezoneForTenant(branch.tenantId));
   return { ok: true, data: { ...result.data, member } };
 }
 

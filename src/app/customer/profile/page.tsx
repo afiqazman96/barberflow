@@ -200,7 +200,7 @@ export default function ProfilePage() {
                   <p className="font-display text-lg font-bold text-[var(--gold-soft)]">
                     {formatCurrency(plan.price)}
                     <span className="text-xs font-normal text-[var(--text-faint)]">
-                      /mo
+                      /year
                     </span>
                   </p>
                 </div>
@@ -262,7 +262,7 @@ export default function ProfilePage() {
         title={pendingPlan ? `Join ${pendingPlan.name}` : ""}
         description={
           pendingPlan
-            ? `${formatCurrency(pendingPlan.price)}/mo · ${pendingPlan.discountPercent}% off every visit`
+            ? `${formatCurrency(pendingPlan.price)}/year · ${pendingPlan.discountPercent}% off every visit`
             : ""
         }
       >

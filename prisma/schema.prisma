@@ -705,6 +705,9 @@ model Customer {
   email            String?
   membership       MembershipTier @default(NONE)
   membershipPlanId String?
+  /// Last day the membership is good for, on the shop's calendar. Kept after
+  /// it passes, so the counter can see who lapsed.
+  membershipUntil  DateTime?      @db.Date
   preferredStaffId String?
   notes            String?
   lastVisitAt      DateTime?
@@ -970,6 +973,12 @@ model Sale {
   staffName        String?
   /// The membership plan sold on this visit, if any.
   membershipPlanId String?
+  /// What that sale gave, and what the customer held before it — a void puts
+  /// them back to it.
+  membershipUntil      DateTime?       @db.Date
+  prevMembership       MembershipTier?
+  prevMembershipPlanId String?
+  prevMembershipUntil  DateTime?       @db.Date
 
   subtotal          Decimal @db.Decimal(10, 2)
   discount          Decimal @default(0) @db.Decimal(10, 2)

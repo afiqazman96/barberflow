@@ -61,9 +61,9 @@ export function PlatformLoginForm() {
           className="mb-8 text-center"
         >
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--gold)]/30 bg-gradient-to-br from-[var(--gold)]/20 to-[var(--bg-card)] shadow-[0_8px_32px_rgba(201,162,39,0.15)]">
-            <Shield className="h-8 w-8 text-[var(--gold)]" />
+            <Shield className="h-8 w-8 text-[var(--gold-soft)]" />
           </div>
-          <p className="font-display text-xs font-semibold uppercase tracking-[0.25em] text-[var(--gold)]">
+          <p className="font-display text-xs font-semibold uppercase tracking-[0.25em] text-[var(--gold-soft)]">
             BarberFlow Platform
           </p>
           <h1 className="mt-2 font-display text-2xl font-bold tracking-tight">
@@ -81,7 +81,7 @@ export function PlatformLoginForm() {
           className="card-surface overflow-hidden p-5 md:p-7"
         >
           <div className="mb-5 flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/50 px-3 py-2.5 text-xs text-[var(--text-muted)]">
-            <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--gold)]" />
+            <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--gold-soft)]" />
             Restricted — platform admin accounts only
           </div>
 

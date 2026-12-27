@@ -14,7 +14,7 @@ const TONE_STYLES = {
   coral: "bg-[var(--bg-card)] text-[var(--text)]",
   tangerine: "bg-[var(--bg-card)] text-[var(--text)]",
   sunyellow: "bg-[var(--bg-card)] text-[var(--text)]",
-  charcoal: "bg-[var(--hero-bg)] text-[var(--hero-text)]",
+  charcoal: "hero-surface bg-[var(--hero-bg)] text-[var(--hero-text)]",
 } as const;
 
 // "sunyellow" used to be the mustard/warning-colored tile, but callers pick

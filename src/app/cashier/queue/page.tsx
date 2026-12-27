@@ -14,6 +14,7 @@ import {
   User,
   Clock,
   UserX,
+  UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Topbar } from "@/components/layout/app-shell";
@@ -31,7 +32,7 @@ import { registerWalkIn } from "@/lib/queue/actions";
 import { useAppStore } from "@/lib/store/app-store";
 import { isActingBarber } from "@/lib/auth/roles";
 import type { QueueStatus, QueueTicket } from "@/lib/types";
-import { formatTime, queueSourceLabel } from "@/lib/utils";
+import { digitsOf, formatTime, queueSourceLabel } from "@/lib/utils";
 
 const STATUS_FILTERS: { value: QueueStatus | "all"; label: string }[] = [
   { value: "all", label: "All" },
@@ -68,6 +69,7 @@ function QueuePageContent() {
   const loadPosTicket = useAppStore((s) => s.loadPosTicket);
   const clearPos = useAppStore((s) => s.clearPos);
   const chairs = useAppStore((s) => s.chairs);
+  const customers = useAppStore((s) => s.customers);
 
   const [filter, setFilter] = useState<QueueStatus | "all">("all");
   const [registerOpen, setRegisterOpen] = useState(false);
@@ -78,6 +80,18 @@ function QueuePageContent() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [serviceId, setServiceId] = useState(services[0]?.id ?? "");
+
+  // Same digits-only comparison and 8-digit floor as resolveCustomerId, so
+  // what the cashier sees here matches what actually gets matched on submit.
+  const matchedCustomer = useMemo(() => {
+    const phoneKey = digitsOf(phone);
+    if (phoneKey.length < 8) return null;
+    return customers.find((c) => digitsOf(c.phone) === phoneKey) ?? null;
+  }, [phone, customers]);
+
+  useEffect(() => {
+    if (matchedCustomer) setName((n) => (n.trim() ? n : matchedCustomer.name));
+  }, [matchedCustomer]);
   const [barberPref, setBarberPref] = useState("any");
 
   useEffect(() => {
@@ -401,6 +415,12 @@ function QueuePageContent() {
               placeholder="+60 12-345 6789"
               required
             />
+            {matchedCustomer && (
+              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[var(--gold-soft)]">
+                <UserCheck className="h-3.5 w-3.5" />
+                Existing customer — {matchedCustomer.name}
+              </p>
+            )}
           </div>
           <div>
             <Label>Email (for the receipt)</Label>

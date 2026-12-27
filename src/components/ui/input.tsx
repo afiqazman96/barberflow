@@ -103,7 +103,7 @@ export function Select({
         <SelectPrimitive.Content
           position="popper"
           sideOffset={6}
-          className="z-50 max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border-[var(--border-width)] border-[var(--border)] bg-[var(--bg-elevated)] p-1 shadow-[var(--shadow-soft)]"
+          className="z-50 max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border-[length:var(--border-width)] border-[var(--border)] bg-[var(--bg-elevated)] p-1 shadow-[var(--shadow-soft)]"
         >
           <SelectPrimitive.Viewport>
             {options.map((opt, i) => {
@@ -118,7 +118,7 @@ export function Select({
                   className="relative flex cursor-pointer scroll-my-1 select-none items-center rounded-lg py-2 pl-8 pr-3 text-sm text-[var(--text)] outline-none transition data-[highlighted]:bg-[var(--gold)]/12 data-[highlighted]:text-[var(--gold-dim)] data-[disabled]:pointer-events-none data-[disabled]:opacity-40"
                 >
                   <SelectPrimitive.ItemIndicator className="absolute left-2.5 flex h-4 w-4 items-center justify-center">
-                    <Check className="h-3.5 w-3.5 text-[var(--gold)]" />
+                    <Check className="h-3.5 w-3.5 text-[var(--gold-soft)]" />
                   </SelectPrimitive.ItemIndicator>
                   <SelectPrimitive.ItemText>{opt.props.children}</SelectPrimitive.ItemText>
                 </SelectPrimitive.Item>

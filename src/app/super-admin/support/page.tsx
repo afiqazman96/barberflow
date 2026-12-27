@@ -143,7 +143,7 @@ export default function SuperAdminSupportPage() {
               <div className="flex w-full flex-col gap-4">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                   <CardTitle className="flex items-center gap-2">
-                    <HeadphonesIcon className="h-5 w-5 text-[var(--gold)]" />
+                    <HeadphonesIcon className="h-5 w-5 text-[var(--gold-soft)]" />
                     Support Tickets
                   </CardTitle>
                   <div className="relative sm:w-64">

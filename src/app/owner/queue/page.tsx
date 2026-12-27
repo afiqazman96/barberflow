@@ -74,6 +74,14 @@ function OwnerQueueContent() {
     string | null
   >(null);
 
+  const matchedCustomer = useMemo(
+    () => (phone.trim() ? (findCustomerByPhone(customers, phone) ?? null) : null),
+    [phone, customers],
+  );
+  useEffect(() => {
+    if (matchedCustomer) setName((n) => (n.trim() ? n : matchedCustomer.name));
+  }, [matchedCustomer]);
+
   // Services load asynchronously after this component's first render, so the
   // initial `useState` default above can miss them — keep the picker synced
   // once they arrive instead of leaving `serviceId` stuck empty.
@@ -233,7 +241,7 @@ function OwnerQueueContent() {
     // customer by phone, so they aren't recreated as a stranger.
     const matched = prefilledCustomerId
       ? customers.find((c) => c.id === prefilledCustomerId)
-      : findCustomerByPhone(customers, phone);
+      : matchedCustomer;
 
     if (registering) return;
 
@@ -299,7 +307,7 @@ function OwnerQueueContent() {
 
           <div>
             <div className="mb-4 flex items-center gap-2">
-              <Armchair className="h-5 w-5 text-[var(--gold)]" />
+              <Armchair className="h-5 w-5 text-[var(--gold-soft)]" />
               <h2 className="font-display text-lg font-semibold">Chair Management</h2>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -445,6 +453,12 @@ function OwnerQueueContent() {
               placeholder="+60 12-345 6789"
               required
             />
+            {matchedCustomer && (
+              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[var(--gold-soft)]">
+                <UserCheck className="h-3.5 w-3.5" />
+                Existing customer — {matchedCustomer.name}
+              </p>
+            )}
           </div>
           <div>
             <Label>Email (for the receipt)</Label>

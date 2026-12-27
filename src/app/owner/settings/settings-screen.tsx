@@ -738,7 +738,7 @@ export function OwnerSettingsScreen({
                     onClick={() => setActiveTab(tab.id)}
                     className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition ${
                       active
-                        ? "bg-[var(--gold)]/15 text-[var(--gold-soft)] ring-1 ring-[var(--gold)]/30"
+                        ? "bg-[var(--gold)] text-[var(--on-gold)]"
                         : "text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--text)]"
                     }`}
                   >
@@ -885,7 +885,7 @@ export function OwnerSettingsScreen({
                               </span>
                             </span>
                             {tax.serviceChargeEnabled ? (
-                              <ToggleRight className="h-8 w-8 shrink-0 text-[var(--gold)]" />
+                              <ToggleRight className="h-8 w-8 shrink-0 text-[var(--gold-soft)]" />
                             ) : (
                               <ToggleLeft className="h-8 w-8 shrink-0 text-[var(--text-faint)]" />
                             )}
@@ -928,7 +928,7 @@ export function OwnerSettingsScreen({
                               </span>
                             </span>
                             {tax.sstEnabled ? (
-                              <ToggleRight className="h-8 w-8 shrink-0 text-[var(--gold)]" />
+                              <ToggleRight className="h-8 w-8 shrink-0 text-[var(--gold-soft)]" />
                             ) : (
                               <ToggleLeft className="h-8 w-8 shrink-0 text-[var(--text-faint)]" />
                             )}

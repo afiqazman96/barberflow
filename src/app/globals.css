@@ -1,82 +1,83 @@
 @import "tailwindcss";
 
-/* BarberFlow "Soft Rose" design system — bold-outline flat cards (thick ink
-   border, no gradient/glow/glass), rose blush as the one brand accent,
-   mustard reserved strictly for "needs attention" semantics. A future
-   rollback request should read this comment rather than re-derive the
-   direction from scratch — the previous "Premium Barber" Coral Red x
-   Tangerine x Champagne system is in git history before this change. */
+/* BarberFlow "Golden Amber" design system — bold-outline flat cards (thick
+   ink border, no gradient/glow/glass) on a pale amber canvas. Amber is too
+   light to read as text on white, so --gold is for fills only (paired with
+   --on-gold) and --gold-soft is the accent for text and icons. "Needs
+   attention" is burnt orange so it can't be mistaken for the brand. The
+   previous "Soft Rose" palette is in git history before this change. */
 :root {
-  --bg: #f7f1ee;
-  --bg-elevated: #fffefc;
-  --bg-card: #fffefc;
-  --bg-muted: #efe4df;
-  --bg-hover: #e8dad3;
-  --border: #2b2130;
-  --border-subtle: #ded0ca;
+  --bg: #fbf0d9;
+  --bg-elevated: #fffefa;
+  --bg-card: #fffefa;
+  --bg-muted: #f8eacb;
+  --bg-hover: #f1deb3;
+  --border: #3a2e10;
+  --border-subtle: #e8d6ac;
   --border-width: 3px;
-  --text: #2b2130;
-  --text-muted: #786c76;
-  --text-faint: #9c8f97;
-  --gold: #9c4a63;
-  --gold-soft: #b36a80;
-  --gold-dim: #7c3a4f;
-  --gold-glow: rgba(156, 74, 99, 0.14);
-  --success: #6fa287;
-  --warning: #c9922e;
-  --danger: #c0423f;
-  --info: #786c76;
+  --text: #3a2e10;
+  --text-muted: #6b5d3f;
+  --text-faint: #7a6b4b;
+  --gold: #e0a62a;
+  --gold-soft: #855600;
+  --gold-dim: #634000;
+  --gold-hover: #cf9520;
+  --gold-glow: rgba(224, 166, 42, 0.28);
+  --success: #3b7a58;
+  --warning: #b5470f;
+  --danger: #b3243f;
+  --info: #6b5d3f;
   --radius: 20px;
-  --shadow: 0 1px 0 rgba(43, 33, 48, 0.04);
+  --shadow: 0 1px 0 rgba(58, 46, 16, 0.04);
   --shadow-soft: none;
-  --on-gold: #ffffff;
+  --on-gold: #3a2e10;
 
   /* The reference palette's one brand accent + its light tint — for
      anything that isn't a stat-tile chip or a semantic badge (progress
-     bars, highlight rails). No second decorative hue: mustard below is
+     bars, highlight rails). No second decorative hue: burnt orange is
      reserved for genuine "needs attention" meaning, never brand/variety. */
-  --coral: #9c4a63;
-  --coral-soft: #e8c3cd;
-  --tangerine: #9c4a63;
-  --sun-yellow: #c9922e;
-  --champagne: #f0e7e3;
+  --coral: #e0a62a;
+  --coral-soft: #f4da98;
+  --tangerine: #e0a62a;
+  --sun-yellow: #b5470f;
+  --champagne: #f8eacb;
 
-  /* Icon-tile pairs for stat tiles — rose is the one brand tile, mustard is
+  /* Icon-tile pairs for stat tiles — amber is the one brand tile, orange is
      the one semantic-warning tile, and the rest are neutral ink-on-cream.
      Previously four decorative hues; collapsed to this disciplined set so a
      row of tiles reads as "one card style, semantic exceptions" rather than
      "pick a color per metric". */
-  --chip-mint-bg: #f0e7e3;
-  --chip-mint-fg: #2b2130;
-  --chip-amber-bg: #f0cf8e;
-  --chip-amber-fg: #7a5817;
-  --chip-sky-bg: #e8c3cd;
-  --chip-sky-fg: #7c3a4f;
-  --chip-coral-bg: #e8c3cd;
-  --chip-coral-fg: #7c3a4f;
+  --chip-mint-bg: #f8eacb;
+  --chip-mint-fg: #3a2e10;
+  --chip-amber-bg: #f8cdb0;
+  --chip-amber-fg: #7a2f08;
+  --chip-sky-bg: #f4da98;
+  --chip-sky-fg: #634000;
+  --chip-coral-bg: #f4da98;
+  --chip-coral-fg: #634000;
 
   /* Dark "hero" surface for the one card per screen that leads with a single
      headline number (today's takings, etc), and now the floating nav dock.
      Never used for ordinary cards. */
-  --hero-bg: #2b2130;
-  --hero-bg-elevated: #3a2d3d;
-  --hero-text: #f7f1ee;
-  --hero-text-muted: rgba(247, 241, 238, 0.6);
-  --hero-bar: rgba(247, 241, 238, 0.28);
+  --hero-bg: #3a2e10;
+  --hero-bg-elevated: #4b3d1a;
+  --hero-text: #fbf0d9;
+  --hero-text-muted: rgba(251, 240, 217, 0.7);
+  --hero-bar: rgba(251, 240, 217, 0.28);
   --hero-bar-active: var(--gold);
 
   /* The floating nav dock is the one surface that stays dark regardless of
      theme — a solid flat ink pill, not frosted glass. Opaque (no alpha, no
      blur) so it reads as a bold-outline card like everything else, just
      dark-filled. */
-  --sidebar-bg: #2b2130;
-  --sidebar-bg-elevated: #3a2d3d;
-  --sidebar-text: #f7f1ee;
-  --sidebar-text-muted: rgba(247, 241, 238, 0.6);
+  --sidebar-bg: #3a2e10;
+  --sidebar-bg-elevated: #4b3d1a;
+  --sidebar-text: #fbf0d9;
+  --sidebar-text-muted: rgba(251, 240, 217, 0.7);
   --sidebar-border: rgba(255, 255, 255, 0.12);
   --sidebar-hover-bg: rgba(255, 255, 255, 0.08);
   --sidebar-active-bg: var(--gold);
-  --sidebar-active-text: #ffffff;
+  --sidebar-active-text: var(--on-gold);
 
   --radius-pill: 999px;
 }
@@ -126,7 +127,7 @@ h3,
   color: var(--text);
 }
 
-/* Flat cream canvas — the old wave/glow gradient is gone; the bold-outline
+/* Flat pale-amber canvas — the old wave/glow gradient is gone; the bold-outline
    system's depth comes from ink borders on cards, not a lit backdrop. */
 .app-bg {
   background: var(--bg);
@@ -155,12 +156,23 @@ h3,
   box-shadow: var(--shadow-soft);
 }
 
+/* Accents and statuses tuned for cards would sink into the dark ink panels, so
+   those panels re-point them at lighter values. */
+.hero-surface {
+  --gold-soft: var(--gold);
+  --gold-dim: var(--gold);
+  --success: #7fd3a6;
+  --warning: #ffab7a;
+  --danger: #ff9dab;
+  --info: #e8d6ac;
+}
+
 .gold-gradient {
   background: var(--gold);
 }
 
 .gold-text {
-  color: var(--gold);
+  color: var(--gold-soft);
 }
 
 ::-webkit-scrollbar {
@@ -171,7 +183,7 @@ h3,
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: #d3b873;
   border-radius: 99px;
 }
 
@@ -181,7 +193,7 @@ h3,
    replaced, app-wide, instead of per-instance. */
 select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239c4a63' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23855600' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
   background-size: 1rem;
@@ -189,7 +201,7 @@ select {
 }
 select:focus-visible {
   border-color: var(--gold-dim);
-  box-shadow: 0 0 0 2px rgba(156, 74, 99, 0.2);
+  box-shadow: 0 0 0 2px rgba(224, 166, 42, 0.4);
   outline: none;
 }
 
@@ -199,7 +211,7 @@ input[type="time"] {
 }
 input[type="date"]::-webkit-calendar-picker-indicator,
 input[type="time"]::-webkit-calendar-picker-indicator {
-  filter: invert(45%) sepia(40%) saturate(400%) hue-rotate(300deg) brightness(85%);
+  filter: invert(35%) sepia(90%) saturate(700%) hue-rotate(10deg) brightness(85%);
   cursor: pointer;
   opacity: 0.85;
 }
@@ -233,10 +245,10 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
 }
 
 /* A live/real-time status pulse (queue tickets, open indicators) — kept as
-   motion-with-meaning, just retinted from coral to the rose accent. */
+   motion-with-meaning, tinted with the brand accent. */
 @keyframes pulse-gold {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(156, 74, 99, 0.35); }
-  50% { box-shadow: 0 0 0 8px rgba(156, 74, 99, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(224, 166, 42, 0.5); }
+  50% { box-shadow: 0 0 0 8px rgba(224, 166, 42, 0); }
 }
 
 .pulse-gold {

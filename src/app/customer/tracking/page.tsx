@@ -275,7 +275,7 @@ export default function TrackingPage() {
           <RefreshCw
             className={cn(
               "h-4 w-4",
-              isActive ? "text-[var(--gold)]" : "text-[var(--text-faint)]",
+              isActive ? "text-[var(--gold-soft)]" : "text-[var(--text-faint)]",
             )}
           />
         </motion.div>
@@ -289,7 +289,7 @@ export default function TrackingPage() {
         }
         transition={{ duration: 2 }}
         className={cn(
-          "relative overflow-hidden rounded-3xl bg-[var(--hero-bg)] text-center text-[var(--hero-text)] shadow-[var(--shadow)]",
+          "relative overflow-hidden rounded-3xl hero-surface bg-[var(--hero-bg)] text-center text-[var(--hero-text)] shadow-[var(--shadow)]",
           ticket.status === "in-service" && "pulse-gold",
         )}
       >
@@ -313,7 +313,7 @@ export default function TrackingPage() {
 
         <div className="relative grid grid-cols-2 divide-x divide-white/10 border-t border-white/10">
           <div className="px-4 py-5">
-            <Users className="mx-auto h-4 w-4 text-[var(--gold)]" />
+            <Users className="mx-auto h-4 w-4 text-[var(--gold-soft)]" />
             <p className="mt-1 text-[10px] uppercase tracking-wide text-[var(--hero-text-muted)]">
               Position
             </p>
@@ -322,11 +322,11 @@ export default function TrackingPage() {
             </p>
           </div>
           <div className="px-4 py-5">
-            <Clock className="mx-auto h-4 w-4 text-[var(--gold)]" />
+            <Clock className="mx-auto h-4 w-4 text-[var(--gold-soft)]" />
             <p className="mt-1 text-[10px] uppercase tracking-wide text-[var(--hero-text-muted)]">
               Est. Wait
             </p>
-            <p className="font-display text-2xl font-bold text-[var(--gold)]">
+            <p className="font-display text-2xl font-bold text-[var(--gold-soft)]">
               {ticket.status !== "waiting" ? (
                 "Now"
               ) : waitLeft > 0 ? (
@@ -368,14 +368,14 @@ export default function TrackingPage() {
 
       <Card className="space-y-3 p-4 text-sm">
         <div className="flex items-start gap-2">
-          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gold)]" />
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gold-soft)]" />
           <div>
             <p className="font-medium">{branch?.name ?? "Fade House"}</p>
             <p className="text-xs text-[var(--text-muted)]">{branch?.address}</p>
           </div>
         </div>
         <div className="flex items-start gap-2">
-          <Scissors className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gold)]" />
+          <Scissors className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gold-soft)]" />
           <div>
             <p className="font-medium">{ticket.serviceNames.join(" · ")}</p>
             <p className="text-xs text-[var(--text-muted)]">

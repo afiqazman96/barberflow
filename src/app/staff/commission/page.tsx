@@ -56,7 +56,7 @@ export default function StaffCommissionPage() {
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
       >
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold)]">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold-soft)]">
           Earnings
         </p>
         <h1 className="mt-1 font-display text-2xl font-bold tracking-tight">
@@ -87,7 +87,7 @@ export default function StaffCommissionPage() {
       <Card className="border-[var(--gold)]/20">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <HandCoins className="h-4 w-4 text-[var(--gold)]" />
+            <HandCoins className="h-4 w-4 text-[var(--gold-soft)]" />
             Lifetime Payouts
           </CardTitle>
           <span className="text-sm text-[var(--text-muted)]">Every branch</span>
@@ -184,7 +184,7 @@ export default function StaffCommissionPage() {
       <Card className="border-[var(--gold)]/20">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Info className="h-4 w-4 text-[var(--gold)]" />
+            <Info className="h-4 w-4 text-[var(--gold-soft)]" />
             Commission rules
           </CardTitle>
         </CardHeader>

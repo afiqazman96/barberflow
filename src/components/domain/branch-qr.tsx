@@ -99,7 +99,7 @@ export function BranchQrPanel({
     <Card className="p-5">
       <div className="mb-4">
         <p className="flex items-center gap-2 font-display text-base font-semibold">
-          <QrCode className="h-4 w-4 text-[var(--gold)]" />
+          <QrCode className="h-4 w-4 text-[var(--gold-soft)]" />
           Walk-in QR · {branch.name}
         </p>
         <p className="mt-1 text-sm text-[var(--text-muted)]">

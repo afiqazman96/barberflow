@@ -144,7 +144,7 @@ export default function SuperAdminDashboardPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Users className="h-5 w-5 text-[var(--gold)]" />
+                    <Users className="h-5 w-5 text-[var(--gold-soft)]" />
                     Quick Links
                   </CardTitle>
                 </CardHeader>

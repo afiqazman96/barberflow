@@ -86,7 +86,7 @@ export function TodaysScheduleCard({
         {viewAllHref && (
           <Link
             href={viewAllHref}
-            className="text-xs font-medium text-[var(--gold)] hover:underline"
+            className="text-xs font-medium text-[var(--gold-soft)] hover:underline"
           >
             View all →
           </Link>
@@ -102,7 +102,7 @@ export function TodaysScheduleCard({
         <ul className="space-y-2.5">
           {rows.map((b) => (
             <li key={b.id} className="flex items-center gap-3 text-sm">
-              <span className="shrink-0 rounded-full bg-[var(--gold)]/12 px-2 py-1 font-display text-xs font-semibold text-[var(--gold)]">
+              <span className="shrink-0 rounded-full bg-[var(--gold)]/12 px-2 py-1 font-display text-xs font-semibold text-[var(--gold-soft)]">
                 {b.time}
               </span>
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--gold)]/15 text-xs font-semibold text-[var(--gold-soft)]">
@@ -149,7 +149,7 @@ export function BarberAvailabilityCard({
         <CardTitle>Barber Availability</CardTitle>
         <Link
           href={viewAllHref}
-          className="text-xs font-medium text-[var(--gold)] hover:underline"
+          className="text-xs font-medium text-[var(--gold-soft)] hover:underline"
         >
           View all →
         </Link>
@@ -208,7 +208,7 @@ export function RecentTransactionsCard({
         <CardTitle>Recent Transactions</CardTitle>
         <Link
           href={viewAllHref}
-          className="text-xs font-medium text-[var(--gold)] hover:underline"
+          className="text-xs font-medium text-[var(--gold-soft)] hover:underline"
         >
           View all →
         </Link>

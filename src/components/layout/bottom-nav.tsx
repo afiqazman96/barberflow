@@ -34,7 +34,7 @@ export function BottomNav({
       )}
     >
       <div className="pointer-events-auto mx-auto max-w-md">
-        <div className="flex items-stretch justify-around gap-0.5 rounded-[1.75rem] border-[var(--border-width)] border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-2">
+        <div className="flex items-stretch justify-around gap-0.5 rounded-[1.75rem] border-[length:var(--border-width)] border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-2">
           {items.map((item) => {
             const Icon = item.icon;
             const isMenu = item.action === "menu";
@@ -46,7 +46,7 @@ export function BottomNav({
             const itemClass = cn(
               "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 text-[10px] font-medium transition",
               (isMenu ? mobileNav?.open : active)
-                ? "bg-[var(--gold)] text-white"
+                ? "bg-[var(--gold)] text-[var(--on-gold)]"
                 : "text-[var(--text-faint)] hover:text-[var(--text-muted)]",
             );
 

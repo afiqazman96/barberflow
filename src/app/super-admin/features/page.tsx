@@ -107,7 +107,7 @@ export default function SuperAdminFeaturesPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <ToggleLeft className="h-5 w-5 text-[var(--gold)]" />
+                <ToggleLeft className="h-5 w-5 text-[var(--gold-soft)]" />
                 Feature Flags Matrix
               </CardTitle>
             </CardHeader>

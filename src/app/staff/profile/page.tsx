@@ -85,7 +85,7 @@ function ChangePasswordSection() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <KeyRound className="h-4 w-4 text-[var(--gold)]" />
+          <KeyRound className="h-4 w-4 text-[var(--gold-soft)]" />
           Change Password
         </CardTitle>
       </CardHeader>
@@ -158,7 +158,7 @@ function StaffProfileContent() {
         animate={{ opacity: 1, y: 0 }}
         className="text-center"
       >
-        <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-2xl gold-gradient font-display text-2xl font-bold text-white">
+        <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-2xl gold-gradient font-display text-2xl font-bold text-[var(--on-gold)]">
           {initials(staff.name)}
         </div>
         <h1 className="font-display text-2xl font-bold tracking-tight">
@@ -168,7 +168,7 @@ function StaffProfileContent() {
         <div className="mt-3 flex items-center justify-center gap-2">
           <StatusBadge status={status} />
           <span className="flex items-center gap-1 rounded-lg bg-[var(--gold)]/10 px-2 py-1 text-xs font-medium text-[var(--gold-soft)]">
-            <Star className="h-3.5 w-3.5 fill-[var(--gold)] text-[var(--gold)]" />
+            <Star className="h-3.5 w-3.5 fill-[var(--gold)] text-[var(--gold-soft)]" />
             {staff.rating}
           </span>
         </div>
@@ -179,7 +179,7 @@ function StaffProfileContent() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Scissors className="h-4 w-4 text-[var(--gold)]" />
+            <Scissors className="h-4 w-4 text-[var(--gold-soft)]" />
             Station
           </CardTitle>
         </CardHeader>
@@ -204,7 +204,7 @@ function StaffProfileContent() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Award className="h-4 w-4 text-[var(--gold)]" />
+            <Award className="h-4 w-4 text-[var(--gold-soft)]" />
             Performance
           </CardTitle>
         </CardHeader>
@@ -246,7 +246,7 @@ function StaffProfileContent() {
               href={`mailto:${staff.email}`}
               className="flex items-center gap-3 text-sm text-[var(--text-muted)] transition hover:text-[var(--text)]"
             >
-              <Mail className="h-4 w-4 text-[var(--gold)]" />
+              <Mail className="h-4 w-4 text-[var(--gold-soft)]" />
               {staff.email}
             </a>
           ) : (
@@ -260,7 +260,7 @@ function StaffProfileContent() {
               href={`tel:${staff.phone}`}
               className="flex items-center gap-3 text-sm text-[var(--text-muted)] transition hover:text-[var(--text)]"
             >
-              <Phone className="h-4 w-4 text-[var(--gold)]" />
+              <Phone className="h-4 w-4 text-[var(--gold-soft)]" />
               {staff.phone}
             </a>
           ) : (

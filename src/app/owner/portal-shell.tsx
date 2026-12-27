@@ -88,7 +88,7 @@ function useOwnerClusters(items: typeof navItems): NavCluster[] {
 }
 
 const BRANCH_STATUS_STYLE: Record<string, { label: string; fill: string }> = {
-  open: { label: "Open", fill: "bg-[var(--gold)] text-white" },
+  open: { label: "Open", fill: "bg-[var(--gold)] text-[var(--on-gold)]" },
   busy: { label: "Busy", fill: "bg-[var(--warning)] text-white" },
   closed: { label: "Closed", fill: "bg-[var(--text-faint)] text-white" },
 };

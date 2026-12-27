@@ -297,7 +297,7 @@ export default function OwnerInventoryPage() {
                           />
                         ) : (
                           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--bg-muted)]">
-                            <Package className="h-5 w-5 text-[var(--gold)]" />
+                            <Package className="h-5 w-5 text-[var(--gold-soft)]" />
                           </div>
                         )}
                         <div>

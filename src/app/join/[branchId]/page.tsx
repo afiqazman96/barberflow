@@ -39,14 +39,14 @@ export default function JoinBranchPage() {
           alt="BarberFlow"
           className="mx-auto mb-5 h-16 w-16 object-contain"
         />
-        <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold)]">
+        <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold-soft)]">
           BarberFlow
         </p>
         <h1 className="mt-2 font-display text-2xl font-bold">
           {branch?.name ?? "Opening…"}
         </h1>
         <p className="mt-2 flex items-center justify-center gap-2 text-sm text-[var(--text-muted)]">
-          <QrCode className="h-4 w-4 text-[var(--gold)]" />
+          <QrCode className="h-4 w-4 text-[var(--gold-soft)]" />
           Checked in by QR
         </p>
 

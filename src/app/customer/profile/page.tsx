@@ -123,7 +123,7 @@ export default function ProfilePage() {
           <CardHeader className="mb-3">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <User className="h-4 w-4 text-[var(--gold)]" />
+                <User className="h-4 w-4 text-[var(--gold-soft)]" />
                 Your Details
               </CardTitle>
               <CardDescription>
@@ -164,7 +164,7 @@ export default function ProfilePage() {
 
       <section>
         <div className="mb-3 flex items-center gap-2">
-          <Crown className="h-4 w-4 text-[var(--gold)]" />
+          <Crown className="h-4 w-4 text-[var(--gold-soft)]" />
           <h2 className="font-display text-sm font-semibold uppercase tracking-wide text-[var(--text-faint)]">
             Membership Plans
           </h2>
@@ -237,7 +237,7 @@ export default function ProfilePage() {
 
       <section>
         <div className="mb-3 flex items-center gap-2">
-          <History className="h-4 w-4 text-[var(--gold)]" />
+          <History className="h-4 w-4 text-[var(--gold-soft)]" />
           <h2 className="font-display text-sm font-semibold uppercase tracking-wide text-[var(--text-faint)]">
             Recent Visits
           </h2>
@@ -252,7 +252,7 @@ export default function ProfilePage() {
       </section>
 
       <Card className="flex items-center gap-3 p-4 text-sm text-[var(--text-muted)]">
-        <Phone className="h-5 w-5 shrink-0 text-[var(--gold)]" />
+        <Phone className="h-5 w-5 shrink-0 text-[var(--gold-soft)]" />
         Need help? Call your branch or ask at the front desk.
       </Card>
 

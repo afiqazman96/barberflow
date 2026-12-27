@@ -211,7 +211,7 @@ export default function SuperAdminSubscriptionPage() {
             <Card className="lg:col-span-1">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <RefreshCw className="h-5 w-5 text-[var(--gold)]" />
+                  <RefreshCw className="h-5 w-5 text-[var(--gold-soft)]" />
                   MRR by Package
                 </CardTitle>
               </CardHeader>

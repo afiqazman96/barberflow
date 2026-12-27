@@ -89,7 +89,7 @@ export function SupportScreen() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <HeadphonesIcon className="h-5 w-5 text-[var(--gold)]" />
+                <HeadphonesIcon className="h-5 w-5 text-[var(--gold-soft)]" />
                 Your Tickets
               </CardTitle>
             </CardHeader>

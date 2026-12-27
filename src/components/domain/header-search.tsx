@@ -126,7 +126,7 @@ export function HeaderSearch({
           placeholder={placeholder}
           className="w-full min-w-0 bg-transparent text-[var(--text)] placeholder:text-[var(--text-faint)] focus:outline-none"
         />
-        <kbd className="shrink-0 rounded-md bg-[var(--gold)]/12 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--gold)]">
+        <kbd className="shrink-0 rounded-md bg-[var(--gold)]/12 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--gold-soft)]">
           Ctrl K
         </kbd>
       </label>
@@ -150,7 +150,7 @@ export function HeaderSearch({
                     onClick={() => goTo(item.href)}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition hover:bg-[var(--bg-muted)]"
                   >
-                    <group.icon className="h-4 w-4 shrink-0 text-[var(--gold)]" />
+                    <group.icon className="h-4 w-4 shrink-0 text-[var(--gold-soft)]" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-[var(--text)]">
                         {item.label}

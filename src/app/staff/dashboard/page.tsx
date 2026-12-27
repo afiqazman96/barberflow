@@ -212,7 +212,7 @@ export default function StaffDashboardPage() {
       >
         <div>
           <p className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-            {greetingFor(nowStatic.getHours())}, <span className="text-[var(--gold)]">{staff.name.split(" ")[0]}</span> 👋
+            {greetingFor(nowStatic.getHours())}, <span className="text-[var(--gold-soft)]">{staff.name.split(" ")[0]}</span> 👋
           </p>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
             {staff.specialty}
@@ -220,7 +220,7 @@ export default function StaffDashboardPage() {
         </div>
         <div className="flex shrink-0 flex-col items-end gap-2 self-start lg:self-auto">
           <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2 text-sm font-medium text-[var(--text)]">
-            <CalendarDays className="h-4 w-4 text-[var(--gold)]" />
+            <CalendarDays className="h-4 w-4 text-[var(--gold-soft)]" />
             {new Intl.DateTimeFormat("en-MY", {
               weekday: "long",
               day: "numeric",
@@ -290,7 +290,7 @@ export default function StaffDashboardPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Target className="h-4 w-4 text-[var(--gold)]" />
+            <Target className="h-4 w-4 text-[var(--gold-soft)]" />
             Monthly Target
           </CardTitle>
           <span className="font-display text-sm font-semibold text-[var(--gold-soft)]">

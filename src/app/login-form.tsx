@@ -64,7 +64,7 @@ export function TeamLoginForm({ defaultEmail }: { defaultEmail: string }) {
             alt="BarberFlow"
             className="mx-auto mb-4 h-14 w-14 object-contain"
           />
-          <p className="font-display text-xs font-semibold uppercase tracking-[0.25em] text-[var(--gold)]">
+          <p className="font-display text-xs font-semibold uppercase tracking-[0.25em] text-[var(--gold-soft)]">
             BarberFlow
           </p>
           <h1 className="mt-2 font-display text-2xl font-bold tracking-tight">

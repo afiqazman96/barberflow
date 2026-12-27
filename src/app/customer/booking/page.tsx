@@ -351,7 +351,7 @@ function BookingWizard() {
             <div className="space-y-4">
               <div>
                 <Label>Date</Label>
-                <div className="flex gap-2 overflow-x-auto pb-1">
+                <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {days.map((d) => (
                     <button
                       key={d.iso}
@@ -390,7 +390,7 @@ function BookingWizard() {
                           "rounded-xl py-2 text-xs font-medium transition",
                           taken && "cursor-not-allowed opacity-30 line-through",
                           time === slot
-                            ? "bg-[var(--gold)] text-white"
+                            ? "bg-[var(--gold)] text-[var(--on-gold)]"
                             : "bg-[var(--bg-muted)] hover:bg-[var(--bg-hover)]",
                         )}
                       >
@@ -417,7 +417,7 @@ function BookingWizard() {
                       : "border-[var(--border)] hover:border-[var(--gold-dim)]",
                   )}
                 >
-                  <Scissors className="h-5 w-5 shrink-0 text-[var(--gold)]" />
+                  <Scissors className="h-5 w-5 shrink-0 text-[var(--gold-soft)]" />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{svc.name}</p>
                     <p className="text-xs text-[var(--text-muted)]">
@@ -448,7 +448,7 @@ function BookingWizard() {
                       : "border-[var(--border)]",
                   )}
                 >
-                  <Users className="mb-2 h-5 w-5 text-[var(--gold)]" />
+                  <Users className="mb-2 h-5 w-5 text-[var(--gold-soft)]" />
                   <p className="font-medium">Any Barber</p>
                 </button>
                 <button
@@ -462,7 +462,7 @@ function BookingWizard() {
                       : "border-[var(--border)]",
                   )}
                 >
-                  <User className="mb-2 h-5 w-5 text-[var(--gold)]" />
+                  <User className="mb-2 h-5 w-5 text-[var(--gold-soft)]" />
                   <p className="font-medium">Preferred</p>
                 </button>
               </div>
@@ -500,21 +500,21 @@ function BookingWizard() {
               </CardHeader>
               <div className="space-y-3 text-sm">
                 <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-[var(--gold)]" />
+                  <Calendar className="h-4 w-4 text-[var(--gold-soft)]" />
                   <span>
                     {formatDate(date)} at {time}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Scissors className="h-4 w-4 text-[var(--gold)]" />
+                  <Scissors className="h-4 w-4 text-[var(--gold-soft)]" />
                   <span>{service.name}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <User className="h-4 w-4 text-[var(--gold)]" />
+                  <User className="h-4 w-4 text-[var(--gold-soft)]" />
                   <span>{staff?.name ?? "Any Barber"}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-[var(--gold)]" />
+                  <Clock className="h-4 w-4 text-[var(--gold-soft)]" />
                   <span>{service.durationMins} min · {branch.name}</span>
                 </div>
                 <div className="border-t border-[var(--border)] pt-3 flex justify-between font-semibold">

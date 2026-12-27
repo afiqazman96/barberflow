@@ -421,7 +421,7 @@ export default function SuperAdminTenantPage() {
               <div className="flex w-full flex-col gap-4">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <CardTitle className="flex items-center gap-2">
-                    <Building2 className="h-5 w-5 text-[var(--gold)]" />
+                    <Building2 className="h-5 w-5 text-[var(--gold-soft)]" />
                     All Tenants
                   </CardTitle>
                   <div className="relative sm:w-64">
@@ -870,7 +870,7 @@ export default function SuperAdminTenantPage() {
 
             <div className="space-y-2">
               <p className="flex items-center gap-2 text-sm font-medium">
-                <Receipt className="h-4 w-4 text-[var(--gold)]" />
+                <Receipt className="h-4 w-4 text-[var(--gold-soft)]" />
                 Invoices
               </p>
               <div className="space-y-2">
@@ -926,7 +926,7 @@ export default function SuperAdminTenantPage() {
 
             <div className="space-y-2">
               <p className="flex items-center gap-2 text-sm font-medium">
-                <KeyRound className="h-4 w-4 text-[var(--gold)]" />
+                <KeyRound className="h-4 w-4 text-[var(--gold-soft)]" />
                 Owner login
               </p>
               <TenantCredentials

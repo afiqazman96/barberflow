@@ -220,7 +220,7 @@ function QueueWizard() {
 
       <div>
         <div className="mb-1 flex items-center gap-2">
-          {fromQr && <QrCode className="h-4 w-4 text-[var(--gold)]" />}
+          {fromQr && <QrCode className="h-4 w-4 text-[var(--gold-soft)]" />}
           <h1 className="font-display text-xl font-bold">Join Queue</h1>
         </div>
         <p className="text-sm text-[var(--text-muted)]">
@@ -323,7 +323,7 @@ function QueueWizard() {
                       className={cn(
                         "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
                         selected
-                          ? "bg-[var(--gold)] text-white"
+                          ? "bg-[var(--gold)] text-[var(--on-gold)]"
                           : "bg-[var(--bg-muted)] text-[var(--text-muted)]",
                       )}
                     >
@@ -364,7 +364,7 @@ function QueueWizard() {
                       : "border-[var(--border)] hover:border-[var(--gold-dim)]",
                   )}
                 >
-                  <Users className="mb-2 h-5 w-5 text-[var(--gold)]" />
+                  <Users className="mb-2 h-5 w-5 text-[var(--gold-soft)]" />
                   <p className="font-medium">Any Barber</p>
                   <p className="text-xs text-[var(--text-muted)]">
                     Fastest available
@@ -381,7 +381,7 @@ function QueueWizard() {
                       : "border-[var(--border)] hover:border-[var(--gold-dim)]",
                   )}
                 >
-                  <User className="mb-2 h-5 w-5 text-[var(--gold)]" />
+                  <User className="mb-2 h-5 w-5 text-[var(--gold-soft)]" />
                   <p className="font-medium">Preferred</p>
                   <p className="text-xs text-[var(--text-muted)]">
                     Pick your barber

@@ -305,7 +305,7 @@ export default function OwnerCommissionPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Info className="h-4 w-4 text-[var(--gold)]" />
+                  <Info className="h-4 w-4 text-[var(--gold-soft)]" />
                   Commission Rules
                 </CardTitle>
               </CardHeader>
@@ -327,7 +327,7 @@ export default function OwnerCommissionPage() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex gap-3">
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-muted)]">
-                            <Icon className="h-4 w-4 text-[var(--gold)]" />
+                            <Icon className="h-4 w-4 text-[var(--gold-soft)]" />
                           </div>
                           <div>
                             <p className="font-medium">{rule.name}</p>
@@ -357,7 +357,7 @@ export default function OwnerCommissionPage() {
                           </button>
                           <button
                             onClick={() => toggleRule(rule.id)}
-                            className="text-[var(--gold)]"
+                            className="text-[var(--gold-soft)]"
                             aria-label={rule.active ? "Disable rule" : "Enable rule"}
                           >
                             {rule.active ? (
@@ -401,7 +401,7 @@ export default function OwnerCommissionPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Trophy className="h-4 w-4 text-[var(--gold)]" />
+                  <Trophy className="h-4 w-4 text-[var(--gold-soft)]" />
                   Staff Leaderboard
                 </CardTitle>
                 <span className="text-sm text-[var(--text-muted)]">From live sales</span>
@@ -418,7 +418,7 @@ export default function OwnerCommissionPage() {
                     <span
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-display text-sm font-bold ${
                         i === 0
-                          ? "gold-gradient text-white"
+                          ? "gold-gradient text-[var(--on-gold)]"
                           : "bg-[var(--bg-muted)] text-[var(--text-muted)]"
                       }`}
                     >
@@ -448,7 +448,7 @@ export default function OwnerCommissionPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Wallet className="h-4 w-4 text-[var(--gold)]" />
+                <Wallet className="h-4 w-4 text-[var(--gold-soft)]" />
                 Commission Payouts
               </CardTitle>
               <span className="text-sm text-[var(--text-muted)]">Lifetime, every branch</span>

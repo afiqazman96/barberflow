@@ -176,7 +176,7 @@ export default function PricingPage() {
                       key={f}
                       className="flex items-start gap-2 text-sm text-[var(--text-muted)]"
                     >
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gold)]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gold-soft)]" />
                       {f}
                     </li>
                   ))}

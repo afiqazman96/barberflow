@@ -110,7 +110,7 @@ export default function SuperAdminInvoicesPage() {
             <CardHeader>
               <div className="flex w-full flex-col gap-4">
                 <CardTitle className="flex items-center gap-2">
-                  <Receipt className="h-5 w-5 text-[var(--gold)]" />
+                  <Receipt className="h-5 w-5 text-[var(--gold-soft)]" />
                   All Invoices
                 </CardTitle>
                 <PillTabs

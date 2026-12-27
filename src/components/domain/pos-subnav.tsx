@@ -20,7 +20,7 @@ export function PosSubnav({ base }: { base: string }) {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-3 md:px-6">
-      <nav className="flex gap-2 overflow-x-auto pb-3">
+      <nav className="flex gap-2 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {TABS.map((tab) => {
           const href = tab.seg === "sell" ? base : `${base}/${tab.seg}`;
           const active =

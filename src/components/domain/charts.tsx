@@ -16,8 +16,8 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 
-// A single-hue rose ramp for rank position — not five decorative colors.
-// Mustard stays reserved for genuine "needs attention" semantics, so it
+// A single-hue amber ramp for rank position — not five decorative colors.
+// Burnt orange stays reserved for genuine "needs attention" semantics, so it
 // never appears here even though rank 3+ previously borrowed it.
 const DONUT_COLORS = [
   "var(--gold)",
@@ -94,14 +94,14 @@ export function SalesChart({
                 <stop offset="100%" stopColor={tintColor} stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+            <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
             <XAxis dataKey="day" stroke="var(--text-faint)" fontSize={12} />
             <YAxis stroke="var(--text-faint)" fontSize={12} />
             <Tooltip contentStyle={tooltipStyle} />
             <Area
               type="monotone"
               dataKey="sales"
-              stroke={tintColor}
+              stroke="var(--gold-soft)"
               fill={`url(#${gradientId})`}
               strokeWidth={2}
             />
@@ -184,7 +184,7 @@ export function PeakHoursChart({
       <div className="h-56 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data}>
-            <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+            <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
             <XAxis dataKey="hour" stroke="var(--text-faint)" fontSize={12} />
             <YAxis stroke="var(--text-faint)" fontSize={12} />
             <Tooltip contentStyle={tooltipStyle} />

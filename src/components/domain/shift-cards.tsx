@@ -35,7 +35,7 @@ export function MyShiftCard({ staffId }: { staffId: string }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <CalendarClock className="h-4 w-4 text-[var(--gold)]" />
+          <CalendarClock className="h-4 w-4 text-[var(--gold-soft)]" />
           Today&apos;s shift
         </CardTitle>
         <Badge variant={a.tone}>{a.label}</Badge>
@@ -93,7 +93,7 @@ export function WeekSchedule({ staffId }: { staffId: string }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <CalendarClock className="h-4 w-4 text-[var(--gold)]" />
+          <CalendarClock className="h-4 w-4 text-[var(--gold-soft)]" />
           My week
         </CardTitle>
       </CardHeader>
@@ -147,7 +147,7 @@ export function RecentShifts({ staffId, limit = 6 }: { staffId: string; limit?: 
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Clock className="h-4 w-4 text-[var(--gold)]" />
+          <Clock className="h-4 w-4 text-[var(--gold-soft)]" />
           Recent shifts
         </CardTitle>
       </CardHeader>

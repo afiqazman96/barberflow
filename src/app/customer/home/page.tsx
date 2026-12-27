@@ -31,7 +31,7 @@ export default function CustomerHomePage() {
           alt="BarberFlow"
           className="mx-auto mb-4 h-14 w-14 object-contain"
         />
-        <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold)]">
+        <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold-soft)]">
           BarberFlow
         </p>
         <h1 className="mt-2 font-display text-2xl font-bold tracking-tight">
@@ -105,7 +105,7 @@ export default function CustomerHomePage() {
                         {branch.city}
                       </p>
                     </div>
-                    <ChevronRight className="h-5 w-5 shrink-0 text-[var(--text-faint)] transition group-hover:text-[var(--gold)]" />
+                    <ChevronRight className="h-5 w-5 shrink-0 text-[var(--text-faint)] transition group-hover:text-[var(--gold-soft)]" />
                   </div>
 
                   <div className="mt-4 grid grid-cols-3 gap-2">

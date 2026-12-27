@@ -1064,7 +1064,7 @@ export function OwnerStaffScreen({
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={statusOf(selected)} />
               <span className="flex items-center gap-1 text-sm text-[var(--text-muted)]">
-                <Star className="h-4 w-4 fill-[var(--gold)] text-[var(--gold)]" />
+                <Star className="h-4 w-4 fill-[var(--gold)] text-[var(--gold-soft)]" />
                 {selected.rating}
               </span>
               {(selected.active ?? true) ? (
@@ -1075,7 +1075,7 @@ export function OwnerStaffScreen({
             </div>
 
             <div className="rounded-xl border border-[var(--gold)]/20 bg-[var(--gold)]/5 p-4">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--gold)]">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--gold-soft)]">
                 <Mail className="h-3.5 w-3.5" />
                 Login ID
               </div>
@@ -1113,7 +1113,7 @@ export function OwnerStaffScreen({
             <div className="rounded-xl border border-[var(--border)] p-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <Pencil className="h-4 w-4 text-[var(--gold)]" />
+                  <Pencil className="h-4 w-4 text-[var(--gold-soft)]" />
                   <p className="text-sm font-medium">Details</p>
                 </div>
                 <Button
@@ -1261,7 +1261,7 @@ export function OwnerStaffScreen({
 
             <div className="rounded-xl border border-[var(--border)] p-4">
               <div className="mb-3 flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-[var(--gold)]" />
+                <KeyRound className="h-4 w-4 text-[var(--gold-soft)]" />
                 <p className="text-sm font-medium">Reset Password</p>
               </div>
               <form onSubmit={handleResetPassword} className="space-y-3">

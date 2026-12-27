@@ -51,7 +51,7 @@ export default function StaffHistoryPage() {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <Receipt className="h-3.5 w-3.5 shrink-0 text-[var(--gold)]" />
+                <Receipt className="h-3.5 w-3.5 shrink-0 text-[var(--gold-soft)]" />
                 <p className="truncate font-medium">{sale.customerName}</p>
               </div>
               <p className="mt-1 text-xs text-[var(--text-muted)]">
@@ -108,7 +108,7 @@ export default function StaffHistoryPage() {
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
       >
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold)]">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold-soft)]">
           Activity
         </p>
         <h1 className="mt-1 font-display text-2xl font-bold tracking-tight">
@@ -137,7 +137,7 @@ export default function StaffHistoryPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <History className="h-4 w-4 text-[var(--gold)]" />
+            <History className="h-4 w-4 text-[var(--gold-soft)]" />
             Timeline
           </CardTitle>
         </CardHeader>

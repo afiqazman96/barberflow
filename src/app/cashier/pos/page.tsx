@@ -511,7 +511,7 @@ export default function CashierPosPage() {
 
               <div className="mb-3">
                 <Label className="flex items-center gap-1.5 text-xs">
-                  <User className="h-3.5 w-3.5 text-[var(--gold)]" />
+                  <User className="h-3.5 w-3.5 text-[var(--gold-soft)]" />
                   Customer
                   <span className="font-normal text-[var(--text-faint)]">
                     · optional
@@ -532,7 +532,7 @@ export default function CashierPosPage() {
 
               {customerName && (
                 <div className="mb-3 flex items-center gap-2 rounded-xl bg-[var(--bg-muted)] px-3 py-2 text-sm">
-                  <User className="h-4 w-4 text-[var(--gold)]" />
+                  <User className="h-4 w-4 text-[var(--gold-soft)]" />
                   <span>{customerName}</span>
                   {membership !== "none" && (
                     <Badge variant="gold" className="ml-auto capitalize">
@@ -544,7 +544,7 @@ export default function CashierPosPage() {
 
               <div className="mb-3">
                 <Label className="flex items-center gap-1.5 text-xs">
-                  <Scissors className="h-3.5 w-3.5 text-[var(--gold)]" />
+                  <Scissors className="h-3.5 w-3.5 text-[var(--gold-soft)]" />
                   Barber
                   <span className="font-normal text-[var(--text-faint)]">
                     {needsBarber ? "· earns commission" : "· optional (retail)"}
@@ -576,7 +576,7 @@ export default function CashierPosPage() {
 
               <div className="mb-3">
                 <Label className="flex items-center gap-1.5 text-xs">
-                  <Sparkles className="h-3.5 w-3.5 text-[var(--gold)]" />
+                  <Sparkles className="h-3.5 w-3.5 text-[var(--gold-soft)]" />
                   Membership
                   <span className="font-normal text-[var(--text-faint)]">
                     · sell a plan on this visit
@@ -831,7 +831,7 @@ export default function CashierPosPage() {
               </div>
               <div>
                 <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)]">
-                  <HandCoins className="h-3.5 w-3.5 text-[var(--gold)]" />
+                  <HandCoins className="h-3.5 w-3.5 text-[var(--gold-soft)]" />
                   Add a tip for the barber
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -881,7 +881,7 @@ export default function CashierPosPage() {
                       }`}
                     >
                       <Icon
-                        className={`h-6 w-6 ${method === m.id ? "text-[var(--gold)]" : "text-[var(--text-muted)]"}`}
+                        className={`h-6 w-6 ${method === m.id ? "text-[var(--gold-soft)]" : "text-[var(--text-muted)]"}`}
                       />
                       <span className="text-xs font-medium">{m.label}</span>
                     </button>

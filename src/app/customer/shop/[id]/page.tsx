@@ -144,7 +144,7 @@ export default function ShopDetailPage({
 
       <Card className="border-[var(--gold)]/20 bg-[var(--gold)]/5 p-4">
         <div className="flex items-start gap-3">
-          <QrCode className="mt-0.5 h-5 w-5 shrink-0 text-[var(--gold)]" />
+          <QrCode className="mt-0.5 h-5 w-5 shrink-0 text-[var(--gold-soft)]" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-[var(--gold-soft)]">
               Scan shop QR or tap Join Queue
@@ -189,7 +189,7 @@ export default function ShopDetailPage({
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <StatusBadge status={status} />
                     <span className="flex items-center gap-0.5 text-[10px] text-[var(--text-faint)]">
-                      <Star className="h-3 w-3 text-[var(--gold)]" />
+                      <Star className="h-3 w-3 text-[var(--gold-soft)]" />
                       {barber.rating}
                     </span>
                   </div>

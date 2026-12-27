@@ -39,7 +39,7 @@ export function HeroStatCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
       className={cn(
-        "relative overflow-hidden rounded-3xl bg-[var(--hero-bg)] p-5 text-[var(--hero-text)]",
+        "relative overflow-hidden rounded-3xl hero-surface bg-[var(--hero-bg)] p-5 text-[var(--hero-text)]",
         className,
       )}
     >

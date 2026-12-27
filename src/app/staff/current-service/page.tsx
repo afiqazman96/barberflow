@@ -139,7 +139,7 @@ export default function CurrentServicePage() {
         className="flex items-start justify-between gap-3"
       >
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold)]">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold-soft)]">
             In Service
           </p>
           <h1 className="mt-1 font-display text-2xl font-bold tracking-tight">
@@ -164,7 +164,7 @@ export default function CurrentServicePage() {
       </motion.header>
 
       <Card className="pulse-gold overflow-hidden p-0">
-        <div className="gold-gradient px-5 py-6 text-white">
+        <div className="gold-gradient px-5 py-6 text-[var(--on-gold)]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Timer className="h-5 w-5" />

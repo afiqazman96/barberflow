@@ -146,11 +146,11 @@ export default function OwnerBillingPage() {
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="relative overflow-hidden rounded-3xl bg-[var(--hero-bg)] p-6 text-[var(--hero-text)] md:p-8"
+            className="relative overflow-hidden rounded-3xl hero-surface bg-[var(--hero-bg)] p-6 text-[var(--hero-text)] md:p-8"
           >
             <div className="relative flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold)]">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold-soft)]">
                   {tenant.name}
                 </p>
                 <h2 className="mt-2 font-display text-3xl font-bold tracking-tight">
@@ -174,7 +174,7 @@ export default function OwnerBillingPage() {
                 </div>
                 {isTrial && tenant.trialEndsAt && (
                   <p className="mt-3 flex items-center gap-2 text-sm text-[var(--hero-text-muted)]">
-                    <FlaskConical className="h-4 w-4 text-[var(--gold)]" />
+                    <FlaskConical className="h-4 w-4 text-[var(--gold-soft)]" />
                     Trial ends {formatDate(tenant.trialEndsAt)}
                   </p>
                 )}
@@ -183,7 +183,7 @@ export default function OwnerBillingPage() {
                 <p className="text-xs uppercase tracking-wider text-[var(--hero-text-muted)]">
                   Monthly recurring
                 </p>
-                <p className="font-display text-3xl font-bold text-[var(--gold)]">
+                <p className="font-display text-3xl font-bold text-[var(--gold-soft)]">
                   {formatCurrency(tenant.mrr)}
                 </p>
                 <p className="mt-1 text-xs text-[var(--hero-text-muted)]">
@@ -244,7 +244,7 @@ export default function OwnerBillingPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[var(--gold)]" />
+                <Sparkles className="h-4 w-4 text-[var(--gold-soft)]" />
                 Plan includes
               </CardTitle>
             </CardHeader>
@@ -264,7 +264,7 @@ export default function OwnerBillingPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Receipt className="h-4 w-4 text-[var(--gold)]" />
+                <Receipt className="h-4 w-4 text-[var(--gold-soft)]" />
                 Invoice history
               </CardTitle>
             </CardHeader>

@@ -99,14 +99,14 @@ export default function CashierDashboardPage() {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-                {greetingFor(now.getHours())}, <span className="text-[var(--gold)]">{firstName}</span> 👋
+                {greetingFor(now.getHours())}, <span className="text-[var(--gold-soft)]">{firstName}</span> 👋
               </p>
               <p className="mt-1 text-sm text-[var(--text-muted)]">
                 Here&apos;s what&apos;s happening on the floor today.
               </p>
             </div>
             <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2 text-sm font-medium text-[var(--text)] lg:self-auto">
-              <CalendarDays className="h-4 w-4 text-[var(--gold)]" />
+              <CalendarDays className="h-4 w-4 text-[var(--gold-soft)]" />
               {new Intl.DateTimeFormat("en-MY", {
                 weekday: "long",
                 day: "numeric",

@@ -52,7 +52,7 @@ export function ForcePasswordChange() {
         className="card-surface w-full max-w-sm space-y-4 p-6"
       >
         <div className="flex items-center gap-2">
-          <KeyRound className="h-5 w-5 text-[var(--gold)]" />
+          <KeyRound className="h-5 w-5 text-[var(--gold-soft)]" />
           <h1 className="font-display text-lg font-semibold">
             Set a new password
           </h1>

@@ -312,9 +312,9 @@ export default function OwnerReportsPage() {
           <div
             ref={tabsScrollerRef}
             className={cn(
-              "flex gap-2 overflow-x-auto pb-1",
+              "flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
               tabsOverflowing &&
-                "[mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%-24px),transparent)]",
+                "[mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]",
             )}
           >
             {TABS.map((item) => {
@@ -327,8 +327,8 @@ export default function OwnerReportsPage() {
                   onClick={() => setTab(item.id)}
                   className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium transition ${
                     active
-                      ? "bg-[var(--gold)]/15 text-[var(--gold-soft)] ring-1 ring-[var(--gold)]/30"
-                      : "bg-[var(--bg-elevated)] text-[var(--text-muted)] ring-1 ring-[var(--border)] hover:text-[var(--text)]"
+                      ? "bg-[var(--gold)] text-[var(--on-gold)] ring-1 ring-inset ring-[var(--border)]"
+                      : "bg-[var(--bg-elevated)] text-[var(--text-muted)] ring-1 ring-inset ring-[var(--border)] hover:text-[var(--text)]"
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -458,7 +458,7 @@ export default function OwnerReportsPage() {
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <Award className="h-4 w-4 text-[var(--gold)]" />
+                      <Award className="h-4 w-4 text-[var(--gold-soft)]" />
                       Top Staff
                     </CardTitle>
                   </CardHeader>
@@ -496,7 +496,7 @@ export default function OwnerReportsPage() {
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <Scissors className="h-4 w-4 text-[var(--gold)]" />
+                      <Scissors className="h-4 w-4 text-[var(--gold-soft)]" />
                       Top Services
                     </CardTitle>
                   </CardHeader>
@@ -530,7 +530,7 @@ export default function OwnerReportsPage() {
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <Repeat className="h-4 w-4 text-[var(--gold)]" />
+                      <Repeat className="h-4 w-4 text-[var(--gold-soft)]" />
                       Retention
                     </CardTitle>
                   </CardHeader>

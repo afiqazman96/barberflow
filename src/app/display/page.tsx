@@ -84,7 +84,7 @@ function QueueDisplay() {
               className="h-14 w-14 object-contain"
             />
             <div>
-              <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold)]">
+              <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold-soft)]">
                 BarberFlow
               </p>
               <h1 className="font-display text-3xl font-bold md:text-4xl">
@@ -131,7 +131,7 @@ function QueueDisplay() {
                       {ticket.serviceNames.join(" · ")}
                     </p>
                     <div className="mt-4 flex items-center gap-2 text-sm text-[var(--text-muted)]">
-                      <Armchair className="h-4 w-4 text-[var(--gold)]" />
+                      <Armchair className="h-4 w-4 text-[var(--gold-soft)]" />
                       {chair?.label ?? "Chair"} · {staff?.name ?? "Barber"}
                     </div>
                   </motion.div>

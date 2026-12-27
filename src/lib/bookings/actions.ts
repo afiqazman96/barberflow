@@ -4,7 +4,11 @@ import { Prisma } from "@/generated/prisma/client";
 import type { BookingStatus as PrismaBookingStatus } from "@/generated/prisma/enums";
 import { requireRole } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/auth/types";
-import { isUniqueViolation, resolveCustomerId } from "@/lib/customers/resolve";
+import {
+  fillFromRecord,
+  isUniqueViolation,
+  resolveCustomerId,
+} from "@/lib/customers/resolve";
 import { notifyNewBooking } from "@/lib/notifications/actions";
 import { memberNow } from "@/lib/catalog/queries";
 import { prisma } from "@/lib/prisma";
@@ -23,6 +27,7 @@ import {
   HOLDING,
   timezoneForTenant,
   toBookingDto,
+  toOwnBookingDto,
 } from "./queries";
 import { prismaBookingStatusFor } from "./status";
 import { shopTimeToInstant } from "./time";
@@ -321,15 +326,16 @@ async function createBooking({
  * tenant is read off the branch, so a booking can only land in that shop.
  */
 export async function bookAppointment(
-  input: BookingInput,
+  request: BookingInput,
 ): Promise<CreateBookingResult> {
   const branch = await prisma.branch.findUnique({
-    where: { id: input.branchId },
+    where: { id: request.branchId },
     select: { tenantId: true, archived: true, tenant: { select: { status: true } } },
   });
   if (!branch || branch.archived || branch.tenant.status === "SUSPENDED") {
     return { ok: false, error: "This shop isn't taking bookings right now" };
   }
+  const input = await fillFromRecord(branch.tenantId, request);
   if (!input.email?.trim()) {
     return { ok: false, error: "A valid email is required for your receipt" };
   }
@@ -348,7 +354,10 @@ export async function bookAppointment(
   });
   const member =
     !!row?.customer && memberNow(row.customer, await timezoneForTenant(branch.tenantId));
-  return { ok: true, data: { ...result.data, member } };
+  return {
+    ok: true,
+    data: { ...result.data, booking: toOwnBookingDto(result.data.booking), member },
+  };
 }
 
 /** The owner or counter books someone in by phone or at the desk. */

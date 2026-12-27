@@ -10,14 +10,15 @@ import {
   Check,
   Scissors,
   User,
-  Phone,
-  Mail,
   Users,
   QrCode,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input, Label } from "@/components/ui/input";
+import {
+  CustomerDetailsFields,
+  useCustomerDetails,
+} from "@/components/domain/customer-details";
 import { StepIndicator } from "@/components/domain/step-indicator";
 import { joinQueue } from "@/lib/queue/actions";
 import { QueueSync } from "@/components/domain/queue-sync";
@@ -29,15 +30,6 @@ import { cn, formatCurrency, initials } from "@/lib/utils";
 import { toast } from "sonner";
 
 const STEPS = ["Your details", "Services", "Barber"];
-
-function isValidEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
-}
-
-function isValidPhone(value: string) {
-  const digits = value.replace(/\D/g, "");
-  return digits.length >= 8;
-}
 
 function QueueWizard() {
   const router = useRouter();
@@ -68,9 +60,7 @@ function QueueWizard() {
 
   const [step, setStep] = useState(0);
   const [joining, setJoining] = useState(false);
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
+  const details = useCustomerDetails(branch.id);
   const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [barberMode, setBarberMode] = useState<"any" | "preferred">("any");
   const [preferredStaffId, setPreferredStaffId] = useState<string | null>(null);
@@ -88,12 +78,6 @@ function QueueWizard() {
   // The server's own estimate — the work already in line, shared between the
   // barbers on shift — which is also what it writes onto the ticket.
   const estWaitMins = branch.avgWaitMins;
-
-  // Email is mandatory — we no longer print receipts, so it's the only way
-  // to get the customer their receipt. Phone stays optional, for the shop to
-  // reach them about their spot in the queue.
-  const contactOk =
-    isValidEmail(email) && (phone.trim().length === 0 || isValidPhone(phone));
 
   function toggleService(id: string) {
     setServiceIds((prev) =>
@@ -122,7 +106,7 @@ function QueueWizard() {
   const closedNow = closedReason(loadedAt);
 
   function canProceed() {
-    if (step === 0) return name.trim().length >= 2 && contactOk;
+    if (step === 0) return details.ready;
     if (step === 1) return serviceIds.length > 0;
     if (step === 2) {
       if (barberMode === "preferred" && barbers.length > 0) {
@@ -135,8 +119,8 @@ function QueueWizard() {
 
   async function handleSubmit() {
     if (joining) return;
-    if (!contactOk) {
-      toast.error("A valid email is required for your receipt");
+    if (!details.ready) {
+      setStep(0);
       return;
     }
 
@@ -151,9 +135,7 @@ function QueueWizard() {
     setJoining(true);
     const result = await joinQueue({
       branchId: branch.id,
-      name,
-      phone,
-      email,
+      ...details.contact,
       serviceIds,
       preferredStaffId: barberMode === "preferred" ? preferredStaffId : null,
     }).catch(() => null);
@@ -185,6 +167,7 @@ function QueueWizard() {
     // server — matched by phone or email, not asked to "log in".
     const { member } = result.data;
 
+    details.remember();
     addQueueTicket(ticket);
     setTrackingTicketId(ticket.id);
     setBranchId(branch.id);
@@ -219,7 +202,7 @@ function QueueWizard() {
         </div>
         <p className="text-sm text-[var(--text-muted)]">
           {fromQr
-            ? "Welcome — enter your details to get a queue number"
+            ? "Welcome! Enter your phone number to get in line"
             : "Walk-in · get your number in seconds"}
         </p>
       </div>
@@ -246,51 +229,7 @@ function QueueWizard() {
                   .
                 </p>
               )}
-              <div>
-                <Label htmlFor="name">Your Name</Label>
-                <Input
-                  id="name"
-                  placeholder="e.g. Ahmad Ibrahim"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  autoFocus
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="email">
-                  <Mail className="mr-1 inline h-3.5 w-3.5" />
-                  Email (required)
-                </Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="you@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-                <p className="mt-1.5 text-xs text-[var(--text-faint)]">
-                  We&apos;ll email your receipt here — we don&apos;t print at
-                  the counter.
-                </p>
-              </div>
-
-              <div>
-                <Label htmlFor="phone">
-                  <Phone className="mr-1 inline h-3.5 w-3.5" />
-                  Phone (optional)
-                </Label>
-                <Input
-                  id="phone"
-                  type="tel"
-                  placeholder="+60 12-345 6789"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                />
-                <p className="mt-1.5 text-xs text-[var(--text-faint)]">
-                  So the shop can reach you about your spot in line.
-                </p>
-              </div>
+              <CustomerDetailsFields details={details} />
             </div>
           )}
 
@@ -420,12 +359,18 @@ function QueueWizard() {
 
               <Card className="space-y-2 p-4 text-sm">
                 <div className="flex justify-between gap-4">
-                  <span className="text-[var(--text-muted)]">Name</span>
-                  <span className="text-right">{name}</span>
+                  <span className="text-[var(--text-muted)]">
+                    {details.contact.name || details.rememberedName ? "Name" : "Phone"}
+                  </span>
+                  <span className="text-right">
+                    {details.contact.name || details.rememberedName || details.phone}
+                  </span>
                 </div>
                 <div className="flex justify-between gap-4">
                   <span className="text-[var(--text-muted)]">Receipt to</span>
-                  <span className="text-right">{email}</span>
+                  <span className="text-right">
+                    {details.contact.email || "The email we have for you"}
+                  </span>
                 </div>
                 <div className="flex justify-between gap-4">
                   <span className="text-[var(--text-muted)]">Services</span>

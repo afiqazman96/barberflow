@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/auth/types";
 import { timezoneForTenant } from "@/lib/bookings/queries";
 import { calcCommission } from "@/lib/commission";
-import { isUniqueViolation } from "@/lib/customers/resolve";
+import { addMissingContact, isUniqueViolation } from "@/lib/customers/resolve";
 import { memberNow, TIER_FROM_PRISMA } from "@/lib/catalog/queries";
 import { newUntil, planOffer, type Holding } from "@/lib/membership";
 import { notifyLowStock } from "@/lib/notifications/actions";
@@ -217,6 +217,7 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
           status: true,
           customerId: true,
           customerName: true,
+          customerPhone: true,
           customerEmail: true,
           assignedStaffId: true,
           preferredStaffId: true,
@@ -527,6 +528,13 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
     });
 
     await warnLowStock(tenantId, branch, lines);
+    if (ticket && customer) {
+      // The sale is already made: tidying the record must not fail it.
+      await addMissingContact(tenantId, customer.id, {
+        phone: ticket.customerPhone,
+        email: ticket.customerEmail,
+      }).catch((error) => console.error("addMissingContact", error));
+    }
     return { ok: true, sale: toSaleDto(row, timeZone) };
   } catch (error) {
     if (error instanceof NoDrawer) return { ok: false, error: NO_DRAWER };

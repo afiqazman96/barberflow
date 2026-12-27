@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { AUTO_CLOSE_GRACE_MINS, closingMins } from "@/lib/roster";
 import type { QueueTicket, StaffStatus } from "@/lib/types";
 import { appStatusFor } from "@/lib/staff/status";
-import { maskName } from "@/lib/utils";
+import { maskEmail, maskName } from "@/lib/utils";
 import { effectiveBranchIdFor } from "@/lib/shop/effective-branch";
 
 import { readOwnBookingId } from "@/lib/bookings/cookie";
@@ -85,6 +85,22 @@ function toPublicTicketDto(row: TicketRow): QueueTicket {
     customerPhone: "",
     customerEmail: undefined,
     bookingId: undefined,
+  };
+}
+
+/**
+ * A customer's own ticket, for their phone. The join may have been made with
+ * nothing but a phone number the shop knew, so the name and email from the
+ * record are shortened: no more than the lobby screen shows, and enough for
+ * the real person to recognise.
+ */
+export function toOwnTicketDto(ticket: QueueTicket): QueueTicket {
+  return {
+    ...ticket,
+    customerId: "",
+    customerName: maskName(ticket.customerName),
+    customerPhone: "",
+    customerEmail: ticket.customerEmail && maskEmail(ticket.customerEmail),
   };
 }
 
@@ -291,7 +307,7 @@ export async function publicQueueSnapshot(
 
   if (own && ownIsCurrent) {
     ownTicketId = own.id;
-    tickets.unshift(toTicketDto(own));
+    tickets.unshift(toOwnTicketDto(toTicketDto(own)));
   }
 
   return {

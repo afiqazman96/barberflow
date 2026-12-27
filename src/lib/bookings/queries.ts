@@ -5,6 +5,7 @@ import type { BookingStatus as PrismaBookingStatus } from "@/generated/prisma/en
 import { requireShopSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import type { Booking } from "@/lib/types";
+import { maskEmail, maskName } from "@/lib/utils";
 import { effectiveBranchIdFor } from "@/lib/shop/effective-branch";
 
 import { readOwnBookingId } from "./cookie";
@@ -75,6 +76,17 @@ export function toBookingDto(row: BookingRow, timeZone: string): Booking {
     gracePeriodMins: row.gracePeriodMins,
     status: appBookingStatusFor(row.status),
     notes: row.notes ?? undefined,
+  };
+}
+
+/** A customer's own booking, for their phone (see `toOwnTicketDto`). */
+export function toOwnBookingDto(booking: Booking): Booking {
+  return {
+    ...booking,
+    customerId: "",
+    customerName: maskName(booking.customerName),
+    customerPhone: "",
+    customerEmail: booking.customerEmail && maskEmail(booking.customerEmail),
   };
 }
 
@@ -186,7 +198,9 @@ export async function publicBookingsSnapshot(
   // returned anyway, but that branch is not listed in `branchIds`: the store
   // upserts it rather than treating its branch as fully known.
   if (own) {
-    bookings.unshift(toBookingDto(own, await timezoneForTenant(own.tenantId)));
+    bookings.unshift(
+      toOwnBookingDto(toBookingDto(own, await timezoneForTenant(own.tenantId))),
+    );
   }
 
   return { bookings, branchIds, ownBookingId: own?.id ?? null };

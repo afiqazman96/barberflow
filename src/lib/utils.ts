@@ -76,6 +76,12 @@ export function maskName(name: string): string {
   return `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`;
 }
 
+/** "ahmad@gmail.com" → "a•••@gmail.com": enough to recognise your own. */
+export function maskEmail(email: string): string {
+  const at = email.indexOf("@");
+  return at < 1 ? "" : `${email[0]}•••${email.slice(at)}`;
+}
+
 export function initials(name: string) {
   return name
     .split(" ")

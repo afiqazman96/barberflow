@@ -16,13 +16,12 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Input, Label } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState } from "@/components/ui/empty-state";
+import { readDeviceProfile, saveDeviceProfile } from "@/lib/customers/device";
 import { requestMembershipInterest } from "@/lib/catalog/actions";
 import { useAppStore } from "@/lib/store/app-store";
 import type { Customer, MembershipPlan } from "@/lib/types";
 import { cn, formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
-
-const STORAGE_KEY = "barberflow-guest-profile";
 
 type StoredMembership = Customer["membership"];
 
@@ -37,26 +36,14 @@ export default function ProfilePage() {
   const [activating, setActivating] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const data = JSON.parse(raw) as {
-          name: string;
-          phone: string;
-          membership?: StoredMembership;
-        };
-        setName(data.name);
-        setPhone(data.phone);
-        setMembership(data.membership ?? "none");
-      }
-    } catch {
-      // No saved profile on this device — start as a blank guest.
-    }
+    const saved = readDeviceProfile();
+    setName(saved.name ?? "");
+    setPhone(saved.phone ?? "");
+    setMembership(saved.membership ?? "none");
   }, []);
 
   function persist(patch: Partial<{ name: string; phone: string; membership: StoredMembership }>) {
-    const next = { name, phone, membership, ...patch };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    saveDeviceProfile({ name, phone, membership, ...patch });
   }
 
   function handleSave(e: React.FormEvent) {

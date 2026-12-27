@@ -16,7 +16,11 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input, Label, Select } from "@/components/ui/input";
+import { Label, Select } from "@/components/ui/input";
+import {
+  CustomerDetailsFields,
+  useCustomerDetails,
+} from "@/components/domain/customer-details";
 import { QueueSync } from "@/components/domain/queue-sync";
 import { StepIndicator } from "@/components/domain/step-indicator";
 import { bookAppointment } from "@/lib/bookings/actions";
@@ -81,9 +85,7 @@ function BookingWizard() {
   );
 
   const [step, setStep] = useState(0);
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
+  const details = useCustomerDetails(branchId);
   const [date, setDate] = useState(days[0]?.iso ?? "");
   const [time, setTime] = useState("");
   const [serviceId, setServiceId] = useState("");
@@ -118,11 +120,7 @@ function BookingWizard() {
 
   function canProceed() {
     if (step === 0)
-      return (
-        name.trim().length >= 2 &&
-        phone.trim().length >= 8 &&
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-      );
+      return details.ready;
     if (step === 1) return !!service;
     if (step === 2) return !!date && timeFree;
     if (step === 3) {
@@ -139,9 +137,7 @@ function BookingWizard() {
     setSubmitting(true);
     const result = await bookAppointment({
       branchId: branch.id,
-      name,
-      phone,
-      email,
+      ...details.contact,
       serviceIds: [service.id],
       staffId: staff?.id ?? null,
       date,
@@ -157,6 +153,7 @@ function BookingWizard() {
       return;
     }
 
+    details.remember();
     addBooking(result.data.booking);
 
     // No queue ticket yet: it's created when the counter checks them in, so a
@@ -276,39 +273,7 @@ function BookingWizard() {
                   ))}
                 </Select>
               </div>
-              <div>
-                <Label htmlFor="bk-name">Your Name</Label>
-                <Input
-                  id="bk-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Full name"
-                />
-              </div>
-              <div>
-                <Label htmlFor="bk-phone">Mobile Number</Label>
-                <Input
-                  id="bk-phone"
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+60 12-345 6789"
-                />
-              </div>
-              <div>
-                <Label htmlFor="bk-email">Email (required for your receipt)</Label>
-                <Input
-                  id="bk-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@email.com"
-                />
-                <p className="mt-1.5 text-xs text-[var(--text-faint)]">
-                  We email your receipt after your visit — we don&apos;t print at
-                  the counter, so this is needed to confirm your booking.
-                </p>
-              </div>
+              <CustomerDetailsFields details={details} />
             </div>
           )}
 

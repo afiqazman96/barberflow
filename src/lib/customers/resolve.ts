@@ -15,6 +15,75 @@ export function isUniqueViolation(error: unknown): boolean {
   );
 }
 
+/**
+ * The customer behind a phone number, however either was typed.
+ *
+ * Phone isn't stored normalized, and two visits can type it differently
+ * ("012-345 6789" vs "+60123456789") — compare on digits only, country code
+ * dropped, rather than trusting an exact match.
+ */
+export async function findCustomerByPhone(
+  tenantId: string,
+  phone: string | null | undefined,
+): Promise<{ id: string; name: string; email: string | null } | null> {
+  const phoneKey = phoneKeyOf(phone);
+  if (phoneKey.length < MIN_PHONE_DIGITS) return null;
+  const candidates = await prisma.customer.findMany({
+    where: { tenantId, phone: { not: null } },
+    // Always the same one, should a shop still hold two for one number.
+    orderBy: { createdAt: "asc" },
+    select: { id: true, name: true, email: true, phone: true },
+  });
+  const match = candidates.find((c) => phoneKeyOf(c.phone) === phoneKey);
+  return match ? { id: match.id, name: match.name, email: match.email } : null;
+}
+
+/**
+ * A returning customer's form leaves out what the shop already has; fill the
+ * blanks from their record. Whatever they did type is kept.
+ */
+export async function fillFromRecord<
+  T extends { name: string; phone?: string; email?: string },
+>(tenantId: string, input: T): Promise<T> {
+  if (input.name.trim() && input.email?.trim()) return input;
+  const record = await findCustomerByPhone(tenantId, input.phone);
+  if (!record) return input;
+  return {
+    ...input,
+    name: input.name.trim() || record.name,
+    email: input.email?.trim() || record.email || undefined,
+  };
+}
+
+/**
+ * Adds a phone or email the customer's record is missing, so either one finds
+ * them next time. Never replaces what is there, and only to be called once the
+ * counter has served them: a join is anonymous, and must not be able to attach
+ * a stranger's email to somebody's record.
+ */
+export async function addMissingContact(
+  tenantId: string,
+  customerId: string,
+  contact: { phone: string | null; email: string | null },
+): Promise<void> {
+  const add = async (field: "phone" | "email", value: string | null) => {
+    if (!value) return;
+    try {
+      await prisma.customer.updateMany({
+        where: { id: customerId, tenantId, [field]: null },
+        data: { [field]: value },
+      });
+    } catch (error) {
+      // Another record already holds it; the owner can merge the two.
+      if (!isUniqueViolation(error)) throw error;
+    }
+  };
+  const phoneTaken =
+    !contact.phone || (await findCustomerByPhone(tenantId, contact.phone)) !== null;
+  if (!phoneTaken) await add("phone", contact.phone);
+  await add("email", contact.email);
+}
+
 export type Contact = { name: string; phone: string | null; email: string | null };
 
 /**
@@ -34,18 +103,8 @@ export async function resolveCustomerId(
       });
       if (hinted) return hinted.id;
     }
-    const phoneKey = phoneKeyOf(contact.phone);
-    if (phoneKey.length >= MIN_PHONE_DIGITS) {
-      // Phone isn't stored normalized, and two visits can type it
-      // differently ("012-345 6789" vs "+60123456789") — compare on digits
-      // only, country code dropped, rather than trusting an exact match.
-      const candidates = await prisma.customer.findMany({
-        where: { tenantId, phone: { not: null } },
-        select: { id: true, phone: true },
-      });
-      const byPhone = candidates.find((c) => phoneKeyOf(c.phone) === phoneKey);
-      if (byPhone) return byPhone.id;
-    }
+    const byPhone = await findCustomerByPhone(tenantId, contact.phone);
+    if (byPhone) return byPhone.id;
     if (contact.email) {
       const byEmail = await prisma.customer.findFirst({
         where: { tenantId, email: contact.email },

@@ -16,7 +16,11 @@ import { prisma } from "@/lib/prisma";
 import { hhmmToMins, minsUntilClose } from "@/lib/roster";
 import { phoneKeyOf } from "@/lib/utils";
 
-import { isUniqueViolation, resolveCustomerId } from "@/lib/customers/resolve";
+import {
+  fillFromRecord,
+  isUniqueViolation,
+  resolveCustomerId,
+} from "@/lib/customers/resolve";
 
 import { readOwnTicketId, rememberOwnTicket } from "./cookie";
 import { closeEarlierDays } from "./housekeeping";
@@ -26,7 +30,7 @@ import type {
   TicketPatch,
   WalkInInput,
 } from "./dto";
-import { queueDateForTenant, ticketSelect, toTicketDto } from "./queries";
+import { queueDateForTenant, ticketSelect, toOwnTicketDto, toTicketDto } from "./queries";
 import { waitAtBranch } from "./wait";
 import { prismaQueueStatusFor } from "./status";
 
@@ -267,9 +271,9 @@ async function createTicket({
  * from the request, and the tenant is read off that branch — so a join can
  * only ever land in the shop whose QR was scanned.
  */
-export async function joinQueue(input: TicketInput): Promise<CreateTicketResult> {
+export async function joinQueue(join: TicketInput): Promise<CreateTicketResult> {
   const branch = await prisma.branch.findUnique({
-    where: { id: input.branchId },
+    where: { id: join.branchId },
     select: {
       tenantId: true,
       openHours: true,
@@ -284,6 +288,7 @@ export async function joinQueue(input: TicketInput): Promise<CreateTicketResult>
   if (branch.status === "CLOSED") {
     return { ok: false, error: "This shop is closed right now" };
   }
+  const input = await fillFromRecord(branch.tenantId, join);
   if (!input.email?.trim()) {
     // The receipt is emailed, so a self-service join must leave an address.
     return { ok: false, error: "A valid email is required for your receipt" };
@@ -313,7 +318,10 @@ export async function joinQueue(input: TicketInput): Promise<CreateTicketResult>
     select: { customer: { select: { membership: true, membershipUntil: true } } },
   });
   const member = !!row?.customer && memberNow(row.customer, timeZone);
-  return { ok: true, data: { ...result.data, member } };
+  return {
+    ok: true,
+    data: { ...result.data, ticket: toOwnTicketDto(result.data.ticket), member },
+  };
 }
 
 /** The counter registers a walk-in, or checks a booking in to the line. */

@@ -290,7 +290,7 @@ function OwnerAppointmentContent() {
 
           {viewMode === "calendar" && (
             <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-4 py-3">
-              <Button variant="ghost" size="sm" onClick={() => shiftDate(-1)}>
+              <Button variant="ghost" size="sm" aria-label="Previous day" onClick={() => shiftDate(-1)}>
                 <ChevronLeft className="h-4 w-4" />
               </Button>
               <div className="text-center">
@@ -299,7 +299,7 @@ function OwnerAppointmentContent() {
                   {filtered.length} appointment{filtered.length !== 1 ? "s" : ""}
                 </p>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => shiftDate(1)}>
+              <Button variant="ghost" size="sm" aria-label="Next day" onClick={() => shiftDate(1)}>
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>

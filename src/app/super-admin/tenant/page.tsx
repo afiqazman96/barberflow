@@ -399,7 +399,7 @@ export default function SuperAdminTenantPage() {
       />
       <PageTransition>
         <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
               { label: "Total", value: liveTenants.length },
               { label: "Active", value: activeTenantCount },

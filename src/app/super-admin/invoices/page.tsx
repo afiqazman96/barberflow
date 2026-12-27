@@ -89,7 +89,7 @@ export default function SuperAdminInvoicesPage() {
       />
       <PageTransition>
         <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
               { label: "Total", value: invoices.length },
               { label: "Pending", value: pendingCount },

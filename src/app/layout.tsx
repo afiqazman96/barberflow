@@ -43,7 +43,6 @@ export const viewport: Viewport = {
   themeColor: "#fbf7f1",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: "cover",
 };
 
@@ -83,9 +82,9 @@ export default function RootLayout({
           position="top-center"
           toastOptions={{
             style: {
-              background: "#ffffff",
-              border: "1px solid #eae1f5",
-              color: "#241b2e",
+              background: "var(--bg-elevated)",
+              border: "1px solid var(--border)",
+              color: "var(--text)",
             },
           }}
         />

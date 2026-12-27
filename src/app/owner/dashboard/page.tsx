@@ -5,7 +5,6 @@ import {
   CalendarDays,
   Wallet,
   Scissors,
-  ChevronDown,
   UserCog,
   CalendarPlus,
 } from "lucide-react";
@@ -175,7 +174,7 @@ export default function OwnerDashboardPage() {
               </p>
             </div>
             {now && (
-              <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2 text-sm font-medium text-[var(--text)] shadow-[var(--shadow-soft)] lg:self-auto">
+              <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2 text-sm font-medium text-[var(--text)] lg:self-auto">
                 <CalendarDays className="h-4 w-4 text-[var(--gold)]" />
                 {new Intl.DateTimeFormat("en-MY", {
                   weekday: "long",
@@ -183,14 +182,13 @@ export default function OwnerDashboardPage() {
                   month: "short",
                   year: "numeric",
                 }).format(now)}
-                <ChevronDown className="h-3.5 w-3.5 text-[var(--text-faint)]" />
               </span>
             )}
           </div>
 
           <OnboardingChecklist steps={onboardingSteps} />
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <FeatureStatCard
               icon={CalendarDays}
               tone="coral"

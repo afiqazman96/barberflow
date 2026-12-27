@@ -10,7 +10,7 @@ export const Input = React.forwardRef<
   <input
     ref={ref}
     className={cn(
-      "flex h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm text-[var(--text)] placeholder:text-[var(--text-faint)] outline-none transition focus:border-[var(--gold-dim)] focus:ring-2 focus:ring-[var(--gold)]/20",
+      "flex h-11 w-full rounded-xl border-[var(--border-width)] border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm text-[var(--text)] placeholder:text-[var(--text-faint)] outline-none transition focus:border-[var(--gold-dim)] focus:ring-2 focus:ring-[var(--gold)]/20",
       className,
     )}
     {...props}
@@ -37,7 +37,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      "flex min-h-[88px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-4 py-3 text-sm text-[var(--text)] placeholder:text-[var(--text-faint)] outline-none transition focus:border-[var(--gold-dim)] focus:ring-2 focus:ring-[var(--gold)]/20",
+      "flex min-h-[88px] w-full rounded-xl border-[var(--border-width)] border-[var(--border)] bg-[var(--bg-muted)] px-4 py-3 text-sm text-[var(--text)] placeholder:text-[var(--text-faint)] outline-none transition focus:border-[var(--gold-dim)] focus:ring-2 focus:ring-[var(--gold)]/20",
       className,
     )}
     {...props}
@@ -90,7 +90,7 @@ export function Select({
         id={id}
         aria-label={ariaLabel}
         className={cn(
-          "flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm text-[var(--text)] outline-none transition focus:border-[var(--gold-dim)] focus:ring-2 focus:ring-[var(--gold)]/20 disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-11 w-full items-center justify-between gap-2 rounded-xl border-[var(--border-width)] border-[var(--border)] bg-[var(--bg-muted)] px-4 text-sm text-[var(--text)] outline-none transition focus:border-[var(--gold-dim)] focus:ring-2 focus:ring-[var(--gold)]/20 disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
       >
@@ -103,7 +103,7 @@ export function Select({
         <SelectPrimitive.Content
           position="popper"
           sideOffset={6}
-          className="z-50 max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-1 shadow-[var(--shadow)]"
+          className="z-50 max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border-[var(--border-width)] border-[var(--border)] bg-[var(--bg-elevated)] p-1 shadow-[var(--shadow-soft)]"
         >
           <SelectPrimitive.Viewport>
             {options.map((opt, i) => {

@@ -222,7 +222,7 @@ export async function requirePortal(portal: UserRole): Promise<SessionUser> {
     redirect("/");
   }
   if (user.role !== portal) {
-    redirect(homeRouteFor(user.role));
+    redirect(`${homeRouteFor(user.role)}?denied=1`);
   }
 
   return user;

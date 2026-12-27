@@ -1,7 +1,7 @@
 "use client";
 
 import { useConfirm } from "@/hooks/use-confirm";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Building2,
@@ -21,6 +21,8 @@ import {
   ToggleRight,
   Archive,
   ArchiveRestore,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Topbar } from "@/components/layout/app-shell";
@@ -129,6 +131,31 @@ export function OwnerSettingsScreen({
     const tab = new URLSearchParams(window.location.search).get("tab") as TabId | null;
     if (tab && TABS.some((t) => t.id === tab)) setActiveTab(tab);
   }, []);
+
+  const tabsNavRef = useRef<HTMLElement>(null);
+  const [tabsCanScrollLeft, setTabsCanScrollLeft] = useState(false);
+  const [tabsCanScrollRight, setTabsCanScrollRight] = useState(false);
+
+  useEffect(() => {
+    const el = tabsNavRef.current;
+    if (!el) return;
+    function update() {
+      if (!el) return;
+      setTabsCanScrollLeft(el.scrollLeft > 4);
+      setTabsCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    }
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      el.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  function scrollTabsBy(direction: 1 | -1) {
+    tabsNavRef.current?.scrollBy({ left: direction * 180, behavior: "smooth" });
+  }
 
   const storeServices = useAppStore((s) => s.services);
   const updateBranch = useAppStore((s) => s.updateBranch);
@@ -697,26 +724,55 @@ export function OwnerSettingsScreen({
       <Topbar title="Settings" />
       <PageTransition>
         <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
-          <nav className="-mx-4 flex gap-1.5 overflow-x-auto border-b border-[var(--border)] px-4 pb-2.5 md:-mx-6 md:px-6">
-            {TABS.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
+          <div className="relative -mx-4 md:-mx-6">
+            <nav
+              ref={tabsNavRef}
+              className="flex gap-1.5 overflow-x-auto border-b border-[var(--border)] px-4 pb-2.5 md:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {TABS.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition ${
+                      active
+                        ? "bg-[var(--gold)]/15 text-[var(--gold-soft)] ring-1 ring-[var(--gold)]/30"
+                        : "text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </nav>
+            {tabsCanScrollLeft && (
+              <div className="pointer-events-none absolute top-0 bottom-2.5 left-4 flex w-10 items-center bg-gradient-to-r from-[var(--bg)] to-transparent md:left-6">
                 <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition ${
-                    active
-                      ? "bg-[var(--gold)]/15 text-[var(--gold-soft)] ring-1 ring-[var(--gold)]/30"
-                      : "text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--text)]"
-                  }`}
+                  type="button"
+                  aria-label="Scroll tabs left"
+                  onClick={() => scrollTabsBy(-1)}
+                  className="pointer-events-auto flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text-muted)]"
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  {tab.label}
+                  <ChevronLeft className="h-4 w-4" />
                 </button>
-              );
-            })}
-          </nav>
+              </div>
+            )}
+            {tabsCanScrollRight && (
+              <div className="pointer-events-none absolute top-0 bottom-2.5 right-0 flex w-10 items-center justify-end bg-gradient-to-l from-[var(--bg)] to-transparent">
+                <button
+                  type="button"
+                  aria-label="Scroll tabs right"
+                  onClick={() => scrollTabsBy(1)}
+                  className="pointer-events-auto flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text-muted)]"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </div>
 
           <div className="min-w-0">
             <motion.div

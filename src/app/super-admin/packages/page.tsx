@@ -198,6 +198,7 @@ export default function SuperAdminPackagesPage() {
                       <Button
                         variant="ghost"
                         size="icon"
+                        aria-label={`Edit ${pkg.name} package`}
                         onClick={() => openEdit(pkg)}
                       >
                         <Pencil className="h-4 w-4" />

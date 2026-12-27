@@ -12,6 +12,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
+import { toast } from "sonner";
 import {
   ChevronDown,
   LucideIcon,
@@ -413,6 +414,27 @@ export function AppShell({
       document.body.style.overflow = "";
     };
   }, [open]);
+
+  // A wrong-portal visit gets silently bounced back here by `requirePortal`
+  // (session.ts) — without this, a stale bookmark or typo'd URL just lands
+  // back on the user's own dashboard with no explanation at all.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("denied") !== "1") return;
+    params.delete("denied");
+    const query = params.toString();
+    window.history.replaceState(null, "", window.location.pathname + (query ? `?${query}` : ""));
+    // Deferred a tick: on a fresh full-page load (this fires right after the
+    // redirect's hydration), <Toaster>'s own mount effect hasn't subscribed
+    // yet — firing synchronously here drops the toast before anyone's
+    // listening for it.
+    const timer = setTimeout(() => {
+      toast.info("You don't have access to that page", {
+        description: "You've been brought back to your own dashboard.",
+      });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   // No sidebar (the floating dock replaces it) means nothing left to toggle —
   // Topbar's mobile hamburger button only renders when this is non-null.

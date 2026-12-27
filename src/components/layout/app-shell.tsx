@@ -356,7 +356,7 @@ export function Topbar({
   const extras = useContext(TopbarExtrasContext);
 
   return (
-    <header className="safe-top sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg)]/85 px-4 backdrop-blur-xl md:h-16 md:px-6">
+    <header className="topbar sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg)] px-4 md:px-6">
       <div className="flex min-w-0 items-center gap-3">
         {mobileNav && (
           <button

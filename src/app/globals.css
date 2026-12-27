@@ -175,16 +175,35 @@ h3,
   color: var(--gold-soft);
 }
 
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Mouse only. Styling the scrollbar on a phone swaps the native one, which
+   floats and fades, for a permanent strip that takes width from the page. */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #d3b873;
+    border-radius: 99px;
+  }
 }
-::-webkit-scrollbar-track {
-  background: transparent;
+
+/* Taps answer like an app's: no grey flash, no double-tap zoom, and holding a
+   button or tab doesn't select its label or open the link menu. */
+a,
+button,
+[role="button"],
+[role="menuitem"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
-::-webkit-scrollbar-thumb {
-  background: #d3b873;
-  border-radius: 99px;
+nav a,
+button {
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 /* Native form controls otherwise keep the OS's own chrome (grey select
@@ -225,6 +244,19 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
 }
 .safe-top {
   padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+/* The page header, grown by the camera cutout or status bar it sits under, so
+   its row keeps its full height below them. */
+.topbar {
+  box-sizing: content-box;
+  height: 3.5rem;
+  padding-top: env(safe-area-inset-top);
+}
+@media (min-width: 48rem) {
+  .topbar {
+    height: 4rem;
+  }
 }
 
 @keyframes shimmer {

@@ -80,6 +80,8 @@ export default function RootLayout({
         <Toaster
           theme="light"
           position="top-center"
+          offset={{ top: "calc(env(safe-area-inset-top) + 1.5rem)" }}
+          mobileOffset={{ top: "calc(env(safe-area-inset-top) + 1rem)" }}
           toastOptions={{
             style: {
               background: "var(--bg-elevated)",
